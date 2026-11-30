@@ -331,7 +331,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
             ua,
             AmendMode,
             Some(
-              controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController // TODO DTR-9463: Update with id
+              controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
                 .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.NominatedPartnerUtr.key)
                 .url
             ),

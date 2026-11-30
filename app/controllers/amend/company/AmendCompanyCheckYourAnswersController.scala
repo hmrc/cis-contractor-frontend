@@ -277,7 +277,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
               controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
                 .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.Utr.key)
                 .url
-            ), // TODO DTR-9463: Update with id
+            ),
             Some(subJourneyId)
           ),
           CompanyUtrSummary.row(

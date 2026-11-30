@@ -285,7 +285,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
           Some(
             controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
               .onPageLoadWithId(flowId, "address")
-              .url // TODO DTR-9463: Update with id
+              .url
           ),
           Some(subJourneyId)
         ),
