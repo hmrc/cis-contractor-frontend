@@ -185,9 +185,9 @@ object SubcontractorCleanup {
 
   def removeAllSubcontractor(userAnswers: UserAnswers, subJourneyId: String): Try[UserAnswers] =
     removeIndividualSoleTraderSubcontractor(userAnswers, subJourneyId)
-      .flatMap(removeLimitedCompanySubcontractor(userAnswers, subJourneyId))
-      .flatMap(removePartnershipSubcontractor(userAnswers, subJourneyId))
-      .flatMap(removeTrustSubcontractor(userAnswers, subJourneyId))
+      .flatMap(removeLimitedCompanySubcontractor(_, subJourneyId))
+      .flatMap(removePartnershipSubcontractor(_, subJourneyId))
+      .flatMap(removeTrustSubcontractor(_, subJourneyId))
       .flatMap(_.remove(TypeOfSubcontractorPage(subJourneyId)))
 
   def removeVerifyJourney(userAnswers: UserAnswers): Try[UserAnswers] =

@@ -33,7 +33,7 @@ GET   /subcontractor/add/trust/address-return/change/:flowId    controllers.add.
 GET   /subcontractor/add/trust/address-return/change            controllers.add.trust.TrustAddressController.addressLookupCallbackChange(id: String ?= "", mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/address-return/:flowId           controllers.add.trust.TrustAddressController.addressLookupCallbackWithId(flowId: java.util.UUID, id: String ?= "")
 
-GET   /subcontractor/amend/trust/address-change/:flowId         controllers.add.trust.TrustAddressController.redirectToAmendAddressLookupWithId(flowId: Java.util.UUID)
+GET   /subcontractor/amend/trust/address-change/:flowId         controllers.add.trust.TrustAddressController.redirectToAmendAddressLookupWithId(flowId: java.util.UUID)
 
 GET   /subcontractor/add/trust/email-address/:flowId         controllers.add.trust.TrustEmailAddressController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 POST  /subcontractor/add/trust/email-address/:flowId         controllers.add.trust.TrustEmailAddressController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
