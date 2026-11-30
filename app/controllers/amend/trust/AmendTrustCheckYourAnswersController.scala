@@ -293,8 +293,8 @@ class AmendTrustCheckYourAnswersController @Inject() (
           ua,
           AmendMode,
           Some(
-            controllers.add.trust.routes.TrustAddressController.redirectToAmendAddressLookupWithId(flowId)
-          ), // TODO DTR-9463: Investigate failure
+            controllers.add.trust.routes.TrustAddressController.redirectToAmendAddressLookupWithId(flowId).url
+          ),
           Some(subJourneyId)
         ),
         AddTrustContactMethodsYesNoSummary.row(

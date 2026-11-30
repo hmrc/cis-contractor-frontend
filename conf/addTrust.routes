@@ -2,48 +2,62 @@ GET   /subcontractor/add/trust/trust-name/:flowId         controllers.add.trust.
 POST  /subcontractor/add/trust/trust-name/:flowId         controllers.add.trust.TrustNameController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/change-trust-name/:flowId  controllers.add.trust.TrustNameController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 POST  /subcontractor/add/trust/change-trust-name/:flowId  controllers.add.trust.TrustNameController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+
 GET   /subcontractor/add/trust/trust-has-utr/:flowId         controllers.add.trust.TrustUtrYesNoController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 POST  /subcontractor/add/trust/trust-has-utr/:flowId         controllers.add.trust.TrustUtrYesNoController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/change-trust-has-utr/:flowId  controllers.add.trust.TrustUtrYesNoController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 POST  /subcontractor/add/trust/change-trust-has-utr/:flowId  controllers.add.trust.TrustUtrYesNoController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+
 GET   /subcontractor/add/trust/trust-utr/:flowId         controllers.add.trust.TrustUtrController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 POST  /subcontractor/add/trust/trust-utr/:flowId         controllers.add.trust.TrustUtrController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/change-trust-utr/:flowId  controllers.add.trust.TrustUtrController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 POST  /subcontractor/add/trust/change-trust-utr/:flowId  controllers.add.trust.TrustUtrController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+
 GET   /subcontractor/add/trust/trust-has-works-reference/:flowId         controllers.add.trust.TrustWorksReferenceYesNoController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 POST  /subcontractor/add/trust/trust-has-works-reference/:flowId         controllers.add.trust.TrustWorksReferenceYesNoController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/change-trust-has-works-reference/:flowId  controllers.add.trust.TrustWorksReferenceYesNoController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 POST  /subcontractor/add/trust/change-trust-has-works-reference/:flowId  controllers.add.trust.TrustWorksReferenceYesNoController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+
 GET   /subcontractor/add/trust/trust-works-reference/:flowId         controllers.add.trust.TrustWorksReferenceController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 POST  /subcontractor/add/trust/trust-works-reference/:flowId         controllers.add.trust.TrustWorksReferenceController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/change-trust-works-reference/:flowId  controllers.add.trust.TrustWorksReferenceController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 POST  /subcontractor/add/trust/change-trust-works-reference/:flowId  controllers.add.trust.TrustWorksReferenceController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+
 GET   /subcontractor/add/trust/check-address/:flowId         controllers.add.trust.TrustAddressYesNoController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 POST  /subcontractor/add/trust/check-address/:flowId         controllers.add.trust.TrustAddressYesNoController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/change-check-address/:flowId  controllers.add.trust.TrustAddressYesNoController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 POST  /subcontractor/add/trust/change-check-address/:flowId  controllers.add.trust.TrustAddressYesNoController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+
 GET   /subcontractor/add/trust/address/:flowId                  controllers.add.trust.TrustAddressController.redirectToAddressLookupWithId(flowId: java.util.UUID, changeRoute: Option[String] ?= None)
 GET   /subcontractor/add/trust/address-return/change/:flowId    controllers.add.trust.TrustAddressController.addressLookupCallbackChangeWithId(flowId: java.util.UUID, id: String ?= "")
 GET   /subcontractor/add/trust/address-return/change            controllers.add.trust.TrustAddressController.addressLookupCallbackChange(id: String ?= "", mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/address-return/:flowId           controllers.add.trust.TrustAddressController.addressLookupCallbackWithId(flowId: java.util.UUID, id: String ?= "")
+
+GET   /subcontractor/amend/trust/address-change/:flowId         controllers.add.trust.TrustAddressController.redirectToAmendAddressLookupWithId(flowId: Java.util.UUID)
+
 GET   /subcontractor/add/trust/email-address/:flowId         controllers.add.trust.TrustEmailAddressController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 POST  /subcontractor/add/trust/email-address/:flowId         controllers.add.trust.TrustEmailAddressController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/change-email-address/:flowId  controllers.add.trust.TrustEmailAddressController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 POST  /subcontractor/add/trust/change-email-address/:flowId  controllers.add.trust.TrustEmailAddressController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+
 GET   /subcontractor/add/trust/phone-number/:flowId         controllers.add.trust.TrustPhoneNumberController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 POST  /subcontractor/add/trust/phone-number/:flowId         controllers.add.trust.TrustPhoneNumberController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/change-phone-number/:flowId  controllers.add.trust.TrustPhoneNumberController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 POST  /subcontractor/add/trust/change-phone-number/:flowId  controllers.add.trust.TrustPhoneNumberController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+
 GET   /subcontractor/add/trust/check-your-answers/:flowId  controllers.add.trust.TrustCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID)
 POST  /subcontractor/add/trust/check-your-answers/:flowId  controllers.add.trust.TrustCheckYourAnswersController.onSubmitWithId(flowId: java.util.UUID)
+
 GET   /subcontractor/add/trust/mobile-number/:flowId         controllers.add.trust.TrustMobileNumberController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 POST  /subcontractor/add/trust/mobile-number/:flowId         controllers.add.trust.TrustMobileNumberController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/change-mobile-number/:flowId  controllers.add.trust.TrustMobileNumberController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 POST  /subcontractor/add/trust/change-mobile-number/:flowId  controllers.add.trust.TrustMobileNumberController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+
 GET   /subcontractor/add/trust/add-contact-details/:flowId         controllers.add.trust.AddTrustContactMethodsYesNoController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 POST  /subcontractor/add/trust/add-contact-details/:flowId         controllers.add.trust.AddTrustContactMethodsYesNoController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/change-add-contact-details/:flowId  controllers.add.trust.AddTrustContactMethodsYesNoController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 POST  /subcontractor/add/trust/change-add-contact-details/:flowId  controllers.add.trust.AddTrustContactMethodsYesNoController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+
 GET   /subcontractor/add/trust/select-contact-details/:flowId         controllers.add.trust.TrustContactMethodOptionsController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 POST  /subcontractor/add/trust/select-contact-details/:flowId         controllers.add.trust.TrustContactMethodOptionsController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 GET   /subcontractor/add/trust/change-select-contact-details/:flowId  controllers.add.trust.TrustContactMethodOptionsController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
