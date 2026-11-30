@@ -18,14 +18,18 @@ package controllers
 
 import base.SpecBase
 import models.TypeOfSubcontractor.Individualorsoletrader
-import models.UserAnswers
+import models.{JourneyNamespace, UserAnswers}
 import models.agent.AgentClientData
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, times, verify, verifyNoMoreInteractions, when}
+import org.mockito.invocation.InvocationOnMock
 import org.scalatestplus.mockito.MockitoSugar.mock
-import pages.add.TypeOfSubcontractorPage
+import pages.add.{CheckYourAnswersSubmittedPage, TypeOfSubcontractorPage}
+import pages.add.company.CompanyNamePage
+import pages.verify.VerificationBatchReadinessPage
 import play.api.inject.bind
+import play.api.libs.json.Json
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.CisIdQuery
@@ -325,11 +329,29 @@ class IndexControllerSpec extends SpecBase {
       val mockSessionRepository = mock[SessionRepository]
       val mockCisManagerService = mock[CisManageService]
 
-      val viewFlowAnswers                 = emptyUserAnswers.set(TypeOfSubcontractorPage, Individualorsoletrader).success.value
-      val updatedUserAnswers: UserAnswers = emptyUserAnswers
+      val addFlowId = "add-flow-id"
+      val fvFlowId  = "fv-flow-id"
+
+      val viewFlowAnswers = emptyUserAnswers
+        .copy(
+          data = Json.obj(
+            "verify"            -> Json.obj("answer" -> "verify-answer"),
+            "contractorDetails" -> Json.obj("answer" -> "contractor-answer"),
+            "unrelatedJourney"  -> Json.obj("answer" -> "preserved")
+          )
+        )
+        .set(CisIdQuery, "existing-cis-id").success.value
+        .set(TypeOfSubcontractorPage, Individualorsoletrader).success.value
+        .set(CheckYourAnswersSubmittedPage, true).success.value
+        .set(VerificationBatchReadinessPage, true).success.value
+        .set(CompanyNamePage(addFlowId, JourneyNamespace.AddSubcontractor), "Add Company").success.value
+        .set(CompanyNamePage(fvFlowId, JourneyNamespace.SubcontractorFinalValidation), "FV Company").success.value
 
       when(mockCisManagerService.ensureCisIdInUserAnswers(any[UserAnswers])(any[HeaderCarrier]))
-        .thenReturn(Future.successful(updatedUserAnswers))
+        .thenAnswer((invocation: InvocationOnMock) =>
+          Future.successful(invocation.getArgument[UserAnswers](0))
+        )
+
       when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
 
       val application = applicationBuilder(
@@ -349,6 +371,29 @@ class IndexControllerSpec extends SpecBase {
       val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
       verify(mockCisManagerService).ensureCisIdInUserAnswers(captor.capture())(any[HeaderCarrier])
       captor.getValue.get(TypeOfSubcontractorPage) mustBe None
+
+      val savedCaptor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
+      verify(mockSessionRepository).set(savedCaptor.capture())
+
+      val savedAnswers = savedCaptor.getValue
+
+      savedAnswers mustBe captor.getValue
+      savedAnswers.get(TypeOfSubcontractorPage) mustBe None
+      savedAnswers.get(CheckYourAnswersSubmittedPage) mustBe Some(false)
+      savedAnswers.get(CisIdQuery) mustBe Some("existing-cis-id")
+      savedAnswers.get(VerificationBatchReadinessPage) mustBe Some(true)
+
+      savedAnswers.get(
+        CompanyNamePage(addFlowId, JourneyNamespace.AddSubcontractor)
+      ) mustBe Some("Add Company")
+
+      savedAnswers.get(
+        CompanyNamePage(fvFlowId, JourneyNamespace.SubcontractorFinalValidation)
+      ) mustBe Some("FV Company")
+
+      (savedAnswers.data \ "verify" \ "answer").as[String] mustBe "verify-answer"
+      (savedAnswers.data \ "contractorDetails" \ "answer").as[String] mustBe "contractor-answer"
+      (savedAnswers.data \ "unrelatedJourney" \ "answer").as[String] mustBe "preserved"
     }
 
     "must not carry over session data from a prior view flow when user is an Agent" in {
@@ -356,10 +401,26 @@ class IndexControllerSpec extends SpecBase {
       val mockSessionRepository = mock[SessionRepository]
       val mockCisManagerService = mock[CisManageService]
 
-      val uniqueId        = "unique-id-123"
-      val ton             = "taxOfficeNumber"
-      val tor             = "taxOfficeReference"
-      val viewFlowAnswers = emptyUserAnswers.set(TypeOfSubcontractorPage, Individualorsoletrader).success.value
+      val uniqueId  = "unique-id-123"
+      val ton       = "taxOfficeNumber"
+      val tor       = "taxOfficeReference"
+      val addFlowId = "add-flow-id"
+      val fvFlowId  = "fv-flow-id"
+
+      val viewFlowAnswers = emptyUserAnswers
+        .copy(
+          data = Json.obj(
+            "verify"            -> Json.obj("answer" -> "verify-answer"),
+            "contractorDetails" -> Json.obj("answer" -> "contractor-answer"),
+            "unrelatedJourney"  -> Json.obj("answer" -> "preserved")
+          )
+        )
+        .set(CisIdQuery, uniqueId).success.value
+        .set(TypeOfSubcontractorPage, Individualorsoletrader).success.value
+        .set(CheckYourAnswersSubmittedPage, true).success.value
+        .set(VerificationBatchReadinessPage, true).success.value
+        .set(CompanyNamePage(addFlowId, JourneyNamespace.AddSubcontractor), "Add Company").success.value
+        .set(CompanyNamePage(fvFlowId, JourneyNamespace.SubcontractorFinalValidation), "FV Company").success.value
 
       when(mockCisManagerService.getAgentClient(any[String])(any[HeaderCarrier]))
         .thenReturn(
@@ -369,8 +430,10 @@ class IndexControllerSpec extends SpecBase {
             )
           )
         )
+
       when(mockCisManagerService.hasClient(eqTo(ton.trim), eqTo(tor.trim))(any[HeaderCarrier]))
         .thenReturn(Future.successful(true))
+
       when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
 
       val application = applicationBuilder(
@@ -390,8 +453,25 @@ class IndexControllerSpec extends SpecBase {
 
       val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
       verify(mockSessionRepository, times(1)).set(captor.capture())
-      captor.getValue.get(TypeOfSubcontractorPage) mustBe None
-      captor.getValue.get(CisIdQuery).value mustEqual uniqueId
+
+      val savedAnswers = captor.getValue
+
+      savedAnswers.get(TypeOfSubcontractorPage) mustBe None
+      savedAnswers.get(CheckYourAnswersSubmittedPage) mustBe Some(false)
+      savedAnswers.get(CisIdQuery).value mustEqual uniqueId
+      savedAnswers.get(VerificationBatchReadinessPage) mustBe Some(true)
+
+      savedAnswers.get(
+        CompanyNamePage(addFlowId, JourneyNamespace.AddSubcontractor)
+      ) mustBe Some("Add Company")
+
+      savedAnswers.get(
+        CompanyNamePage(fvFlowId, JourneyNamespace.SubcontractorFinalValidation)
+      ) mustBe Some("FV Company")
+
+      (savedAnswers.data \ "verify" \ "answer").as[String] mustBe "verify-answer"
+      (savedAnswers.data \ "contractorDetails" \ "answer").as[String] mustBe "contractor-answer"
+      (savedAnswers.data \ "unrelatedJourney" \ "answer").as[String] mustBe "preserved"
     }
   }
 }

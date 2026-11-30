@@ -26,6 +26,7 @@ import javax.inject.{Inject, Singleton}
 import repositories.SessionRepository
 import play.api.Logging
 import services.finalvalidation.FinalValidationDraftService
+import utils.SubcontractorCleanup.removeAllSubcontractor
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -52,6 +53,8 @@ class FinalValidationHandoffService @Inject() (
 
       case Some(payload) =>
         for {
+          existingAnswers  <- sessionRepository.get(userAnswers.id)
+          currentAnswers    = existingAnswers.getOrElse(userAnswers)
           draft            <- finalValidationDraftService.get(
                                 payload.instanceId,
                                 payload.draftId
@@ -67,9 +70,10 @@ class FinalValidationHandoffService @Inject() (
                                     )
                                   )
                               }
+          cleanedAnswers   <- Future.fromTry(removeAllSubcontractor(currentAnswers))
           populatedAnswers <- Future.fromTry(
                                 finalValidationSubcontractorService.populateFinalValidationUserAnswers(
-                                  userAnswers = userAnswers,
+                                  userAnswers = cleanedAnswers,
                                   instanceId = payload.instanceId,
                                   subcontractor = subcontractor,
                                   changeTarget = payload.changeTarget
