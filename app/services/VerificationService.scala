@@ -32,6 +32,7 @@ import queries.CisIdQuery
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
 import utils.SubmissionUtils
+import utils.SubcontractorCleanup.removeVerifyJourney
 
 import java.time.{Clock, LocalDateTime, ZoneId}
 import javax.inject.{Inject, Singleton}
@@ -484,12 +485,12 @@ class VerificationService @Inject() (
         logger.warn("CisId not found in session data, skipping UserAnswers reset")
         Future.successful(())
 
-      case Some(cisId) =>
-        UserAnswers(userAnswers.id)
-          .set(CisIdQuery, cisId)
+      case Some(_) =>
+        removeVerifyJourney(userAnswers)
+          .flatMap(_.remove(VerificationSubmissionDetailsPage))
           .fold(
-            _ => {
-              logger.error("[VerificationService][resetUserAnswers] - failed to set CisIdQuery on reset userAnswers")
+            ex => {
+              logger.error("[VerificationService][resetUserAnswers] - failed to reset userAnswers", ex)
               Future.successful(())
             },
             resetUserAnswers =>

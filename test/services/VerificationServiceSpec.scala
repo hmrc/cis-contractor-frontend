@@ -2693,7 +2693,7 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
 
   "VerificationService.resetUserAnswers" - {
 
-    "must reset UserAnswers keeping only CisIdQuery and persist them" in {
+    "must reset verification answers keeping CisIdQuery and other journey answers and persist them" in {
       val mockConnector     = mock[ConstructionIndustrySchemeConnector]
       val mockRepo          = mock[SessionRepository]
       val service           = buildService(mockConnector, mockRepo)
@@ -2719,6 +2719,15 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
           .set(VerificationSubmissionDetailsPage, submissionDetails)
           .success
           .value
+          .set(VerificationBatchReadinessPage, true)
+          .success
+          .value
+          .set(CisIdQuery("add-flow-id", JourneyNamespace.AddSubcontractor), "1045")
+          .success
+          .value
+          .set(CisIdQuery("fv-flow-id", JourneyNamespace.SubcontractorFinalValidation), "800")
+          .success
+          .value
 
       when(mockRepo.set(any[UserAnswers]))
         .thenReturn(Future.successful(true))
@@ -2732,6 +2741,9 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
 
       resetAnswers.get(CisIdQuery) mustBe Some(instanceId)
       resetAnswers.get(VerificationSubmissionDetailsPage) mustBe None
+      resetAnswers.get(VerificationBatchReadinessPage) mustBe None
+      resetAnswers.get(CisIdQuery("add-flow-id", JourneyNamespace.AddSubcontractor)) mustBe Some("1045")
+      resetAnswers.get(CisIdQuery("fv-flow-id", JourneyNamespace.SubcontractorFinalValidation)) mustBe Some("800")
     }
 
     "must log and gracefully recover when CisIdQuery is missing and not persist UserAnswers" in {
