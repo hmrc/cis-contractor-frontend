@@ -26,7 +26,7 @@ import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import queries.{CisIdQuery, ContractorDetailsCisIdQuery}
+import queries.{CisIdQuery, ContractorDetailsCisIdQuery, VerifyCisIdQuery}
 import pages.contractordetails.{AddEmailAddressYesNoPage, AddSchemeNameYesNoPage, ContractorSchemePage, ContractorUtrPage, EnterContractorEmailAddressPage, SchemeNamePage}
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
@@ -91,6 +91,30 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
       updatedAnswers.get(ContractorUtrPage) mustBe Some("5860920998")
       updatedAnswers.get(SchemeNamePage) mustBe Some("Test Scheme")
       updatedAnswers.get(EnterContractorEmailAddressPage) mustBe Some("test@example.com")
+      validation.allComplete mustBe true
+    }
+
+    "must get the scheme using this tab's client when CisIdQuery is missing" in {
+      val mockContractorDetailsService = mock[ContractorDetailsService]
+      val mockSessionRepository        = mock[SessionRepository]
+
+      when(mockContractorDetailsService.getScheme(eqTo("cisId"))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(scheme))
+      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
+
+      val flowId      = "11111111-1111-1111-1111-111111111111"
+      val userAnswers = emptyUserAnswers.set(VerifyCisIdQuery(flowId), "cisId").success.value
+
+      val (updatedAnswers, validation) =
+        service(mockContractorDetailsService, mockSessionRepository)
+          .refreshAndValidate(
+            userAnswers,
+            ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors,
+            Some(flowId)
+          )
+          .futureValue
+
+      updatedAnswers.get(ContractorSchemePage) mustBe Some(scheme)
       validation.allComplete mustBe true
     }
 

@@ -19,6 +19,7 @@ package controllers.verify
 import controllers.actions.*
 import models.UserAnswers
 import models.contractordetails.ContractorDetailsValidationTarget
+import pages.contractordetails.ContractorDetailsValidationFlowIdPage
 import pages.verify.LastSubmittedVerificationBatchResponsePage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
@@ -77,12 +78,28 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
         .map(id => LastSubmittedVerificationBatchResponsePage(id.toString))
         .getOrElse(LastSubmittedVerificationBatchResponsePage)
 
+    val answersWithFlowId =
+      flowId
+        .map(id => userAnswers.set(ContractorDetailsValidationFlowIdPage, id.toString))
+        .getOrElse(userAnswers.remove(ContractorDetailsValidationFlowIdPage))
+        .getOrElse(userAnswers)
+
     contractorDetailsFinalValidationService
-      .refreshAndValidate(userAnswers, ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors)
+      .refreshAndValidate(
+        answersWithFlowId,
+        ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors,
+        flowId.map(_.toString)
+      )
       .flatMap { case (updatedAnswers, validation) =>
         if (!validation.allComplete) {
           Future.successful(
-            Redirect(controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad())
+            Redirect(
+              flowId
+                .map(id =>
+                  controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoadWithId(id)
+                )
+                .getOrElse(controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad())
+            )
           )
         } else {
           updatedAnswers.get(lastSubmittedPage) match {
@@ -102,7 +119,7 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
                   .anyUnmatchedResourceRefsStillPresent(cisId, response)
                   .recoverWith { case t =>
                     logger.error(
-                      "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoad] " +
+                      "[ReviewUnmatchedSubcontractorsRoutingController.routeUnmatched] " +
                         "Failed to check whether unmatched subcontractors are still present",
                       t
                     )
@@ -135,7 +152,7 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
                         }
                         .recover { case t =>
                           logger.error(
-                            "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoad] " +
+                            "[ReviewUnmatchedSubcontractorsRoutingController.routeUnmatched] " +
                               "Failed to recreate the current batch from unmatched verifications",
                             t
                           )
@@ -156,7 +173,7 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
                   }
                   .recover { case t =>
                     logger.error(
-                      "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoad] " +
+                      "[ReviewUnmatchedSubcontractorsRoutingController.routeUnmatched] " +
                         "Unexpected failure routing unmatched subcontractors",
                       t
                     )
@@ -169,7 +186,7 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
 
             case _ =>
               logger.error(
-                "[ReviewUnmatchedSubcontractorsRoutingController][onPageLoad] - LastSubmittedVerificationBatchResponsePage missing from userAnswers"
+                "[ReviewUnmatchedSubcontractorsRoutingController][routeUnmatched] - LastSubmittedVerificationBatchResponsePage missing from userAnswers"
               )
               Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
           }
@@ -177,7 +194,7 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
       }
       .recover { case t =>
         logger.error(
-          "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoad] Failed final contractor validation",
+          "[ReviewUnmatchedSubcontractorsRoutingController.routeUnmatched] Failed final contractor validation",
           t
         )
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
