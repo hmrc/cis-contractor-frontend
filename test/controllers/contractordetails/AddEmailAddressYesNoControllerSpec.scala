@@ -28,7 +28,7 @@ import play.api.inject.bind
 import play.api.mvc.Call
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.ContractorDetailsCisIdQuery
 import repositories.SessionRepository
 import views.html.contractordetails.AddEmailAddressYesNoView
 
@@ -52,7 +52,7 @@ class AddEmailAddressYesNoControllerSpec extends WithFakeCisTaxpayer with Mockit
 
   private def answersWithCisIdForFlow: UserAnswers =
     emptyUserAnswers
-      .set(CisIdQuery(id), "AB12")
+      .set(ContractorDetailsCisIdQuery(id), "AB12")
       .success
       .value
 

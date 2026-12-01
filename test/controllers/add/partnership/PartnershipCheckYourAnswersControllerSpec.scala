@@ -16,7 +16,7 @@
 
 package controllers.add.partnership
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import models.address.{Address, Country}
 import models.contact.ContactMethodOptions
 import pages.add.TypeOfSubcontractorPage
@@ -24,7 +24,8 @@ import pages.add.partnership.*
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import controllers.routes
-import models.{TypeOfSubcontractor, UserAnswers}
+import models.JourneyNamespace.AddSubcontractor
+import models.{JourneyNamespace, TypeOfSubcontractor, UserAnswers}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{never, verify, verifyNoMoreInteractions, when}
 import org.scalatestplus.mockito.MockitoSugar.mock
@@ -37,7 +38,7 @@ import uk.gov.hmrc.http.HeaderCarrier
 import scala.concurrent.Future
 import play.api.libs.json.*
 
-class PartnershipCheckYourAnswersControllerSpec extends SpecBase {
+class PartnershipCheckYourAnswersControllerSpec extends SpecBase with WithFakeCisTaxpayer {
 
   private val minUa = emptyUserAnswers
     .set(TypeOfSubcontractorPage, TypeOfSubcontractor.Partnership)
@@ -902,6 +903,230 @@ class PartnershipCheckYourAnswersControllerSpec extends SpecBase {
 
     verify(mockSubcontractorService, never()).createAndUpdateSubcontractor(any[UserAnswers])(any[HeaderCarrier])
     verify(mockSessionRepository, never()).set(any[UserAnswers])
+  }
+
+  "PartnershipCheckYourAnswers Controller with id" - {
+
+    val flowId = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+    val id     = flowId.toString
+
+    val minUaWithId = emptyUserAnswers
+      .set(queries.CisIdQuery(id, AddSubcontractor), "AB12")
+      .success
+      .value
+      .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Partnership)
+      .success
+      .value
+      .set(PartnershipNamePage(id, AddSubcontractor), "Test Partnership")
+      .success
+      .value
+      .set(PartnershipAddressYesNoPage(id, AddSubcontractor), false)
+      .success
+      .value
+      .set(AddPartnershipContactMethodsYesNoPage(id, AddSubcontractor), false)
+      .success
+      .value
+      .set(PartnershipHasUtrYesNoPage(id, AddSubcontractor), false)
+      .success
+      .value
+      .set(PartnershipNominatedPartnerNamePage(id, AddSubcontractor), "Test Nominated Partner")
+      .success
+      .value
+      .set(PartnershipNominatedPartnerNinoYesNoPage(id, AddSubcontractor), false)
+      .success
+      .value
+      .set(PartnershipNominatedPartnerCrnYesNoPage(id, AddSubcontractor), false)
+      .success
+      .value
+      .set(PartnershipNominatedPartnerUtrYesNoPage(id, AddSubcontractor), false)
+      .success
+      .value
+      .set(PartnershipWorksReferenceNumberYesNoPage(id, AddSubcontractor), false)
+      .success
+      .value
+
+    "must return OK for a GET when the subjourney has the minimum answers" in {
+      val repo        = mockSessionRepository(Some(minUaWithId))
+      val application =
+        applicationBuilder(userAnswers = Some(minUaWithId))
+          .overrides(bind[SessionRepository].toInstance(repo))
+          .build()
+
+      running(application) {
+        val request = FakeRequest(
+          GET,
+          controllers.add.partnership.routes.PartnershipCheckYourAnswersController.onPageLoadWithId(flowId).url
+        )
+        val result  = route(application, request).value
+
+        status(result) mustEqual OK
+        contentAsString(result) must include("Test Partnership")
+        contentAsString(result) must include(s"/check-your-answers/$flowId")
+      }
+    }
+
+    "must submit nested answers and redirect to the added page with id" in {
+      val mockSubcontractorService = mock[SubcontractorService]
+      val mockSessionRepository    = mock[SessionRepository]
+      val mockAuditService         = mock[AuditService]
+
+      when(
+        mockSubcontractorService.createAndUpdateSubcontractor(any[UserAnswers], any[String], any[JourneyNamespace])(
+          any[HeaderCarrier]
+        )
+      )
+        .thenReturn(Future.successful(()))
+
+      when(mockSessionRepository.get(any[String]))
+        .thenReturn(Future.successful(Some(minUaWithId)))
+      when(mockSessionRepository.set(any[UserAnswers]))
+        .thenReturn(Future.successful(true))
+
+      val application =
+        applicationBuilder(userAnswers = Some(minUaWithId))
+          .overrides(
+            bind[SubcontractorService].toInstance(mockSubcontractorService),
+            bind[SessionRepository].toInstance(mockSessionRepository),
+            bind[AuditService].toInstance(mockAuditService)
+          )
+          .build()
+
+      running(application) {
+        val request = FakeRequest(
+          POST,
+          controllers.add.partnership.routes.PartnershipCheckYourAnswersController.onSubmitWithId(flowId).url
+        )
+        val result  = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual
+          controllers.add.routes.SubcontractorAddedController.partnershipSubcontractorAddedWithId(flowId).url
+      }
+
+      verify(mockSubcontractorService)
+        .createAndUpdateSubcontractor(any[UserAnswers], any[String], any[JourneyNamespace])(
+          any[HeaderCarrier]
+        )
+      verify(mockSessionRepository).set(any[UserAnswers])
+      verify(mockAuditService).addSubcontractorEvent(any[UserAnswers], any[String])(any[HeaderCarrier])
+    }
+
+    "must redirect to Journey Recovery when the UTR is already used and not create the subcontractor" in {
+      val uaWithUtr = minUaWithId
+        .set(PartnershipHasUtrYesNoPage(id, AddSubcontractor), true)
+        .success
+        .value
+        .set(PartnershipUniqueTaxpayerReferencePage(id, AddSubcontractor), "1111111111")
+        .success
+        .value
+
+      val mockSubcontractorService = mock[SubcontractorService]
+      val mockSessionRepository    = mock[SessionRepository]
+      val mockAuditService         = mock[AuditService]
+
+      when(mockSessionRepository.get(any[String]))
+        .thenReturn(Future.successful(Some(uaWithUtr)))
+      when(
+        mockSubcontractorService.isDuplicateUTR(any[UserAnswers], any[String], any[String], any[JourneyNamespace])(
+          any[HeaderCarrier]
+        )
+      )
+        .thenReturn(Future.successful(true))
+
+      val application =
+        applicationBuilder(userAnswers = Some(uaWithUtr))
+          .overrides(
+            bind[SubcontractorService].toInstance(mockSubcontractorService),
+            bind[SessionRepository].toInstance(mockSessionRepository),
+            bind[AuditService].toInstance(mockAuditService)
+          )
+          .build()
+
+      running(application) {
+        val request = FakeRequest(
+          POST,
+          controllers.add.partnership.routes.PartnershipCheckYourAnswersController.onSubmitWithId(flowId).url
+        )
+        val result  = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+      }
+
+      verify(mockSubcontractorService)
+        .isDuplicateUTR(any[UserAnswers], any[String], any[String], any[JourneyNamespace])(
+          any[HeaderCarrier]
+        )
+      verify(mockSubcontractorService, never())
+        .createAndUpdateSubcontractor(any[UserAnswers], any[String], any[JourneyNamespace])(
+          any[HeaderCarrier]
+        )
+      verify(mockSessionRepository, never()).set(any[UserAnswers])
+      verify(mockAuditService, never()).addSubcontractorEvent(any[UserAnswers], any[String])(any[HeaderCarrier])
+    }
+
+    "must submit nested answers when the UTR is not a duplicate" in {
+      val uaWithUtr = minUaWithId
+        .set(PartnershipHasUtrYesNoPage(id, AddSubcontractor), true)
+        .success
+        .value
+        .set(PartnershipUniqueTaxpayerReferencePage(id, AddSubcontractor), "1111111111")
+        .success
+        .value
+
+      val mockSubcontractorService = mock[SubcontractorService]
+      val mockSessionRepository    = mock[SessionRepository]
+      val mockAuditService         = mock[AuditService]
+
+      when(mockSessionRepository.get(any[String]))
+        .thenReturn(Future.successful(Some(uaWithUtr)))
+      when(mockSessionRepository.set(any[UserAnswers]))
+        .thenReturn(Future.successful(true))
+      when(
+        mockSubcontractorService.isDuplicateUTR(any[UserAnswers], any[String], any[String], any[JourneyNamespace])(
+          any[HeaderCarrier]
+        )
+      )
+        .thenReturn(Future.successful(false))
+      when(
+        mockSubcontractorService.createAndUpdateSubcontractor(any[UserAnswers], any[String], any[JourneyNamespace])(
+          any[HeaderCarrier]
+        )
+      )
+        .thenReturn(Future.successful(()))
+
+      val application =
+        applicationBuilder(userAnswers = Some(uaWithUtr))
+          .overrides(
+            bind[SubcontractorService].toInstance(mockSubcontractorService),
+            bind[SessionRepository].toInstance(mockSessionRepository),
+            bind[AuditService].toInstance(mockAuditService)
+          )
+          .build()
+
+      running(application) {
+        val request = FakeRequest(
+          POST,
+          controllers.add.partnership.routes.PartnershipCheckYourAnswersController.onSubmitWithId(flowId).url
+        )
+        val result  = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual
+          controllers.add.routes.SubcontractorAddedController.partnershipSubcontractorAddedWithId(flowId).url
+      }
+
+      verify(mockSubcontractorService)
+        .isDuplicateUTR(any[UserAnswers], any[String], any[String], any[JourneyNamespace])(
+          any[HeaderCarrier]
+        )
+      verify(mockSubcontractorService)
+        .createAndUpdateSubcontractor(any[UserAnswers], any[String], any[JourneyNamespace])(
+          any[HeaderCarrier]
+        )
+      verify(mockSessionRepository).set(any[UserAnswers])
+      verify(mockAuditService).addSubcontractorEvent(any[UserAnswers], any[String])(any[HeaderCarrier])
+    }
   }
 
 }

@@ -24,7 +24,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.ContractorDetailsCisIdQuery
 import repositories.SessionRepository
 import views.html.contractordetails.ContractorDetailsView
 
@@ -39,7 +39,7 @@ class ContractorDetailsControllerSpec extends WithFakeCisTaxpayer with MockitoSu
   private val cisId = "AB12"
 
   private val userAnswersWithFlowId =
-    emptyUserAnswers.set(CisIdQuery(flowId.toString), cisId).success.value
+    emptyUserAnswers.set(ContractorDetailsCisIdQuery(flowId.toString), cisId).success.value
 
   "ContractorDetails Controller" - {
 

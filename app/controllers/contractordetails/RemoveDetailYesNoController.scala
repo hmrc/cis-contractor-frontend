@@ -103,56 +103,58 @@ class RemoveDetailYesNoController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, contractorDetail: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      withValidDetail(contractorDetail) {
-        val id           = flowId.toString
-        val page         = RemoveDetailYesNoPage(contractorDetail, Some(id))
-        val form         = formProvider(contractorDetail)
-        val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
+        withValidDetail(contractorDetail) {
+          val id           = flowId.toString
+          val page         = RemoveDetailYesNoPage(contractorDetail, Some(id))
+          val form         = formProvider(contractorDetail)
+          val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
 
-        Future.successful(
-          Ok(
-            view(
-              contractorDetail,
-              preparedForm,
-              controllers.contractordetails.routes.RemoveDetailYesNoController
-                .onSubmitWithId(flowId, contractorDetail)
+          Future.successful(
+            Ok(
+              view(
+                contractorDetail,
+                preparedForm,
+                controllers.contractordetails.routes.RemoveDetailYesNoController
+                  .onSubmitWithId(flowId, contractorDetail)
+              )
             )
           )
-        )
-      }
+        }
     }
 
   def onSubmitWithId(flowId: UUID, contractorDetail: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      withValidDetail(contractorDetail) {
-        val id   = flowId.toString
-        val page = RemoveDetailYesNoPage(contractorDetail, Some(id))
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
+        withValidDetail(contractorDetail) {
+          val id   = flowId.toString
+          val page = RemoveDetailYesNoPage(contractorDetail, Some(id))
 
-        formProvider(contractorDetail)
-          .bindFromRequest()
-          .fold(
-            formWithErrors =>
-              Future.successful(
-                BadRequest(
-                  view(
-                    contractorDetail,
-                    formWithErrors,
-                    controllers.contractordetails.routes.RemoveDetailYesNoController
-                      .onSubmitWithId(flowId, contractorDetail)
+          formProvider(contractorDetail)
+            .bindFromRequest()
+            .fold(
+              formWithErrors =>
+                Future.successful(
+                  BadRequest(
+                    view(
+                      contractorDetail,
+                      formWithErrors,
+                      controllers.contractordetails.routes.RemoveDetailYesNoController
+                        .onSubmitWithId(flowId, contractorDetail)
+                    )
                   )
+                ),
+              value =>
+                for {
+                  updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
+                  _              <- sessionRepository.set(updatedAnswers)
+                } yield Redirect(
+                  controllers.contractordetails.routes.ContractorDetailsCheckAnswersController
+                    .onPageLoadWithId(flowId)
+                    .url
                 )
-              ),
-            value =>
-              for {
-                updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
-                _              <- sessionRepository.set(updatedAnswers)
-              } yield Redirect(
-                controllers.contractordetails.routes.ContractorDetailsCheckAnswersController
-                  .onPageLoadWithId(flowId)
-                  .url
-              )
-          )
-      }
+            )
+        }
     }
 }

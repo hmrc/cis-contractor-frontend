@@ -240,7 +240,7 @@ class RemoveDetailYesNoControllerSpec extends WithFakeCisTaxpayer with MockitoSu
 
           val answers =
             emptyUserAnswers
-              .set(queries.CisIdQuery(id), "AB12")
+              .set(queries.ContractorDetailsCisIdQuery(id), "AB12")
               .success
               .value
 
@@ -297,7 +297,7 @@ class RemoveDetailYesNoControllerSpec extends WithFakeCisTaxpayer with MockitoSu
 
           val answers =
             emptyUserAnswers
-              .set(queries.CisIdQuery(id), "AB12")
+              .set(queries.ContractorDetailsCisIdQuery(id), "AB12")
               .flatMap(
                 _.set(
                   RemoveDetailYesNoPage(
@@ -363,7 +363,7 @@ class RemoveDetailYesNoControllerSpec extends WithFakeCisTaxpayer with MockitoSu
 
           val answers =
             emptyUserAnswers
-              .set(queries.CisIdQuery(id), "AB12")
+              .set(queries.ContractorDetailsCisIdQuery(id), "AB12")
               .success
               .value
 

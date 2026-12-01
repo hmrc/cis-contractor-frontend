@@ -18,11 +18,12 @@ package controllers.add.partnership
 
 import controllers.actions.*
 import controllers.add.AddressLookupJourneyController
-import models.{AmendMode, FinalValidationMode, Mode, UserAnswers}
+import forms.mappings.Constants.MaxLength35
+import models.{AmendMode, CheckMode, FinalValidationMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
 import controllers.helpers.SubcontractorNameDisplayHelper
-import models.address.Address
+import models.address.{Address, MandatoryFieldsConfigModel}
 import models.address.AddressLookupJourneyIdentifier.partnershipQuestionsAddress
-import pages.add.partnership.PartnershipAddressPage
+import pages.add.partnership.{PartnershipAddressPage, PartnershipNamePage}
 import play.api.Logging
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
@@ -30,6 +31,7 @@ import queries.{AddressLookupAmendReturnQuery, Settable}
 import repositories.SessionRepository
 import services.AddressLookupService
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -39,6 +41,7 @@ class PartnershipAddressController @Inject() (
   override protected val identify: IdentifierAction,
   override protected val getData: DataRetrievalAction,
   override protected val requireData: DataRequiredAction,
+  override protected val sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   override protected val addressLookupService: AddressLookupService,
   val controllerComponents: MessagesControllerComponents
 )(implicit override protected val executionContext: ExecutionContext)
@@ -90,4 +93,51 @@ class PartnershipAddressController @Inject() (
         }
     }
 
+  // Multi-tab
+  override protected def addressPage(id: String, namespace: JourneyNamespace): Settable[Address] =
+    PartnershipAddressPage(id, namespace)
+
+  override protected def subcontractorName(
+    userAnswers: UserAnswers,
+    mode: Mode,
+    id: String,
+    namespace: JourneyNamespace
+  )(implicit messages: Messages): Option[String] =
+    SubcontractorNameDisplayHelper.getPartnershipDisplayName(userAnswers, mode, id, namespace)
+
+  override protected def standardCallback(mode: Mode, flowId: UUID): Call =
+    routes.PartnershipAddressController.addressLookupCallbackWithId(
+      flowId = flowId,
+      id = "",
+      mode = mode
+    )
+
+  override protected def changeCallback(mode: Mode, flowId: UUID): Call =
+    routes.PartnershipAddressController.addressLookupCallbackChangeWithId(
+      flowId = flowId,
+      id = "",
+      mode = mode
+    )
+
+  override protected def onCompletion(mode: Mode, flowId: UUID): Call =
+    mode match {
+      case FinalValidationMode =>
+        controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case NormalMode          =>
+        routes.AddPartnershipContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode)
+      case CheckMode           =>
+        routes.PartnershipCheckYourAnswersController.onPageLoadWithId(flowId)
+      case _                   =>
+        controllers.routes.JourneyRecoveryController.onPageLoad()
+    }
+
+  override protected def onChangeCompletion(mode: Mode, flowId: UUID): Call =
+    mode match {
+      case FinalValidationMode    =>
+        controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case NormalMode | CheckMode =>
+        routes.PartnershipCheckYourAnswersController.onPageLoadWithId(flowId)
+      case _                      =>
+        controllers.routes.JourneyRecoveryController.onPageLoad()
+    }
 }

@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add.partnership
 
+import models.JourneyNamespace.AddSubcontractor
 import controllers.add.partnership.routes
 import models.{CheckMode, Mode, UserAnswers}
 import pages.add.partnership.PartnershipUniqueTaxpayerReferencePage
@@ -28,34 +29,43 @@ import viewmodels.checkAnswers.UtrViewModel
 
 object PartnershipUniqueTaxpayerReferenceSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode, showActions: Boolean = true)(implicit
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    showActions: Boolean = true,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit
     messages: Messages
   ): Option[SummaryListRow] =
-    answers.get(PartnershipUniqueTaxpayerReferencePage).map { answer =>
-      val value = UtrViewModel(answer)
-      if (showActions) {
-        val actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            routes.PartnershipUniqueTaxpayerReferenceController.onPageLoad(mode).url
+    subJourneyId
+      .map(id => answers.get(PartnershipUniqueTaxpayerReferencePage(id, AddSubcontractor)))
+      .getOrElse(answers.get(PartnershipUniqueTaxpayerReferencePage))
+      .map { answer =>
+        val value = UtrViewModel(answer)
+        if (showActions) {
+          val actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(routes.PartnershipUniqueTaxpayerReferenceController.onPageLoad(mode).url)
+            )
+              .withVisuallyHiddenText(messages("partnershipUniqueTaxpayerReference.change.hidden"))
+              .withAttribute("id" -> "partnership-unique-taxpayer-reference")
           )
-            .withVisuallyHiddenText(messages("partnershipUniqueTaxpayerReference.change.hidden"))
-            .withAttribute("id" -> "partnership-unique-taxpayer-reference")
-        )
-        SummaryListRowViewModel(
-          key = "partnershipUniqueTaxpayerReference.checkYourAnswersLabel",
-          value = value,
-          actions = actions
-        )
-      } else {
-        SummaryListRowViewModel(
-          key = "partnershipUniqueTaxpayerReference.verified.checkYourAnswersLabel",
-          value = value,
-          actions = Seq.empty
-        )
-      }
+          SummaryListRowViewModel(
+            key = "partnershipUniqueTaxpayerReference.checkYourAnswersLabel",
+            value = value,
+            actions = actions
+          )
+        } else {
+          SummaryListRowViewModel(
+            key = "partnershipUniqueTaxpayerReference.verified.checkYourAnswersLabel",
+            value = value,
+            actions = Seq.empty
+          )
+        }
 
-    }
+      }
 
   def row(
     answers: PartnershipAnswers,

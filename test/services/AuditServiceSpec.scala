@@ -23,6 +23,7 @@ import models.address.{Address, Country}
 import models.audit.AuthFailureAuditEventModel
 import models.amend.OriginalIndividualAnswers
 import models.contact.ContactMethodOptions
+import models.JourneyNamespace.AddSubcontractor
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{reset, verify, when}
@@ -217,6 +218,37 @@ class AuditServiceSpec
       (detail \ "companyName").as[String] mustBe "Test Co Ltd"
     }
 
+    "must use nested company answers and not root answers when a subjourney id is provided" in {
+      val id = "11111111-1111-1111-1111-111111111111"
+
+      val ua = emptyUserAnswers
+        .set(TypeOfSubcontractorPage, TypeOfSubcontractor.Limitedcompany)
+        .success
+        .value
+        .set(CompanyNamePage, "Root Company")
+        .success
+        .value
+        .set(CisIdQuery, "ROOT")
+        .success
+        .value
+        .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Limitedcompany)
+        .success
+        .value
+        .set(CompanyNamePage(id, AddSubcontractor), "Nested Company")
+        .success
+        .value
+        .set(CisIdQuery(id, AddSubcontractor), "AB12")
+        .success
+        .value
+
+      service.addSubcontractorEvent(ua, id)
+
+      val detail = captureDetail()
+      (detail \ "typeOfSubcontractor").as[String] mustBe "company"
+      (detail \ "companyName").as[String] mustBe "Nested Company"
+      (detail \ "cisId").as[String] mustBe "AB12"
+    }
+
     "must build a partnership audit event for a partnership" in {
       val ua = emptyUserAnswers
         .set(TypeOfSubcontractorPage, TypeOfSubcontractor.Partnership)
@@ -233,6 +265,36 @@ class AuditServiceSpec
       (detail \ "partnershipName").as[String] mustBe "Test Partnership"
     }
 
+    "must use nested partnership answers and not root answers when a subjourney id is provided" in {
+      val id = "11111111-1111-1111-1111-111111111111"
+      val ua = emptyUserAnswers
+        .set(TypeOfSubcontractorPage, TypeOfSubcontractor.Partnership)
+        .success
+        .value
+        .set(PartnershipNamePage, "Root Partnership")
+        .success
+        .value
+        .set(CisIdQuery, "ROOT")
+        .success
+        .value
+        .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Partnership)
+        .success
+        .value
+        .set(PartnershipNamePage(id, AddSubcontractor), "Nested Partnership")
+        .success
+        .value
+        .set(CisIdQuery(id, AddSubcontractor), "AB12")
+        .success
+        .value
+
+      service.addSubcontractorEvent(ua, id)
+
+      val detail = captureDetail()
+      (detail \ "typeOfSubcontractor").as[String] mustBe "partnership"
+      (detail \ "partnershipName").as[String] mustBe "Nested Partnership"
+      (detail \ "cisId").as[String] mustBe "AB12"
+    }
+
     "must build a trust audit event for a trust" in {
       val ua = emptyUserAnswers
         .set(TypeOfSubcontractorPage, TypeOfSubcontractor.Trust)
@@ -247,6 +309,36 @@ class AuditServiceSpec
       val detail = captureDetail()
       (detail \ "typeOfSubcontractor").as[String] mustBe "trust"
       (detail \ "trustName").as[String] mustBe "Test Trust"
+    }
+
+    "must use nested trust answers and not root answers when a subjourney id is provided" in {
+      val id = "11111111-1111-1111-1111-111111111111"
+      val ua = emptyUserAnswers
+        .set(TypeOfSubcontractorPage, TypeOfSubcontractor.Trust)
+        .success
+        .value
+        .set(TrustNamePage, "Root Trust")
+        .success
+        .value
+        .set(CisIdQuery, "ROOT")
+        .success
+        .value
+        .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Trust)
+        .success
+        .value
+        .set(TrustNamePage(id, AddSubcontractor), "Nested Trust")
+        .success
+        .value
+        .set(CisIdQuery(id, AddSubcontractor), "AB12")
+        .success
+        .value
+
+      service.addSubcontractorEvent(ua, id)
+
+      val detail = captureDetail()
+      (detail \ "typeOfSubcontractor").as[String] mustBe "trust"
+      (detail \ "trustName").as[String] mustBe "Nested Trust"
+      (detail \ "cisId").as[String] mustBe "AB12"
     }
   }
 

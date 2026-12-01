@@ -27,7 +27,7 @@ import pages.contractordetails.{AddEmailAddressYesNoPage, AddSchemeNameYesNoPage
 import pages.CisIdPage
 import play.api.inject
 import navigation.{FakeNavigator, Navigator}
-import queries.CisIdQuery
+import queries.ContractorDetailsCisIdQuery
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import services.ContractorDetailsService
@@ -57,7 +57,7 @@ class ContractorDetailsCheckAnswersControllerSpec extends WithFakeCisTaxpayer wi
 
   private def answersWithCisId: UserAnswers =
     emptyUserAnswers
-      .set(CisIdQuery(id), "AB12")
+      .set(ContractorDetailsCisIdQuery(id), "AB12")
       .success
       .value
 

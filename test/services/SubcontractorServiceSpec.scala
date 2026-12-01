@@ -23,6 +23,7 @@ import models.add.{IndividualNamesOptions, SubcontractorName}
 import models.contact.ContactMethodOptions
 import models.address.{Address, Country}
 import models.amend.AmendJourneyType
+import models.JourneyNamespace.AddSubcontractor
 import pages.add.company.*
 import models.requests.{CreateAndUpdateSubcontractorPayload, SubcontractorRequest, UpdateSubcontractorForEditRequest, UpdateSubcontractorRequest, UpdateVerificationForEditRequest}
 import models.requests.CreateAndUpdateSubcontractorPayload.{CompanyPayload, IndividualOrSoleTraderPayload, PartnershipPayload, TrustPayload}
@@ -678,6 +679,72 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
         verifyNoMoreInteractions(mockConnector)
       }
 
+      "should create and update a partnership from nested answers" in {
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service       = new SubcontractorService(mockConnector)
+        val id            = "11111111-1111-1111-1111-111111111111"
+        val nestedAddress =
+          Address(
+            addressLine1 = "p1",
+            addressLine2 = Some("p2"),
+            addressLine3 = Some("London"),
+            addressLine4 = Some("Hackney"),
+            postcode = Some("N1 5AP"),
+            country = Some(Country(Some("GB"), Some("United Kingdom")))
+          )
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(CisIdQuery, cisId)
+            .success
+            .value
+            .set(queries.CisIdQuery(id, AddSubcontractor), "AB12")
+            .success
+            .value
+            .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Partnership)
+            .success
+            .value
+            .set(PartnershipNamePage(id, AddSubcontractor), "Folder Partnership")
+            .success
+            .value
+            .set(PartnershipNominatedPartnerNamePage(id, AddSubcontractor), "Folder Partner")
+            .success
+            .value
+            .set(PartnershipAddressPage(id, AddSubcontractor), nestedAddress)
+            .success
+            .value
+
+        val expectedPayload: CreateAndUpdateSubcontractorPayload =
+          PartnershipPayload(
+            cisId = "AB12",
+            subcontractorType = TypeOfSubcontractor.Partnership,
+            utr = None,
+            partnerUtr = None,
+            partnershipTradingName = Some("Folder Partnership"),
+            partnerTradingName = Some("Folder Partner"),
+            partnerNino = None,
+            partnerCrn = None,
+            addressLine1 = Some("p1"),
+            addressLine2 = Some("p2"),
+            city = Some("London"),
+            county = Some("Hackney"),
+            postcode = Some("N1 5AP"),
+            country = Some("United Kingdom"),
+            emailAddress = None,
+            phoneNumber = None,
+            mobilePhoneNumber = None,
+            worksReferenceNumber = None
+          )
+
+        when(mockConnector.createAndUpdateSubcontractor(any[CreateAndUpdateSubcontractorPayload])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(()))
+
+        service.createAndUpdateSubcontractor(userAnswers, id, AddSubcontractor).futureValue mustBe (())
+
+        verify(mockConnector).createAndUpdateSubcontractor(eqTo(expectedPayload))(any[HeaderCarrier])
+        verifyNoMoreInteractions(mockConnector)
+      }
+
       "should fail when cisId not found in session data" in {
         val mockConnector: ConstructionIndustrySchemeConnector = mock[ConstructionIndustrySchemeConnector]
         val service                                            = new SubcontractorService(mockConnector)
@@ -802,6 +869,88 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
         service.createAndUpdateSubcontractor(userAnswers).futureValue mustBe (())
 
         verify(mockConnector).createAndUpdateSubcontractor(eqTo(expectedPayload))(any[HeaderCarrier])
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      "should create and update subcontractor (Company) using values from the subjourney id when provided" in {
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service       = new SubcontractorService(mockConnector)
+        val id            = "11111111-1111-1111-1111-111111111111"
+        val nestedCisId   = "1045"
+
+        val companyAddress =
+          Address(
+            addressLine1 = "c1",
+            addressLine2 = Some("c2"),
+            addressLine3 = Some("London"),
+            addressLine4 = Some("Hackney"),
+            postcode = Some("E1 6AN"),
+            country = Some(Country(Some("GB"), Some("United Kingdom")))
+          )
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(CisIdQuery(id, AddSubcontractor), nestedCisId)
+            .flatMap(_.set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Limitedcompany))
+            .flatMap(_.set(CompanyNamePage(id, AddSubcontractor), "Test Company Ltd"))
+            .flatMap(_.set(CompanyAddressYesNoPage(id, AddSubcontractor), true))
+            .flatMap(_.set(CompanyAddressPage(id, AddSubcontractor), companyAddress))
+            .flatMap(_.set(CompanyUtrYesNoPage(id, AddSubcontractor), true))
+            .flatMap(_.set(CompanyUtrPage(id, AddSubcontractor), "1234567890"))
+            .flatMap(_.set(CompanyCrnYesNoPage(id, AddSubcontractor), true))
+            .flatMap(_.set(CompanyCrnPage(id, AddSubcontractor), "AC012345"))
+            .flatMap(_.set(CompanyWorksReferenceYesNoPage(id, AddSubcontractor), true))
+            .flatMap(_.set(CompanyWorksReferencePage(id, AddSubcontractor), "WRN-CMP"))
+            .flatMap(_.set(AddCompanyContactMethodsYesNoPage(id, AddSubcontractor), true))
+            .flatMap(_.set(CompanyContactMethodOptionsPage(id, AddSubcontractor), Set(ContactMethodOptions.Email)))
+            .flatMap(_.set(CompanyEmailAddressPage(id, AddSubcontractor), "c@example.com"))
+            .success
+            .value
+
+        val expectedPayload: CreateAndUpdateSubcontractorPayload =
+          CompanyPayload(
+            cisId = nestedCisId,
+            subcontractorType = TypeOfSubcontractor.Limitedcompany,
+            utr = Some("1234567890"),
+            crn = Some("AC012345"),
+            tradingName = Some("Test Company Ltd"),
+            addressLine1 = Some("c1"),
+            addressLine2 = Some("c2"),
+            city = Some("London"),
+            county = Some("Hackney"),
+            country = Some("United Kingdom"),
+            postcode = Some("E1 6AN"),
+            emailAddress = Some("c@example.com"),
+            phoneNumber = None,
+            mobilePhoneNumber = None,
+            worksReferenceNumber = Some("WRN-CMP")
+          )
+
+        when(mockConnector.createAndUpdateSubcontractor(any[CreateAndUpdateSubcontractorPayload])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(()))
+
+        service.createAndUpdateSubcontractor(userAnswers, id, AddSubcontractor).futureValue mustBe (())
+
+        verify(mockConnector).createAndUpdateSubcontractor(eqTo(expectedPayload))(any[HeaderCarrier])
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      "should fail when nested cisId is missing for a company even if root cisId exists" in {
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service       = new SubcontractorService(mockConnector)
+        val id            = "11111111-1111-1111-1111-111111111111"
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(CisIdQuery, cisId)
+            .flatMap(_.set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Limitedcompany))
+            .success
+            .value
+
+        val exception =
+          service.createAndUpdateSubcontractor(userAnswers, id, AddSubcontractor).failed.futureValue
+
+        exception.getMessage must include("CisIdQuery not found in session data")
         verifyNoMoreInteractions(mockConnector)
       }
 
@@ -1197,6 +1346,65 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
         verifyNoMoreInteractions(mockConnector)
       }
 
+      "should create and update a trust from nested answers" in {
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service       = new SubcontractorService(mockConnector)
+        val id            = "11111111-1111-1111-1111-111111111111"
+        val nestedAddress =
+          Address(
+            addressLine1 = "t1",
+            addressLine2 = Some("t2"),
+            addressLine3 = Some("London"),
+            addressLine4 = Some("Hackney"),
+            postcode = Some("N1 5AP"),
+            country = Some(Country(Some("GB"), Some("United Kingdom")))
+          )
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(CisIdQuery(id, AddSubcontractor), "AB12")
+            .success
+            .value
+            .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Trust)
+            .success
+            .value
+            .set(TrustNamePage(id, AddSubcontractor), "Nested Trust")
+            .success
+            .value
+            .set(TrustAddressPage(id, AddSubcontractor), nestedAddress)
+            .success
+            .value
+            .set(TrustNamePage, "Root Trust")
+            .success
+            .value
+
+        val expectedPayload: CreateAndUpdateSubcontractorPayload =
+          TrustPayload(
+            cisId = "AB12",
+            subcontractorType = TypeOfSubcontractor.Trust,
+            trustTradingName = Some("Nested Trust"),
+            utr = None,
+            addressLine1 = Some("t1"),
+            addressLine2 = Some("t2"),
+            city = Some("London"),
+            county = Some("Hackney"),
+            postcode = Some("N1 5AP"),
+            country = Some("United Kingdom"),
+            emailAddress = None,
+            phoneNumber = None,
+            mobilePhoneNumber = None,
+            worksReferenceNumber = None
+          )
+
+        when(mockConnector.createAndUpdateSubcontractor(any[CreateAndUpdateSubcontractorPayload])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(()))
+
+        service.createAndUpdateSubcontractor(userAnswers, id, AddSubcontractor).futureValue mustBe (())
+
+        verify(mockConnector).createAndUpdateSubcontractor(eqTo(expectedPayload))(any[HeaderCarrier])
+        verifyNoMoreInteractions(mockConnector)
+      }
+
       "should read cisId and type from the subjourney id when provided" in {
         val mockConnector = mock[ConstructionIndustrySchemeConnector]
         val service       = new SubcontractorService(mockConnector)
@@ -1215,8 +1423,8 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
 
         val userAnswers =
           emptyUserAnswers
-            .set(CisIdQuery(id), nestedCisId)
-            .flatMap(_.set(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Partnership))
+            .set(CisIdQuery(id, AddSubcontractor), nestedCisId)
+            .flatMap(_.set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Partnership))
             .flatMap(_.set(PartnershipUniqueTaxpayerReferencePage, "1234567890"))
             .flatMap(_.set(PartnershipNamePage, "Test Partnership"))
             .flatMap(_.set(PartnershipNominatedPartnerNamePage, "Nominated Partner"))
@@ -1231,30 +1439,51 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
           PartnershipPayload(
             cisId = nestedCisId,
             subcontractorType = TypeOfSubcontractor.Partnership,
-            utr = Some("1234567890"),
+            utr = None,
             partnerUtr = None,
-            partnershipTradingName = Some("Test Partnership"),
-            partnerTradingName = Some("Nominated Partner"),
-            partnerNino = Some("AA123456A"),
-            partnerCrn = Some("AC012345"),
-            addressLine1 = Some("p1"),
-            addressLine2 = Some("p2"),
-            city = Some("London"),
-            county = Some("Hackney"),
-            postcode = Some("N1 5AP"),
-            country = Some("United Kingdom"),
+            partnershipTradingName = None,
+            partnerTradingName = None,
+            partnerNino = None,
+            partnerCrn = None,
+            addressLine1 = None,
+            addressLine2 = None,
+            city = None,
+            county = None,
+            postcode = None,
+            country = None,
             emailAddress = None,
             phoneNumber = None,
             mobilePhoneNumber = None,
-            worksReferenceNumber = Some("WRN-PTN")
+            worksReferenceNumber = None
           )
 
         when(mockConnector.createAndUpdateSubcontractor(any[CreateAndUpdateSubcontractorPayload])(any[HeaderCarrier]))
           .thenReturn(Future.successful(()))
 
-        service.createAndUpdateSubcontractor(userAnswers, Some(id)).futureValue mustBe (())
+        service.createAndUpdateSubcontractor(userAnswers, id, AddSubcontractor).futureValue mustBe (())
 
         verify(mockConnector).createAndUpdateSubcontractor(eqTo(expectedPayload))(any[HeaderCarrier])
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      "should fail when nested cisId is missing for a partnership even if root cisId exists" in {
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service       = new SubcontractorService(mockConnector)
+        val id            = "11111111-1111-1111-1111-111111111111"
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(CisIdQuery, cisId)
+            .success
+            .value
+            .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Partnership)
+            .success
+            .value
+
+        val exception =
+          service.createAndUpdateSubcontractor(userAnswers, id, AddSubcontractor).failed.futureValue
+
+        exception.getMessage must include("CisIdQuery not found in session data")
         verifyNoMoreInteractions(mockConnector)
       }
 
@@ -1287,12 +1516,12 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
         val id            = "11111111-1111-1111-1111-111111111111"
         val nestedCisId   = "1045"
 
-        val userAnswers = emptyUserAnswers.set(CisIdQuery(id), nestedCisId).success.value
+        val userAnswers = emptyUserAnswers.set(CisIdQuery(id, AddSubcontractor), nestedCisId).success.value
 
         when(mockConnector.getSubcontractorUTRs(eqTo(nestedCisId))(any[HeaderCarrier]))
           .thenReturn(Future.successful(GetSubcontractorUTRsResponse(subcontractorUTRs = subcontractorUTRs)))
 
-        service.isDuplicateUTR(userAnswers, utr, Some(id)).futureValue mustBe true
+        service.isDuplicateUTR(userAnswers, utr, id, AddSubcontractor).futureValue mustBe true
 
         verify(mockConnector).getSubcontractorUTRs(eqTo(nestedCisId))(any[HeaderCarrier])
         verifyNoMoreInteractions(mockConnector)

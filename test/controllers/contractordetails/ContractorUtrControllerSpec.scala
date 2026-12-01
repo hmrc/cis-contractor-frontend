@@ -61,7 +61,7 @@ class ContractorUtrControllerSpec extends WithFakeCisTaxpayer {
   // The CIS ID must be stored against the same flow ID used in the route.
   private def answersWithCisIdForFlow =
     emptyUserAnswers
-      .set(queries.CisIdQuery(flowId.toString), "AB12")
+      .set(queries.ContractorDetailsCisIdQuery(flowId.toString), "AB12")
       .success
       .value
 

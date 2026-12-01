@@ -256,7 +256,7 @@ class SchemeNameControllerSpec extends WithFakeCisTaxpayer with MockitoSugar {
 
       val answers =
         emptyUserAnswers
-          .set(queries.CisIdQuery(id), "AB12")
+          .set(queries.ContractorDetailsCisIdQuery(id), "AB12")
           .success
           .value
           .set(AddSchemeNameYesNoPage(id), true)
@@ -293,7 +293,7 @@ class SchemeNameControllerSpec extends WithFakeCisTaxpayer with MockitoSugar {
 
       val answers =
         emptyUserAnswers
-          .set(queries.CisIdQuery(id), "AB12")
+          .set(queries.ContractorDetailsCisIdQuery(id), "AB12")
           .success
           .value
           .set(AddSchemeNameYesNoPage(id), true)

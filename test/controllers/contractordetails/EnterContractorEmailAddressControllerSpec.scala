@@ -30,7 +30,7 @@ import play.api.inject.bind
 import play.api.mvc.Call
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.ContractorDetailsCisIdQuery
 import repositories.SessionRepository
 import views.html.contractordetails.EnterContractorEmailAddressView
 import play.api.inject.Binding
@@ -79,7 +79,7 @@ class EnterContractorEmailAddressControllerSpec extends SpecBase with WithFakeCi
 
   private val userAnswersWithCisIdForFlow: UserAnswers =
     emptyUserAnswers
-      .set(CisIdQuery(flowId.toString), cisId)
+      .set(ContractorDetailsCisIdQuery(flowId.toString), cisId)
       .success
       .value
 

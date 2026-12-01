@@ -101,57 +101,58 @@ class ContractorDetailsUpdatedController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      request.userAnswers.get(CisIdPage) match {
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
+        request.userAnswers.get(CisIdPage) match {
 
-        case None =>
-          logger.error(
-            "[ContractorDetailsUpdatedController][onPageLoadWithId] - CisIdPage missing from userAnswers"
-          )
-          Future.successful(
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          )
-
-        case Some(cisId) =>
-          val cisAccountUrl =
-            if (request.isAgent) {
-              s"${appConfig.constructionIndustryAgentAccountUrl}$cisId"
-            } else {
-              appConfig.constructionIndustryOrgAccountUrl
-            }
-
-          contractorDetailsService
-            .getScheme(cisId)
-            .flatMap { latestScheme =>
-              Future.fromTry(
-                request.userAnswers.set(
-                  ContractorSchemePage,
-                  latestScheme
-                )
-              )
-            }
-            .flatMap { updatedAnswers =>
-              sessionRepository
-                .set(updatedAnswers)
-                .map { _ =>
-                  Ok(
-                    view(
-                      cisAccountUrl,
-                      controllers.contractordetails.routes.ContractorDetailsCheckAnswersController
-                        .onPageLoadWithId(flowId)
-                        .url
-                    )
-                  )
-                }
-            }
-            .recover { case error =>
-              logger.error(
-                "[ContractorDetailsUpdatedController][onPageLoadWithId] Failed to refresh contractor details",
-                error
-              )
-
+          case None =>
+            logger.error(
+              "[ContractorDetailsUpdatedController][onPageLoadWithId] - CisIdPage missing from userAnswers"
+            )
+            Future.successful(
               Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-            }
-      }
+            )
+
+          case Some(cisId) =>
+            val cisAccountUrl =
+              if (request.isAgent) {
+                s"${appConfig.constructionIndustryAgentAccountUrl}$cisId"
+              } else {
+                appConfig.constructionIndustryOrgAccountUrl
+              }
+
+            contractorDetailsService
+              .getScheme(cisId)
+              .flatMap { latestScheme =>
+                Future.fromTry(
+                  request.userAnswers.set(
+                    ContractorSchemePage,
+                    latestScheme
+                  )
+                )
+              }
+              .flatMap { updatedAnswers =>
+                sessionRepository
+                  .set(updatedAnswers)
+                  .map { _ =>
+                    Ok(
+                      view(
+                        cisAccountUrl,
+                        controllers.contractordetails.routes.ContractorDetailsCheckAnswersController
+                          .onPageLoadWithId(flowId)
+                          .url
+                      )
+                    )
+                  }
+              }
+              .recover { case error =>
+                logger.error(
+                  "[ContractorDetailsUpdatedController][onPageLoadWithId] Failed to refresh contractor details",
+                  error
+                )
+
+                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              }
+        }
     }
 }

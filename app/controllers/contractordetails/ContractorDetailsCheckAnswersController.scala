@@ -108,73 +108,75 @@ class ContractorDetailsCheckAnswersController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, target: Option[String] = None): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)) {
+      implicit request =>
 
-      val id = flowId.toString
-      val ua = request.userAnswers
+        val id = flowId.toString
+        val ua = request.userAnswers
 
-      val cisAccountUrl =
-        if (!request.isAgent) {
-          appConfig.constructionIndustryOrgAccountUrl
-        } else {
-          ua.get(CisIdPage)
-            .fold(appConfig.constructionIndustryAgentAccountUrl)(cisId =>
-              s"${appConfig.constructionIndustryAgentAccountUrl}$cisId"
-            )
-        }
-
-      ua.get(ContractorSchemePage(id)) match {
-        case Some(scheme) =>
-          if (hasRequiredDetails(request, id)) {
-
-            val summaryRows = Seq(
-              ContractorUtrSummary.row(ua, subJourneyId = Some(id)),
-              AddSchemeNameYesNoSummary.row(ua, subJourneyId = Some(id)),
-              SchemeNameSummary.row(ua, subJourneyId = Some(id)),
-              AddEmailAddressYesNoSummary.row(ua, id = Some(id)),
-              EnterContractorEmailAddressSummary.row(ua, subJourneyId = Some(id))
-            ).flatten
-
-            Ok(
-              view(
-                scheme.accountsOfficeReference,
-                summaryRows,
-                cisAccountUrl,
-                validTarget(target),
-                routes.ContractorDetailsCheckAnswersController.onSubmitWithId(flowId, target)
-              )
-            )
+        val cisAccountUrl =
+          if (!request.isAgent) {
+            appConfig.constructionIndustryOrgAccountUrl
           } else {
-            logger.error(
-              "[ContractorDetailsCheckAnswersController][onPageLoadWithId] - required details invalid"
-            )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            ua.get(CisIdPage)
+              .fold(appConfig.constructionIndustryAgentAccountUrl)(cisId =>
+                s"${appConfig.constructionIndustryAgentAccountUrl}$cisId"
+              )
           }
 
-        case None =>
-          logger.error(
-            "[ContractorDetailsCheckAnswersController][onPageLoadWithId] - scheme missing from userAnswers"
-          )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }
+        ua.get(ContractorSchemePage(id)) match {
+          case Some(scheme) =>
+            if (hasRequiredDetails(request, id)) {
+
+              val summaryRows = Seq(
+                ContractorUtrSummary.row(ua, subJourneyId = Some(id)),
+                AddSchemeNameYesNoSummary.row(ua, subJourneyId = Some(id)),
+                SchemeNameSummary.row(ua, subJourneyId = Some(id)),
+                AddEmailAddressYesNoSummary.row(ua, id = Some(id)),
+                EnterContractorEmailAddressSummary.row(ua, subJourneyId = Some(id))
+              ).flatten
+
+              Ok(
+                view(
+                  scheme.accountsOfficeReference,
+                  summaryRows,
+                  cisAccountUrl,
+                  validTarget(target),
+                  routes.ContractorDetailsCheckAnswersController.onSubmitWithId(flowId, target)
+                )
+              )
+            } else {
+              logger.error(
+                "[ContractorDetailsCheckAnswersController][onPageLoadWithId] - required details invalid"
+              )
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            }
+
+          case None =>
+            logger.error(
+              "[ContractorDetailsCheckAnswersController][onPageLoadWithId] - scheme missing from userAnswers"
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 
   def onSubmitWithId(flowId: UUID, target: Option[String] = None): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id = flowId.toString
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
+        val id = flowId.toString
 
-      request.userAnswers.get(ContractorSchemePage(id)) match {
-        case Some(scheme) if hasRequiredDetails(request, id) =>
-          validTarget(target)
-            .map(target => Future.successful(Redirect(targetUrl(target, scheme.instanceId))))
-            .getOrElse(updateContractorDetailsWithId(scheme, id, flowId))
+        request.userAnswers.get(ContractorSchemePage(id)) match {
+          case Some(scheme) if hasRequiredDetails(request, id) =>
+            validTarget(target)
+              .map(target => Future.successful(Redirect(targetUrl(target, scheme.instanceId))))
+              .getOrElse(updateContractorDetailsWithId(scheme, id, flowId))
 
-        case _ =>
-          logger.error(
-            "[ContractorDetailsCheckAnswersController][onSubmitWithId] - scheme or required details invalid"
-          )
-          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
-      }
+          case _ =>
+            logger.error(
+              "[ContractorDetailsCheckAnswersController][onSubmitWithId] - scheme or required details invalid"
+            )
+            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        }
     }
 
   private def updateContractorDetails(

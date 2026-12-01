@@ -86,37 +86,39 @@ class AddSchemeNameYesNoController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id           = flowId.toString
-      val page         = AddSchemeNameYesNoPage(id)
-      val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)) {
+      implicit request =>
+        val id           = flowId.toString
+        val page         = AddSchemeNameYesNoPage(id)
+        val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
 
-      Ok(
-        view(
-          preparedForm,
-          mode,
-          routes.AddSchemeNameYesNoController.onSubmitWithId(flowId, mode)
+        Ok(
+          view(
+            preparedForm,
+            mode,
+            routes.AddSchemeNameYesNoController.onSubmitWithId(flowId, mode)
+          )
         )
-      )
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id           = flowId.toString
-      val page         = AddSchemeNameYesNoPage(id)
-      val submitAction = routes.AddSchemeNameYesNoController.onSubmitWithId(flowId, mode)
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
+        val id           = flowId.toString
+        val page         = AddSchemeNameYesNoPage(id)
+        val submitAction = routes.AddSchemeNameYesNoController.onSubmitWithId(flowId, mode)
 
-      form
-        .bindFromRequest()
-        .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, submitAction))),
-          value =>
-            for {
-              withYesNo      <- Future.fromTry(request.userAnswers.set(page, value))
-              updatedAnswers <- if (!value) Future.fromTry(withYesNo.remove(SchemeNamePage(id)))
-                                else Future.successful(withYesNo)
-              _              <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
-        )
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, submitAction))),
+            value =>
+              for {
+                withYesNo      <- Future.fromTry(request.userAnswers.set(page, value))
+                updatedAnswers <- if (!value) Future.fromTry(withYesNo.remove(SchemeNamePage(id)))
+                                  else Future.successful(withYesNo)
+                _              <- sessionRepository.set(updatedAnswers)
+              } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
+          )
     }
 }

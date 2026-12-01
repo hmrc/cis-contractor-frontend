@@ -31,7 +31,7 @@ import play.api.mvc.{ActionFilter, Result}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.SessionRepository
-import queries.CisIdQuery
+import queries.ContractorDetailsCisIdQuery
 import services.ContractorDetailsService
 import uk.gov.hmrc.http.HeaderCarrier
 import views.html.contractordetails.ContractorDetailsUpdatedView
@@ -65,7 +65,7 @@ class ContractorDetailsUpdatedControllerSpec extends SpecBase with MockitoSugar 
   private def contractorUserAnswersWithCisIdAndSubjourney: UserAnswers =
     emptyUserAnswers
       .set(CisIdPage, cisId)
-      .flatMap(_.set(CisIdQuery(flowId.toString), cisId))
+      .flatMap(_.set(ContractorDetailsCisIdQuery(flowId.toString), cisId))
       .success
       .value
 
@@ -86,7 +86,7 @@ class ContractorDetailsUpdatedControllerSpec extends SpecBase with MockitoSugar 
         Future.successful(None)
     }
 
-    when(mockMultiTabAction.forJourney(flowId))
+    when(mockMultiTabAction.forContractorDetailsJourney(flowId))
       .thenReturn(allowFilter)
 
     mockMultiTabAction

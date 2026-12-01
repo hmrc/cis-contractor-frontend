@@ -27,7 +27,7 @@ import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.contractordetails.{AddEmailAddressYesNoPage, AddSchemeNameYesNoPage, ContractorSchemePage, ContractorUtrPage, EnterContractorEmailAddressPage, SchemeNamePage}
-import queries.CisIdQuery
+import queries.{CisIdQuery, ContractorDetailsCisIdQuery}
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -183,7 +183,7 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
 
       val userAnswers =
         emptyUserAnswers
-          .set(CisIdQuery(id), "cisId")
+          .set(ContractorDetailsCisIdQuery(id), "cisId")
           .success
           .value
 
@@ -237,7 +237,7 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
 
       val userAnswers =
         emptyUserAnswers
-          .set(CisIdQuery(id), "cisId")
+          .set(ContractorDetailsCisIdQuery(id), "cisId")
           .success
           .value
           .set(ContractorUtrPage(id), "5860920998")

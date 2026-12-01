@@ -17,6 +17,7 @@
 package queries
 
 import base.SpecBase
+import models.JourneyNamespace.AddSubcontractor
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.must.Matchers
 import play.api.libs.json.{JsPath, Json}
@@ -29,8 +30,8 @@ class CisIdQuerySpec extends AnyFreeSpec with Matchers with SpecBase {
       CisIdQuery.path mustEqual (JsPath \ "cisId")
     }
 
-    "must nest the WithId path under contractordetails" in {
-      CisIdQuery("uuid-1").path mustEqual (JsPath \ "contractordetails" \ "uuid-1" \ "cisId")
+    "must nest the WithId path under addSubcontractor" in {
+      CisIdQuery("uuid-1", AddSubcontractor).path mustEqual (JsPath \ "addSubcontractor" \ "uuid-1" \ "cisId")
     }
 
     "must set a CIS ID value" in {

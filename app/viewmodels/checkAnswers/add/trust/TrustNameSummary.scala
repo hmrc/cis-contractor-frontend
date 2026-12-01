@@ -19,6 +19,7 @@ package viewmodels.checkAnswers.add.trust
 import controllers.helpers.SubcontractorNameDisplayHelper
 import models.info.trust.TrustAnswers
 import models.{CheckMode, Mode, UserAnswers}
+import models.JourneyNamespace.AddSubcontractor
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
@@ -26,18 +27,29 @@ import viewmodels.implicits.*
 
 object TrustNameSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    SubcontractorNameDisplayHelper.getTrustDisplayName(answers, mode).map { answer =>
-      SummaryListRowViewModel(
-        key = "trustName.checkYourAnswersLabel",
-        value = ValueViewModel(answer),
-        actions = Seq(
-          ActionItemViewModel("site.change", controllers.add.trust.routes.TrustNameController.onPageLoad(mode).url)
-            .withVisuallyHiddenText(messages("trustName.change.hidden"))
-            .withAttribute("id" -> "trust-name")
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => SubcontractorNameDisplayHelper.getTrustDisplayName(answers, mode, id, AddSubcontractor))
+      .getOrElse(SubcontractorNameDisplayHelper.getTrustDisplayName(answers, mode))
+      .map { answer =>
+        SummaryListRowViewModel(
+          key = "trustName.checkYourAnswersLabel",
+          value = ValueViewModel(answer),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(controllers.add.trust.routes.TrustNameController.onPageLoad(mode).url)
+            )
+              .withVisuallyHiddenText(messages("trustName.change.hidden"))
+              .withAttribute("id" -> "trust-name")
+          )
         )
-      )
-    }
+      }
 
   def row(
     answers: TrustAnswers

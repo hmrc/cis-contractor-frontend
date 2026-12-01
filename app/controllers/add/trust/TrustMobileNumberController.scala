@@ -30,6 +30,7 @@ import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.add.trust.TrustMobileNumberView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -40,6 +41,7 @@ class TrustMobileNumberController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: TrustMobileNumberFormProvider,
   val controllerComponents: MessagesControllerComponents,
   view: TrustMobileNumberView
@@ -66,7 +68,7 @@ class TrustMobileNumberController @Inject() (
             case None        => form
             case Some(value) => form.fill(value)
           }
-          Ok(view(preparedForm, mode, trustName))
+          Ok(view(preparedForm, mode, trustName, routes.TrustMobileNumberController.onSubmit(mode)))
 
         case (Some(_), false) =>
           Redirect(controllers.add.trust.routes.AddTrustContactMethodsYesNoController.onPageLoad(mode))
@@ -92,7 +94,10 @@ class TrustMobileNumberController @Inject() (
       } yield form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, trustName))),
+          formWithErrors =>
+            Future.successful(
+              BadRequest(view(formWithErrors, mode, trustName, routes.TrustMobileNumberController.onSubmit(mode)))
+            ),
           value =>
             for {
               updatedAnswers <- Future.fromTry(request.userAnswers.set(TrustMobileNumberPage, value))
@@ -104,4 +109,65 @@ class TrustMobileNumberController @Inject() (
           Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
         }
   }
+
+  def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+      val id                = flowId.toString
+      val contactOption     = request.userAnswers.get(TrustContactMethodOptionsPage(id, namespace))
+      val trustName         =
+        SubcontractorNameDisplayHelper.getTrustDisplayName(request.userAnswers, mode, id, namespace)
+      val mobileIsAvailable =
+        mode == FinalValidationMode || contactOption.exists(_.contains(ContactMethodOptions.Mobile))
+
+      (trustName, mobileIsAvailable) match {
+        case (Some(trustName), true) =>
+          val page         = TrustMobileNumberPage(id, namespace)
+          val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+          Ok(
+            view(
+              preparedForm,
+              mode,
+              trustName,
+              routes.TrustMobileNumberController.onSubmitWithId(flowId, mode)
+            )
+          )
+        case _                       =>
+          logger.error(
+            s"[TrustMobileNumberController][onPageLoadWithId] - trust name or mobile option missing"
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
+    }
+
+  def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+      val id                = flowId.toString
+      val submitAction      = routes.TrustMobileNumberController.onSubmitWithId(flowId, mode)
+      val contactOption     = request.userAnswers.get(TrustContactMethodOptionsPage(id, namespace))
+      val trustName         =
+        SubcontractorNameDisplayHelper.getTrustDisplayName(request.userAnswers, mode, id, namespace)
+      val mobileIsAvailable =
+        mode == FinalValidationMode || contactOption.exists(_.contains(ContactMethodOptions.Mobile))
+
+      (for {
+        trustName <- trustName
+        if mobileIsAvailable
+      } yield form
+        .bindFromRequest()
+        .fold(
+          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, trustName, submitAction))),
+          value =>
+            for {
+              updatedAnswers <-
+                Future.fromTry(request.userAnswers.set(TrustMobileNumberPage(id, namespace), value))
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(navigator.nextPage(TrustMobileNumberPage(id, namespace), mode, updatedAnswers))
+        ))
+        .getOrElse {
+          logger.error(
+            s"[TrustMobileNumberController][onSubmitWithId] - trust name or mobile option missing"
+          )
+          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        }
+    }
 }

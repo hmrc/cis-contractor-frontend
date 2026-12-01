@@ -16,11 +16,13 @@
 
 package pages.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.TypeOfSubcontractor
-import pages.add.company.CompanyAddressYesNoPage
-import pages.add.partnership.PartnershipAddressYesNoPage
-import pages.add.trust.TrustAddressYesNoPage
+import pages.add.company.*
+import pages.add.partnership.{PartnershipAddressYesNoPage, PartnershipNamePage}
+import pages.add.trust.{TrustAddressYesNoPage, TrustNamePage}
 import pages.behaviours.PageBehaviours
+import play.api.libs.json.JsPath
 
 class TypeOfSubcontractorPageSpec extends PageBehaviours {
 
@@ -32,17 +34,55 @@ class TypeOfSubcontractorPageSpec extends PageBehaviours {
 
     beRemovable[TypeOfSubcontractor](TypeOfSubcontractorPage)
 
+    "must nest the WithId path under addSubcontractor" in {
+      TypeOfSubcontractorPage(
+        "uuid-1",
+        AddSubcontractor
+      ).path mustBe (JsPath \ "addSubcontractor" \ "uuid-1" \ "typeOfSubcontractor")
+      TypeOfSubcontractorPage.path mustBe (JsPath \ "typeOfSubcontractor")
+    }
+
     "must store the answer under the subjourney id" in {
       val answers = emptyUserAnswers
-        .set(TypeOfSubcontractorPage("uuid-1"), TypeOfSubcontractor.Partnership)
+        .set(TypeOfSubcontractorPage("uuid-1", AddSubcontractor), TypeOfSubcontractor.Partnership)
         .success
         .value
 
-      answers.get(TypeOfSubcontractorPage("uuid-1")) mustBe Some(TypeOfSubcontractor.Partnership)
+      answers.get(TypeOfSubcontractorPage("uuid-1", AddSubcontractor)) mustBe Some(TypeOfSubcontractor.Partnership)
       answers.get(TypeOfSubcontractorPage) mustBe None
     }
 
-    "cleanup: must remove other type answers when Partnership is selected under the subjourney id" in {
+    "cleanup: must remove other type answers when Limitedcompany is selected under the subjourney id" in {
+      val id = "uuid-1"
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(NationalInsuranceNumberYesNoPage(id, AddSubcontractor), true)
+          .success
+          .value
+          .set(CompanyAddressYesNoPage(id, AddSubcontractor), true)
+          .success
+          .value
+          .set(PartnershipAddressYesNoPage(id, AddSubcontractor), true)
+          .success
+          .value
+          .set(TrustAddressYesNoPage(id, AddSubcontractor), true)
+          .success
+          .value
+
+      val updatedUserAnswers =
+        userAnswers
+          .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Limitedcompany)
+          .success
+          .value
+
+      updatedUserAnswers.get(NationalInsuranceNumberYesNoPage(id, AddSubcontractor)) mustBe None
+      updatedUserAnswers.get(PartnershipAddressYesNoPage(id, AddSubcontractor)) mustBe None
+      updatedUserAnswers.get(TrustAddressYesNoPage(id, AddSubcontractor)) mustBe None
+      updatedUserAnswers.get(CompanyAddressYesNoPage(id, AddSubcontractor)) mustBe Some(true)
+    }
+
+    "cleanup: must not remove root answers when Partnership is selected under the subjourney id" in {
       val userAnswers =
         emptyUserAnswers
           .set(NationalInsuranceNumberYesNoPage, true)
@@ -54,17 +94,73 @@ class TypeOfSubcontractorPageSpec extends PageBehaviours {
           .set(PartnershipAddressYesNoPage, true)
           .success
           .value
+          .set(PartnershipAddressYesNoPage("uuid-1", AddSubcontractor), true)
+          .success
+          .value
           .set(TrustAddressYesNoPage, true)
+          .success
+          .value
+          .set(TrustNamePage("uuid-1", AddSubcontractor), "Nested Trust")
           .success
           .value
 
       val updatedUserAnswers =
-        userAnswers.set(TypeOfSubcontractorPage("uuid-1"), TypeOfSubcontractor.Partnership).success.value
+        userAnswers
+          .set(TypeOfSubcontractorPage("uuid-1", AddSubcontractor), TypeOfSubcontractor.Partnership)
+          .success
+          .value
 
-      updatedUserAnswers.get(NationalInsuranceNumberYesNoPage) mustBe None
-      updatedUserAnswers.get(CompanyAddressYesNoPage) mustBe None
-      updatedUserAnswers.get(TrustAddressYesNoPage) mustBe None
+      updatedUserAnswers.get(NationalInsuranceNumberYesNoPage) mustBe Some(true)
+      updatedUserAnswers.get(CompanyAddressYesNoPage) mustBe Some(true)
+      updatedUserAnswers.get(TrustAddressYesNoPage) mustBe Some(true)
       updatedUserAnswers.get(PartnershipAddressYesNoPage) mustBe Some(true)
+      updatedUserAnswers.get(PartnershipAddressYesNoPage("uuid-1", AddSubcontractor)) mustBe Some(true)
+      updatedUserAnswers.get(TrustNamePage("uuid-1", AddSubcontractor)) mustBe None
+    }
+
+    "cleanup: must remove nested partnership answers when another type is selected under the subjourney id" in {
+      val userAnswers =
+        emptyUserAnswers
+          .set(PartnershipAddressYesNoPage, true)
+          .success
+          .value
+          .set(PartnershipNamePage("uuid-1", AddSubcontractor), "Nested Partnership")
+          .success
+          .value
+          .set(PartnershipAddressYesNoPage("uuid-1", AddSubcontractor), true)
+          .success
+          .value
+          .set(TrustNamePage("uuid-1", AddSubcontractor), "Nested Trust")
+          .success
+          .value
+
+      val updatedUserAnswers =
+        userAnswers
+          .set(TypeOfSubcontractorPage("uuid-1", AddSubcontractor), TypeOfSubcontractor.Limitedcompany)
+          .success
+          .value
+
+      updatedUserAnswers.get(PartnershipAddressYesNoPage) mustBe Some(true)
+      updatedUserAnswers.get(PartnershipNamePage("uuid-1", AddSubcontractor)) mustBe None
+      updatedUserAnswers.get(PartnershipAddressYesNoPage("uuid-1", AddSubcontractor)) mustBe None
+      updatedUserAnswers.get(TrustNamePage("uuid-1", AddSubcontractor)) mustBe None
+    }
+
+    "cleanup: must remove nested partnership answers and keep nested trust when Trust is selected under the subjourney id" in {
+      val userAnswers =
+        emptyUserAnswers
+          .set(PartnershipNamePage("uuid-1", AddSubcontractor), "Nested Partnership")
+          .success
+          .value
+          .set(TrustNamePage("uuid-1", AddSubcontractor), "Nested Trust")
+          .success
+          .value
+
+      val updatedUserAnswers =
+        userAnswers.set(TypeOfSubcontractorPage("uuid-1", AddSubcontractor), TypeOfSubcontractor.Trust).success.value
+
+      updatedUserAnswers.get(PartnershipNamePage("uuid-1", AddSubcontractor)) mustBe None
+      updatedUserAnswers.get(TrustNamePage("uuid-1", AddSubcontractor)) mustBe Some("Nested Trust")
     }
 
     "cleanup: must remove all LimitedCompany, Partnership and Trust subcontractor answers when IndividualSoleTraderSubcontractor is selected" in {
@@ -90,6 +186,122 @@ class TypeOfSubcontractorPageSpec extends PageBehaviours {
       updatedUserAnswers.get(CompanyAddressYesNoPage) mustBe None
       updatedUserAnswers.get(PartnershipAddressYesNoPage) mustBe None
       updatedUserAnswers.get(TrustAddressYesNoPage) mustBe None
+    }
+
+    "cleanup: must remove nested company answers when IndividualSoleTrader is selected under the subjourney id" in {
+      val userAnswers =
+        emptyUserAnswers
+          .set(CompanyAddressYesNoPage("uuid-1", AddSubcontractor), true)
+          .success
+          .value
+          .set(PartnershipAddressYesNoPage, true)
+          .success
+          .value
+          .set(TrustAddressYesNoPage, true)
+          .success
+          .value
+
+      val updatedUserAnswers =
+        userAnswers
+          .set(TypeOfSubcontractorPage("uuid-1", AddSubcontractor), TypeOfSubcontractor.Individualorsoletrader)
+          .success
+          .value
+
+      updatedUserAnswers.get(CompanyAddressYesNoPage("uuid-1", AddSubcontractor)) mustBe None
+      updatedUserAnswers.get(PartnershipAddressYesNoPage) mustBe Some(true)
+      updatedUserAnswers.get(TrustAddressYesNoPage) mustBe Some(true)
+    }
+
+    "cleanup: must preserve nested company answers when Limitedcompany is selected under the subjourney id" in {
+      val userAnswers =
+        emptyUserAnswers
+          .set(CompanyAddressYesNoPage("uuid-1", AddSubcontractor), true)
+          .success
+          .value
+          .set(PartnershipAddressYesNoPage, true)
+          .success
+          .value
+          .set(TrustAddressYesNoPage, true)
+          .success
+          .value
+          .set(NationalInsuranceNumberYesNoPage, true)
+          .success
+          .value
+
+      val updatedUserAnswers =
+        userAnswers
+          .set(TypeOfSubcontractorPage("uuid-1", AddSubcontractor), TypeOfSubcontractor.Limitedcompany)
+          .success
+          .value
+
+      updatedUserAnswers.get(CompanyAddressYesNoPage("uuid-1", AddSubcontractor)) mustBe Some(true)
+      updatedUserAnswers.get(PartnershipAddressYesNoPage) mustBe Some(true)
+      updatedUserAnswers.get(TrustAddressYesNoPage) mustBe Some(true)
+      updatedUserAnswers.get(NationalInsuranceNumberYesNoPage) mustBe Some(true)
+    }
+
+    "cleanup: must remove nested company answers when Partnership is selected under the subjourney id" in {
+      val userAnswers =
+        emptyUserAnswers
+          .set(CompanyAddressYesNoPage("uuid-1", AddSubcontractor), true)
+          .success
+          .value
+          .set(CompanyAddressYesNoPage("uuid-2", AddSubcontractor), true)
+          .success
+          .value
+          .set(PartnershipAddressYesNoPage, true)
+          .success
+          .value
+          .set(TrustAddressYesNoPage, true)
+          .success
+          .value
+          .set(NationalInsuranceNumberYesNoPage, true)
+          .success
+          .value
+
+      val updatedUserAnswers =
+        userAnswers
+          .set(TypeOfSubcontractorPage("uuid-1", AddSubcontractor), TypeOfSubcontractor.Partnership)
+          .success
+          .value
+
+      updatedUserAnswers.get(CompanyAddressYesNoPage("uuid-1", AddSubcontractor)) mustBe None
+      updatedUserAnswers.get(CompanyAddressYesNoPage("uuid-2", AddSubcontractor)) mustBe Some(true)
+      updatedUserAnswers.get(PartnershipAddressYesNoPage) mustBe Some(true)
+      updatedUserAnswers.get(TrustAddressYesNoPage) mustBe Some(true)
+      updatedUserAnswers.get(NationalInsuranceNumberYesNoPage) mustBe Some(true)
+    }
+
+    "cleanup: must remove nested company answers when Trust is selected under the subjourney id" in {
+      val userAnswers =
+        emptyUserAnswers
+          .set(CompanyAddressYesNoPage("uuid-1", AddSubcontractor), true)
+          .success
+          .value
+          .set(CompanyAddressYesNoPage("uuid-2", AddSubcontractor), true)
+          .success
+          .value
+          .set(PartnershipAddressYesNoPage, true)
+          .success
+          .value
+          .set(TrustAddressYesNoPage, true)
+          .success
+          .value
+          .set(NationalInsuranceNumberYesNoPage, true)
+          .success
+          .value
+
+      val updatedUserAnswers =
+        userAnswers
+          .set(TypeOfSubcontractorPage("uuid-1", AddSubcontractor), TypeOfSubcontractor.Trust)
+          .success
+          .value
+
+      updatedUserAnswers.get(CompanyAddressYesNoPage("uuid-1", AddSubcontractor)) mustBe None
+      updatedUserAnswers.get(CompanyAddressYesNoPage("uuid-2", AddSubcontractor)) mustBe Some(true)
+      updatedUserAnswers.get(PartnershipAddressYesNoPage) mustBe Some(true)
+      updatedUserAnswers.get(TrustAddressYesNoPage) mustBe Some(true)
+      updatedUserAnswers.get(NationalInsuranceNumberYesNoPage) mustBe Some(true)
     }
 
     "cleanup: must remove all IndividualSoleTrader, LimitedCompany and Trust subcontractor answers when PartnershipSubcontractor is selected" in {

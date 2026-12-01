@@ -88,45 +88,47 @@ class ContractorUtrController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id           = flowId.toString
-      val page         = ContractorUtrPage(id)
-      val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)) {
+      implicit request =>
+        val id           = flowId.toString
+        val page         = ContractorUtrPage(id)
+        val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
 
-      Ok(
-        view(
-          preparedForm,
-          mode,
-          controllers.contractordetails.routes.ContractorUtrController
-            .onSubmitWithId(flowId, mode)
+        Ok(
+          view(
+            preparedForm,
+            mode,
+            controllers.contractordetails.routes.ContractorUtrController
+              .onSubmitWithId(flowId, mode)
+          )
         )
-      )
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id   = flowId.toString
-      val page = ContractorUtrPage(id)
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
+        val id   = flowId.toString
+        val page = ContractorUtrPage(id)
 
-      form
-        .bindFromRequest()
-        .fold(
-          formWithErrors =>
-            Future.successful(
-              BadRequest(
-                view(
-                  formWithErrors,
-                  mode,
-                  controllers.contractordetails.routes.ContractorUtrController
-                    .onSubmitWithId(flowId, mode)
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors =>
+              Future.successful(
+                BadRequest(
+                  view(
+                    formWithErrors,
+                    mode,
+                    controllers.contractordetails.routes.ContractorUtrController
+                      .onSubmitWithId(flowId, mode)
+                  )
                 )
-              )
-            ),
-          value =>
-            for {
-              updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
-              _              <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
-        )
+              ),
+            value =>
+              for {
+                updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
+                _              <- sessionRepository.set(updatedAnswers)
+              } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
+          )
     }
 }

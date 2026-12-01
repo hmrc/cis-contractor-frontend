@@ -22,7 +22,7 @@ import models.contractordetails.{ContractorDetailsFinalValidation, ContractorDet
 import models.requests.{UpdateSchemeRequest, UpdateSchemeVersionRequest}
 import pages.QuestionPage
 import pages.contractordetails.*
-import queries.CisIdQuery
+import queries.{CisIdQuery, ContractorDetailsCisIdQuery}
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -74,7 +74,7 @@ class ContractorDetailsFinalValidationService @Inject() (
   )(implicit hc: HeaderCarrier): Future[(UserAnswers, ContractorDetailsFinalValidation)] =
     for {
       instanceId <- required(
-                      userAnswers.get(CisIdQuery(flowId.toString)),
+                      userAnswers.get(ContractorDetailsCisIdQuery(flowId.toString)),
                       "CisIdQuery not found in contractor details tab"
                     )
       scheme     <- contractorDetailsService.getScheme(instanceId)

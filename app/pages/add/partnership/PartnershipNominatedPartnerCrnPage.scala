@@ -16,8 +16,20 @@
 
 package pages.add.partnership
 
+import models.JourneyNamespace
 import pages.QuestionPage
 import play.api.libs.json.JsPath
+
+case class PartnershipNominatedPartnerCrnPage(
+  id: String,
+  namespace: JourneyNamespace
+) extends QuestionPage[String]
+    with PartnershipJourney {
+
+  override def path: JsPath = JsPath \ namespace.key \ id \ toString
+
+  override def toString: String = "nominatedPartnerCompanyRegistrationNumber"
+}
 
 case object PartnershipNominatedPartnerCrnPage extends QuestionPage[String] with PartnershipJourney {
   override def path: JsPath     = JsPath \ toString

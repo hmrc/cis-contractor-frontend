@@ -94,49 +94,51 @@ class SchemeNameController @Inject() (
   }
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id = flowId.toString
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)) {
+      implicit request =>
+        val id = flowId.toString
 
-      if (!request.userAnswers.get(AddSchemeNameYesNoPage(id)).contains(true)) {
-        Redirect(
-          controllers.contractordetails.routes.AddSchemeNameYesNoController.onPageLoadWithId(flowId, mode)
-        )
-      } else {
-        val page         = SchemeNamePage(id)
-        val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
-        Ok(
-          view(
-            preparedForm,
-            mode,
-            controllers.contractordetails.routes.SchemeNameController.onSubmitWithId(flowId, mode)
+        if (!request.userAnswers.get(AddSchemeNameYesNoPage(id)).contains(true)) {
+          Redirect(
+            controllers.contractordetails.routes.AddSchemeNameYesNoController.onPageLoadWithId(flowId, mode)
           )
-        )
-      }
+        } else {
+          val page         = SchemeNamePage(id)
+          val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+          Ok(
+            view(
+              preparedForm,
+              mode,
+              controllers.contractordetails.routes.SchemeNameController.onSubmitWithId(flowId, mode)
+            )
+          )
+        }
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id   = flowId.toString
-      val page = SchemeNamePage(id)
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
+        val id   = flowId.toString
+        val page = SchemeNamePage(id)
 
-      form
-        .bindFromRequest()
-        .fold(
-          formWithErrors =>
-            Future.successful(
-              BadRequest(
-                view(
-                  formWithErrors,
-                  mode,
-                  controllers.contractordetails.routes.SchemeNameController.onSubmitWithId(flowId, mode)
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors =>
+              Future.successful(
+                BadRequest(
+                  view(
+                    formWithErrors,
+                    mode,
+                    controllers.contractordetails.routes.SchemeNameController.onSubmitWithId(flowId, mode)
+                  )
                 )
-              )
-            ),
-          value =>
-            for {
-              updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
-              _              <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
-        )
+              ),
+            value =>
+              for {
+                updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
+                _              <- sessionRepository.set(updatedAnswers)
+              } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
+          )
     }
 }

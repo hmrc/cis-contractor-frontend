@@ -23,7 +23,7 @@ import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.contractordetails.ContractorDetailsView
-import queries.CisIdQuery
+import queries.ContractorDetailsCisIdQuery
 
 import java.util.UUID
 import javax.inject.Inject
@@ -75,7 +75,7 @@ class ContractorDetailsController @Inject() (
       val id     = flowId.toString
 
       Future
-        .fromTry(answers.set(CisIdQuery(id), cisId))
+        .fromTry(answers.set(ContractorDetailsCisIdQuery(id), cisId))
         .flatMap { updatedAnswers =>
           sessionRepository.set(updatedAnswers).map { _ =>
             Redirect(
@@ -86,20 +86,22 @@ class ContractorDetailsController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      Ok(
-        view(
-          routes.ContractorDetailsController.onSubmitWithId(flowId)
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)) {
+      implicit request =>
+        Ok(
+          view(
+            routes.ContractorDetailsController.onSubmitWithId(flowId)
+          )
         )
-      )
     }
 
   def onSubmitWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val answers = request.userAnswers
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
+        val answers = request.userAnswers
 
-      sessionRepository.set(answers).map { _ =>
-        Redirect(routes.ContractorUtrController.onPageLoadWithId(flowId, NormalMode))
-      }
+        sessionRepository.set(answers).map { _ =>
+          Redirect(routes.ContractorUtrController.onPageLoadWithId(flowId, NormalMode))
+        }
     }
 }

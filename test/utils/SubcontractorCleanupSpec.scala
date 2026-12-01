@@ -17,6 +17,7 @@
 package utils
 
 import base.SpecBase
+import models.JourneyNamespace.AddSubcontractor
 import models.add.*
 import models.contact.ContactMethodOptions
 import models.TypeOfSubcontractor
@@ -208,6 +209,32 @@ class SubcontractorCleanupSpec extends SpecBase {
       result.get(CompanyWorksReferencePage) mustBe None
       result.get(CompanyWorksReferenceYesNoPage) mustBe None
     }
+
+    "remove nested LimitedCompanySubcontractor answers for the subjourney id and leave root answers" in {
+      val id = "11111111-1111-1111-1111-111111111111"
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(CompanyNamePage, name)
+          .success
+          .value
+          .set(CompanyNamePage(id, AddSubcontractor), "Nested Company Ltd")
+          .success
+          .value
+          .set(CompanyAddressYesNoPage(id, AddSubcontractor), true)
+          .success
+          .value
+          .set(CheckYourAnswersSubmittedPage(id), true)
+          .success
+          .value
+
+      val result = removeLimitedCompanySubcontractor(userAnswers, id, AddSubcontractor).success.value
+
+      result.get(CompanyNamePage) mustBe Some(name)
+      result.get(CompanyNamePage(id, AddSubcontractor)) mustBe None
+      result.get(CompanyAddressYesNoPage(id, AddSubcontractor)) mustBe None
+      result.get(CheckYourAnswersSubmittedPage(id)) mustBe None
+    }
   }
 
   ".removePartnershipSubcontractor" - {
@@ -299,6 +326,31 @@ class SubcontractorCleanupSpec extends SpecBase {
       result.get(PartnershipWorksReferenceNumberPage) mustBe None
       result.get(PartnershipWorksReferenceNumberYesNoPage) mustBe None
     }
+
+    "remove nested PartnershipSubcontractor answers for the subjourney id and leave root answers" in {
+      val id          = "11111111-1111-1111-1111-111111111111"
+      val userAnswers =
+        emptyUserAnswers
+          .set(PartnershipNamePage, name)
+          .success
+          .value
+          .set(PartnershipNamePage(id, AddSubcontractor), "Nested Partnership")
+          .success
+          .value
+          .set(PartnershipAddressYesNoPage(id, AddSubcontractor), true)
+          .success
+          .value
+          .set(CheckYourAnswersSubmittedPage(id), true)
+          .success
+          .value
+
+      val result = removePartnershipSubcontractor(userAnswers, id, AddSubcontractor).success.value
+
+      result.get(PartnershipNamePage) mustBe Some(name)
+      result.get(PartnershipNamePage(id, AddSubcontractor)) mustBe None
+      result.get(PartnershipAddressYesNoPage(id, AddSubcontractor)) mustBe None
+      result.get(CheckYourAnswersSubmittedPage(id)) mustBe None
+    }
   }
 
   ".removeTrustSubcontractor" - {
@@ -361,6 +413,31 @@ class SubcontractorCleanupSpec extends SpecBase {
       result.get(TrustUtrYesNoPage) mustBe None
       result.get(TrustWorksReferencePage) mustBe None
       result.get(TrustWorksReferenceYesNoPage) mustBe None
+    }
+
+    "remove nested TrustSubcontractor answers for the subjourney id and leave root answers" in {
+      val id          = "11111111-1111-1111-1111-111111111111"
+      val userAnswers =
+        emptyUserAnswers
+          .set(TrustNamePage, name)
+          .success
+          .value
+          .set(TrustNamePage(id, AddSubcontractor), "Nested Trust")
+          .success
+          .value
+          .set(TrustAddressYesNoPage(id, AddSubcontractor), true)
+          .success
+          .value
+          .set(CheckYourAnswersSubmittedPage(id), true)
+          .success
+          .value
+
+      val result = removeTrustSubcontractor(userAnswers, id, AddSubcontractor).success.value
+
+      result.get(TrustNamePage) mustBe Some(name)
+      result.get(TrustNamePage(id, AddSubcontractor)) mustBe None
+      result.get(TrustAddressYesNoPage(id, AddSubcontractor)) mustBe None
+      result.get(CheckYourAnswersSubmittedPage(id)) mustBe None
     }
   }
 

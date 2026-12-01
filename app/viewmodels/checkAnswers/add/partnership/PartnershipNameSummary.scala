@@ -19,6 +19,7 @@ package viewmodels.checkAnswers.add.partnership
 import controllers.add.partnership.routes
 import controllers.helpers.SubcontractorNameDisplayHelper
 import models.info.partnership.PartnershipAnswers
+import models.JourneyNamespace.AddSubcontractor
 import models.{CheckMode, Mode, UserAnswers}
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -27,21 +28,29 @@ import viewmodels.implicits.*
 
 object PartnershipNameSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    SubcontractorNameDisplayHelper.getPartnershipDisplayName(answers, mode).map { answer =>
-      SummaryListRowViewModel(
-        key = "partnershipName.checkYourAnswersLabel",
-        value = ValueViewModel(answer),
-        actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            routes.PartnershipNameController.onPageLoad(mode).url
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => SubcontractorNameDisplayHelper.getPartnershipDisplayName(answers, mode, id, AddSubcontractor))
+      .getOrElse(SubcontractorNameDisplayHelper.getPartnershipDisplayName(answers, mode))
+      .map { answer =>
+        SummaryListRowViewModel(
+          key = "partnershipName.checkYourAnswersLabel",
+          value = ValueViewModel(answer),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(routes.PartnershipNameController.onPageLoad(mode).url)
+            )
+              .withVisuallyHiddenText(messages("partnershipName.change.hidden"))
+              .withAttribute("id" -> "partnership-name")
           )
-            .withVisuallyHiddenText(messages("partnershipName.change.hidden"))
-            .withAttribute("id" -> "partnership-name")
         )
-      )
-    }
+      }
 
   def row(
     answers: PartnershipAnswers

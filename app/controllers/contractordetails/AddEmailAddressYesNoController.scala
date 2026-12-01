@@ -92,40 +92,42 @@ class AddEmailAddressYesNoController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id   = flowId.toString
-      val page = AddEmailAddressYesNoPage(id)
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)) {
+      implicit request =>
+        val id   = flowId.toString
+        val page = AddEmailAddressYesNoPage(id)
 
-      val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+        val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
 
-      Ok(
-        view(
-          preparedForm,
-          mode,
-          routes.AddEmailAddressYesNoController.onSubmitWithId(flowId, mode)
+        Ok(
+          view(
+            preparedForm,
+            mode,
+            routes.AddEmailAddressYesNoController.onSubmitWithId(flowId, mode)
+          )
         )
-      )
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id   = flowId.toString
-      val page = AddEmailAddressYesNoPage(id)
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
+        val id   = flowId.toString
+        val page = AddEmailAddressYesNoPage(id)
 
-      val submitAction =
-        routes.AddEmailAddressYesNoController.onSubmitWithId(flowId, mode)
+        val submitAction =
+          routes.AddEmailAddressYesNoController.onSubmitWithId(flowId, mode)
 
-      form
-        .bindFromRequest()
-        .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, submitAction))),
-          value =>
-            for {
-              updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
-              _              <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(
-              navigator.nextPage(page, mode, updatedAnswers)
-            )
-        )
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, submitAction))),
+            value =>
+              for {
+                updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
+                _              <- sessionRepository.set(updatedAnswers)
+              } yield Redirect(
+                navigator.nextPage(page, mode, updatedAnswers)
+              )
+          )
     }
 }

@@ -19,19 +19,20 @@ package controllers.add.partnership
 import controllers.actions.*
 import controllers.helpers.SubcontractorNameDisplayHelper
 import forms.add.partnership.PartnershipUtrFormProvider
-import models.{AmendMode, FinalValidationMode, Mode}
+import models.{AmendMode, FinalValidationMode, JourneyNamespace, Mode}
 import models.requests.DataRequest
 import navigation.Navigator
 import pages.add.partnership.*
 import pages.finalvalidation.FinalValidationBaseUtrPage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
 import services.{SubcontractorService, YesOrNoPageGuardService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.add.partnership.PartnershipUniqueTaxpayerReferenceView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -42,6 +43,7 @@ class PartnershipUniqueTaxpayerReferenceController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: PartnershipUtrFormProvider,
   subcontractorService: SubcontractorService,
   yesOrNoPageGuardService: YesOrNoPageGuardService,
@@ -64,10 +66,26 @@ class PartnershipUniqueTaxpayerReferenceController @Inject() (
       navigator.nextPage(PartnershipUniqueTaxpayerReferencePage, mode, updatedAnswers)
     )
 
+  // Multi-tab
+  private def saveAndContinue(
+    mode: Mode,
+    value: String,
+    id: String,
+    namespace: JourneyNamespace
+  )(implicit request: DataRequest[?]): Future[Result] = {
+    val page = PartnershipUniqueTaxpayerReferencePage(id, namespace)
+
+    for {
+      updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
+      _              <- sessionRepository.set(updatedAnswers)
+    } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
+  }
+
   def onPageLoad(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen redirectVerifiedSubcontractor) { implicit request =>
       val yesOrNoPage       = PartnershipHasUtrYesNoPage
       val yesOrNoPageOption = request.userAnswers.get(PartnershipHasUtrYesNoPage)
+      val submitAction      = routes.PartnershipUniqueTaxpayerReferenceController.onSubmit(mode)
 
       SubcontractorNameDisplayHelper
         .getPartnershipDisplayName(request.userAnswers, mode)
@@ -76,7 +94,7 @@ class PartnershipUniqueTaxpayerReferenceController @Inject() (
             case None        => form
             case Some(value) => form.fill(value)
           }
-          val result       = Ok(view(preparedForm, mode, partnershipName))
+          val result       = Ok(view(preparedForm, mode, partnershipName, submitAction))
           yesOrNoPageGuardService.yesOrNoPageRoute(result, yesOrNoPageOption, yesOrNoPage, mode)
         }
         .getOrElse {
@@ -89,13 +107,14 @@ class PartnershipUniqueTaxpayerReferenceController @Inject() (
 
   def onSubmit(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen redirectVerifiedSubcontractor).async { implicit request =>
+      val submitAction = routes.PartnershipUniqueTaxpayerReferenceController.onSubmit(mode)
       SubcontractorNameDisplayHelper
         .getPartnershipDisplayName(request.userAnswers, mode)
         .map { name =>
           form
             .bindFromRequest()
             .fold(
-              formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, name))),
+              formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, name, submitAction))),
               value =>
                 val prevValue = request.userAnswers.get(PartnershipUniqueTaxpayerReferencePage)
                 val baseValue = request.userAnswers.get(FinalValidationBaseUtrPage)
@@ -116,7 +135,7 @@ class PartnershipUniqueTaxpayerReferenceController @Inject() (
                             message = "partnershipUniqueTaxpayerReference.error.duplicate"
                           )
                         Future.successful(
-                          BadRequest(view(errorForm, mode, name))
+                          BadRequest(view(errorForm, mode, name, submitAction))
                         )
                       case false =>
                         saveAndContinue(mode, value)
@@ -131,4 +150,86 @@ class PartnershipUniqueTaxpayerReferenceController @Inject() (
           Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
         }
     }
+
+  def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+      val id = flowId.toString
+      if (!request.userAnswers.get(PartnershipHasUtrYesNoPage(id, namespace)).contains(true)) {
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      } else {
+        SubcontractorNameDisplayHelper
+          .getPartnershipDisplayName(request.userAnswers, mode, id, namespace)
+          .map { partnershipName =>
+            val page         = PartnershipUniqueTaxpayerReferencePage(id, namespace)
+            val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+            Ok(
+              view(
+                preparedForm,
+                mode,
+                partnershipName,
+                routes.PartnershipUniqueTaxpayerReferenceController.onSubmitWithId(flowId, mode)
+              )
+            )
+          }
+          .getOrElse {
+            logger.error(
+              s"[PartnershipUniqueTaxpayerReferenceController][onPageLoadWithId] - PartnershipNamePage missing from userAnswers"
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+      }
+    }
+
+  def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+      val id           = flowId.toString
+      val page         = PartnershipUniqueTaxpayerReferencePage(id, namespace)
+      val submitAction = routes.PartnershipUniqueTaxpayerReferenceController.onSubmitWithId(flowId, mode)
+
+      if (!request.userAnswers.get(PartnershipHasUtrYesNoPage(id, namespace)).contains(true)) {
+        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+      } else {
+        SubcontractorNameDisplayHelper
+          .getPartnershipDisplayName(request.userAnswers, mode, id, namespace)
+          .map { name =>
+            form
+              .bindFromRequest()
+              .fold(
+                formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, name, submitAction))),
+                value =>
+                  val prevValue = request.userAnswers.get(page)
+                  val baseValue = request.userAnswers.get(FinalValidationBaseUtrPage(id))
+
+                  mode match {
+                    case AmendMode if prevValue.contains(value) =>
+                      saveAndContinue(mode, value, id, namespace)
+
+                    case FinalValidationMode if prevValue.contains(value) || baseValue.contains(value) =>
+                      saveAndContinue(mode, value, id, namespace)
+
+                    case _ =>
+                      subcontractorService.isDuplicateUTR(request.userAnswers, value, id, namespace).flatMap {
+                        case true  =>
+                          val errorForm = form
+                            .fill(value)
+                            .withError(
+                              key = "value",
+                              message = "partnershipUniqueTaxpayerReference.error.duplicate"
+                            )
+                          Future.successful(BadRequest(view(errorForm, mode, name, submitAction)))
+                        case false =>
+                          saveAndContinue(mode, value, id, namespace)
+                      }
+                  }
+              )
+          }
+          .getOrElse {
+            logger.error(
+              s"[PartnershipUniqueTaxpayerReferenceController][onSubmitWithId] - PartnershipNamePage missing from userAnswers"
+            )
+            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+          }
+      }
+    }
+
 }

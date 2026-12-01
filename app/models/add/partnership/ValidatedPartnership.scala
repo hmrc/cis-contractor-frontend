@@ -18,7 +18,7 @@ package models.add.partnership
 
 import models.address.Address
 import models.contact.ContactMethodOptions
-import models.{InvalidAnswer, TypeOfSubcontractor, UserAnswers, Validation, ValidationError}
+import models.*
 import pages.add.TypeOfSubcontractorPage
 import pages.add.partnership.*
 import play.api.libs.json.*
@@ -45,6 +45,97 @@ object ValidatedPartnership extends Validation {
       answers,
       getPageValue(answers, PartnershipNamePage),
       getPageValue(answers, PartnershipNominatedPartnerNamePage)
+    )
+
+  def build(
+    answers: UserAnswers,
+    id: String,
+    namespace: JourneyNamespace
+  ): Either[ValidationError, ValidatedPartnership] =
+    for {
+      _                               <- validateType(answers, id, namespace)
+      partnershipName                 <- getPageValue(answers, PartnershipNamePage(id, namespace))
+      partnershipAddress              <- getOptionalPageValue(
+                                           answers,
+                                           PartnershipAddressPage(id, namespace),
+                                           PartnershipAddressYesNoPage(id, namespace)
+                                         )
+      partnershipContactMethodOptions <-
+        getOptionalPageValue(
+          answers,
+          PartnershipContactMethodOptionsPage(id, namespace),
+          AddPartnershipContactMethodsYesNoPage(id, namespace)
+        ).flatMap {
+          case Some(methods) if methods.nonEmpty =>
+            Right(Some(methods))
+          case Some(_)                           =>
+            Left(InvalidAnswer(PartnershipContactMethodOptionsPage(id, namespace)))
+          case None                              =>
+            Right(None)
+        }
+      partnershipEmail                <- getContactPageValue(
+                                           answers,
+                                           partnershipContactMethodOptions,
+                                           PartnershipEmailAddressPage(id, namespace),
+                                           ContactMethodOptions.Email
+                                         )
+      partnershipPhone                <- getContactPageValue(
+                                           answers,
+                                           partnershipContactMethodOptions,
+                                           PartnershipPhoneNumberPage(id, namespace),
+                                           ContactMethodOptions.Phone
+                                         )
+      partnershipMobile               <- getContactPageValue(
+                                           answers,
+                                           partnershipContactMethodOptions,
+                                           PartnershipMobileNumberPage(id, namespace),
+                                           ContactMethodOptions.Mobile
+                                         )
+      partnershipUtr                  <-
+        getOptionalPageValue(
+          answers,
+          PartnershipUniqueTaxpayerReferencePage(id, namespace),
+          PartnershipHasUtrYesNoPage(id, namespace)
+        )
+      partnershipNominatedPartnerName <- getPageValue(answers, PartnershipNominatedPartnerNamePage(id, namespace))
+      partnershipNominatedPartnerUtr  <-
+        getOptionalPageValue(
+          answers,
+          PartnershipNominatedPartnerUtrPage(id, namespace),
+          PartnershipNominatedPartnerUtrYesNoPage(id, namespace)
+        )
+      partnershipNominatedPartnerNino <-
+        getOptionalPageValue(
+          answers,
+          PartnershipNominatedPartnerNinoPage(id, namespace),
+          PartnershipNominatedPartnerNinoYesNoPage(id, namespace)
+        )
+      partnershipNominatedPartnerCrn  <-
+        getOptionalPageValue(
+          answers,
+          PartnershipNominatedPartnerCrnPage(id, namespace),
+          PartnershipNominatedPartnerCrnYesNoPage(id, namespace)
+        )
+      partnershipWorkRefNumber        <-
+        getOptionalPageValue(
+          answers,
+          PartnershipWorksReferenceNumberPage(id, namespace),
+          PartnershipWorksReferenceNumberYesNoPage(id, namespace)
+        )
+
+    } yield ValidatedPartnership(
+      partnershipName,
+      partnershipAddress,
+      partnershipContactMethodOptions,
+      partnershipEmail,
+      partnershipPhone,
+      partnershipMobile,
+      partnershipUtr,
+      partnershipNominatedPartnerName,
+      partnershipNominatedPartnerUtr,
+      partnershipNominatedPartnerNino,
+      partnershipNominatedPartnerCrn,
+      partnershipWorkRefNumber
     )
 
   def buildForAmend(answers: UserAnswers): Either[ValidationError, ValidatedPartnership] =
@@ -149,5 +240,15 @@ object ValidatedPartnership extends Validation {
     getPageValue(answers, TypeOfSubcontractorPage).flatMap {
       case TypeOfSubcontractor.Partnership => Right(())
       case _                               => Left(InvalidAnswer(TypeOfSubcontractorPage))
+    }
+
+  private def validateType(
+    answers: UserAnswers,
+    id: String,
+    namespace: JourneyNamespace
+  ): Either[ValidationError, Unit] =
+    getPageValue(answers, TypeOfSubcontractorPage(id, namespace)).flatMap {
+      case TypeOfSubcontractor.Partnership => Right(())
+      case _                               => Left(InvalidAnswer(TypeOfSubcontractorPage(id, namespace)))
     }
 }

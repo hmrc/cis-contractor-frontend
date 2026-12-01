@@ -16,7 +16,7 @@
 
 package pages.add.partnership
 
-import models.UserAnswers
+import models.{JourneyNamespace, UserAnswers}
 import models.add.partnership.PartnershipContactMethodOptions
 import models.contact.ContactMethodOptions.{Email, Mobile, Phone}
 import pages.QuestionPage
@@ -24,6 +24,32 @@ import pages.add.ContactMethodOptionsCleanup
 import play.api.libs.json.JsPath
 
 import scala.util.Try
+
+case class PartnershipContactMethodOptionsPage(
+  id: String,
+  namespace: JourneyNamespace
+) extends QuestionPage[Set[PartnershipContactMethodOptions]]
+    with PartnershipJourney
+    with ContactMethodOptionsCleanup {
+
+  override def path: JsPath = JsPath \ namespace.key \ id \ toString
+
+  override def toString: String = "partnershipContactMethodOptions"
+
+  override def cleanup(
+    value: Option[Set[PartnershipContactMethodOptions]],
+    userAnswers: UserAnswers
+  ): Try[UserAnswers] =
+    value match {
+      case Some(selectedAnswers) =>
+        removeIfNotSelected(selectedAnswers, Email, PartnershipEmailAddressPage(id, namespace), userAnswers)
+          .flatMap(removeIfNotSelected(selectedAnswers, Phone, PartnershipPhoneNumberPage(id, namespace), _))
+          .flatMap(removeIfNotSelected(selectedAnswers, Mobile, PartnershipMobileNumberPage(id, namespace), _))
+
+      case _ =>
+        super.cleanup(value, userAnswers)
+    }
+}
 
 case object PartnershipContactMethodOptionsPage
     extends QuestionPage[Set[PartnershipContactMethodOptions]]

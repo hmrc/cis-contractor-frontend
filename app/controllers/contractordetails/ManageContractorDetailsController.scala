@@ -24,7 +24,7 @@ import pages.contractordetails.{ContractorDetailsValidationTargetPage, Contracto
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import queries.CisIdQuery
+import queries.{CisIdQuery, ContractorDetailsCisIdQuery}
 import repositories.SessionRepository
 import services.{CisManageService, ContractorDetailsService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -123,73 +123,74 @@ class ManageContractorDetailsController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, target: Option[String] = None): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
 
-      val userAnswers = request.userAnswers
+        val userAnswers = request.userAnswers
 
-      withAgentClientChecks(
-        request.userId,
-        request.isAgent,
-        userAnswers
-      ).flatMap {
+        withAgentClientChecks(
+          request.userId,
+          request.isAgent,
+          userAnswers
+        ).flatMap {
 
-        case Left(redirect) =>
-          Future.successful(redirect)
+          case Left(redirect) =>
+            Future.successful(redirect)
 
-        case Right(checkedAnswers) =>
-          Future
-            .fromTry(checkedAnswers.remove(ContractorDetailsValidationTargetPage))
-            .flatMap { cleanedAnswers =>
-              getCisId(cleanedAnswers, Some(flowId)).flatMap { cisId =>
-                contractorDetailsService
-                  .getScheme(cisId)
-                  .flatMap { scheme =>
-                    cleanedAnswers
-                      .set(ContractorSchemePage, scheme) match {
+          case Right(checkedAnswers) =>
+            Future
+              .fromTry(checkedAnswers.remove(ContractorDetailsValidationTargetPage))
+              .flatMap { cleanedAnswers =>
+                getCisId(cleanedAnswers, Some(flowId)).flatMap { cisId =>
+                  contractorDetailsService
+                    .getScheme(cisId)
+                    .flatMap { scheme =>
+                      cleanedAnswers
+                        .set(ContractorSchemePage, scheme) match {
 
-                      case Failure(error) =>
-                        Future.failed(error)
+                        case Failure(error) =>
+                          Future.failed(error)
 
-                      case Success(answersWithScheme) =>
-                        if (shouldRedirectToCheckAnswers(scheme)) {
+                        case Success(answersWithScheme) =>
+                          if (shouldRedirectToCheckAnswers(scheme)) {
 
-                          ContractorDetailsPopulator
-                            .populate(
-                              answersWithScheme,
-                              scheme
-                            )
-                            .fold(
-                              Future.failed,
-                              updatedAnswers =>
-                                sessionRepository
-                                  .set(updatedAnswers)
-                                  .map(_ =>
-                                    Redirect(
-                                      routes.ContractorDetailsCheckAnswersController.onPageLoadWithId(flowId, target)
-                                    )
-                                  )
-                            )
-                        } else {
-                          sessionRepository
-                            .set(answersWithScheme)
-                            .map(_ =>
-                              Redirect(
-                                routes.ContractorDetailsController.onPageLoadWithId(flowId)
+                            ContractorDetailsPopulator
+                              .populate(
+                                answersWithScheme,
+                                scheme
                               )
-                            )
-                        }
+                              .fold(
+                                Future.failed,
+                                updatedAnswers =>
+                                  sessionRepository
+                                    .set(updatedAnswers)
+                                    .map(_ =>
+                                      Redirect(
+                                        routes.ContractorDetailsCheckAnswersController.onPageLoadWithId(flowId, target)
+                                      )
+                                    )
+                              )
+                          } else {
+                            sessionRepository
+                              .set(answersWithScheme)
+                              .map(_ =>
+                                Redirect(
+                                  routes.ContractorDetailsController.onPageLoadWithId(flowId)
+                                )
+                              )
+                          }
+                      }
                     }
-                  }
+                }
               }
-            }
-      }.recover { case error =>
-        logger.error(
-          "[ManageContractorDetailsController][onPageLoadWithId] Failed to retrieve contractor details",
-          error
-        )
+        }.recover { case error =>
+          logger.error(
+            "[ManageContractorDetailsController][onPageLoadWithId] Failed to retrieve contractor details",
+            error
+          )
 
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 
   private def getCisId(
@@ -198,7 +199,7 @@ class ManageContractorDetailsController @Inject() (
   ): Future[String] = {
 
     val cisIdQuery = flowId match {
-      case Some(id) => CisIdQuery(id.toString)
+      case Some(id) => ContractorDetailsCisIdQuery(id.toString)
       case None     => CisIdQuery
     }
 

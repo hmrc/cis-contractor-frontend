@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add.partnership
 
+import models.JourneyNamespace.AddSubcontractor
 import models.info.partnership.PartnershipAnswers
 import controllers.add.partnership.routes
 import models.{CheckMode, Mode, UserAnswers}
@@ -28,20 +29,28 @@ import viewmodels.implicits._
 
 object PartnershipNominatedPartnerCrnSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(PartnershipNominatedPartnerCrnPage).map { crn =>
-      SummaryListRowViewModel(
-        key = "partnershipNominatedPartnerCrn.checkYourAnswersLabel",
-        value = ValueViewModel(Text(crn)),
-        actions = Seq(
-          ActionItemViewModel(
-            content = Text(messages("site.change")),
-            href = routes.PartnershipNominatedPartnerCrnController.onPageLoad(mode).url
-          ).withVisuallyHiddenText(messages("partnershipNominatedPartnerCrn.change.hidden"))
-            .withAttribute("id" -> "nominated-partner-crn")
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(PartnershipNominatedPartnerCrnPage(id, AddSubcontractor)))
+      .getOrElse(answers.get(PartnershipNominatedPartnerCrnPage))
+      .map { crn =>
+        SummaryListRowViewModel(
+          key = "partnershipNominatedPartnerCrn.checkYourAnswersLabel",
+          value = ValueViewModel(Text(crn)),
+          actions = Seq(
+            ActionItemViewModel(
+              content = Text(messages("site.change")),
+              href = changeUrl.getOrElse(routes.PartnershipNominatedPartnerCrnController.onPageLoad(mode).url)
+            ).withVisuallyHiddenText(messages("partnershipNominatedPartnerCrn.change.hidden"))
+              .withAttribute("id" -> "nominated-partner-crn")
+          )
         )
-      )
-    }
+      }
 
   def row(
     answers: PartnershipAnswers
