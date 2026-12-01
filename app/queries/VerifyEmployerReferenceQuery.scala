@@ -19,7 +19,9 @@ package queries
 import models.EmployerReference
 import play.api.libs.json.JsPath
 
-case class VerifyEmployerReferenceQuery(id: String) extends Gettable[EmployerReference] with Settable[EmployerReference] {
+case class VerifyEmployerReferenceQuery(id: String)
+    extends Gettable[EmployerReference]
+    with Settable[EmployerReference] {
 
   override def path: JsPath = JsPath \ "verify" \ id \ "employerReference"
 }
