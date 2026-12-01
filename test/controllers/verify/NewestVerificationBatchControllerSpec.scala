@@ -19,7 +19,7 @@ package controllers.verify
 import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import models.response.GetNewestVerificationBatchResponse
-import models.{MonthlyReturn, MonthlyReturnSubmission, NormalMode, Subcontractor, Submission, UserAnswers, Verification}
+import models.{EmployerReference, MonthlyReturn, MonthlyReturnSubmission, NormalMode, Subcontractor, Submission, UserAnswers, Verification}
 import models.verify.ReverificationDecision
 import generators.ModelGenerators
 import models.agent.AgentClientData
@@ -32,6 +32,7 @@ import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import queries.{VerifyCisIdQuery, VerifyEmployerReferenceQuery}
 import repositories.SessionRepository
 import services.CisManageService
 import services.VerificationService
@@ -1627,6 +1628,10 @@ class NewestVerificationBatchControllerSpec
           .thenAnswer { invocation =>
             val answers = invocation.getArgument[UserAnswers](0)
             val id      = invocation.getArgument[Option[String]](1).get
+            answers.get(VerifyCisIdQuery(id)) mustBe Some(startCisId)
+            answers.get(VerifyEmployerReferenceQuery(id)) mustBe Some(
+              EmployerReference("taxOfficeNumber", "taxOfficeReference")
+            )
             Future.successful(
               answers
                 .set(
@@ -1771,6 +1776,67 @@ class NewestVerificationBatchControllerSpec
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value must include("/subcontractor/verify/no-subcontractors-added/")
+        }
+      }
+
+      "must nest the selected agent client tax office under the uuid" in {
+        val mockService           = mock[VerificationService]
+        val mockCisManagerService = mock[CisManageService]
+        val mockSessionRepository = mock[SessionRepository]
+        val nestedEmployerRef     = EmployerReference("754", "EZ00100")
+
+        when(mockCisManagerService.getAgentClient(any[String])(any[HeaderCarrier]))
+          .thenReturn(
+            Future.successful(
+              Some(
+                AgentClientData(
+                  uniqueId = startCisId,
+                  taxOfficeNumber = nestedEmployerRef.taxOfficeNumber,
+                  taxOfficeReference = nestedEmployerRef.taxOfficeReference,
+                  schemeName = None
+                )
+              )
+            )
+          )
+        when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
+
+        when(mockService.refreshNewestVerificationBatch(any(), any())(any()))
+          .thenAnswer { invocation =>
+            val answers = invocation.getArgument[UserAnswers](0)
+            val id      = invocation.getArgument[Option[String]](1).get
+            answers.get(VerifyCisIdQuery(id)) mustBe Some(startCisId)
+            answers.get(VerifyEmployerReferenceQuery(id)) mustBe Some(nestedEmployerRef)
+            Future.successful(
+              answers
+                .set(
+                  NewestVerificationBatchResponsePage(id),
+                  newestBatchResponse(
+                    subcontractors = Seq(unverifiedSubcontractor),
+                    monthlyReturn = Some(activeMonthlyReturn)
+                  )
+                )
+                .flatMap(_.set(UnverifiedSubcontractorsPage(id), Seq(unverifiedSubcontractor)))
+                .success
+                .value
+            )
+          }
+
+        val application =
+          applicationBuilder(userAnswers = Some(emptyUserAnswers), isAgent = true)
+            .overrides(
+              bind[VerificationService].toInstance(mockService),
+              bind[CisManageService].toInstance(mockCisManagerService),
+              bind[SessionRepository].toInstance(mockSessionRepository),
+              bind[Clock].toInstance(fixedClock)
+            )
+            .build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, startUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value must include("/subcontractor/verify/select-subcontractors-to-verify/")
+          verify(mockCisManagerService).getAgentClient(any[String])(any[HeaderCarrier])
         }
       }
     }

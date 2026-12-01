@@ -28,7 +28,7 @@ import play.api.mvc.{AnyContentAsEmpty, Result}
 import play.api.mvc.Results.Ok
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.{CisIdQuery, VerifyCisIdQuery}
+import queries.{CisIdQuery, VerifyCisIdQuery, VerifyEmployerReferenceQuery}
 import services.CisManageService
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 
@@ -161,6 +161,39 @@ class FormpRdsReconcileActionSpec extends SpecBase with MockitoSugar {
       verify(connector, never).prepopulateContractorKnownFacts(any[String], any[String], any[String])(
         any[HeaderCarrier]
       )
+    }
+
+    "must use nested verify employer reference for an agent even when getAgentClient returns a different client" in {
+      val flowId        = UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val nestedCisId   = "100"
+      val connector     = mock[ConstructionIndustrySchemeConnector]
+      val manageService = mock[CisManageService]
+      when(manageService.getAgentClient(eqTo(userAnswersId))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(Some(AgentClientData("754", "754", "EZ10800", None))))
+      when(
+        connector.prepopulateContractorKnownFacts(eqTo(nestedCisId), eqTo("754"), eqTo("EZ00100"))(any[HeaderCarrier])
+      )
+        .thenReturn(Future.unit)
+
+      val ua =
+        emptyUserAnswers
+          .set(VerifyCisIdQuery(flowId.toString), nestedCisId)
+          .success
+          .value
+          .set(VerifyEmployerReferenceQuery(flowId.toString), EmployerReference("754", "EZ00100"))
+          .success
+          .value
+
+      val result =
+        newAction(connector, manageService)
+          .forVerifyJourney(flowId)
+          .invokeBlock(agentRequest(ua), block)
+
+      status(result) mustBe OK
+      verify(connector).prepopulateContractorKnownFacts(eqTo(nestedCisId), eqTo("754"), eqTo("EZ00100"))(
+        any[HeaderCarrier]
+      )
+      verify(manageService, never).getAgentClient(any[String])(any[HeaderCarrier])
     }
 
     "must use nested verify cisId when forVerifyJourney is used and root cisId is missing" in {

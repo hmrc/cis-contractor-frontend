@@ -28,7 +28,7 @@ import play.api.Logging
 import play.api.i18n.Messages
 import play.api.libs.json.*
 import play.api.mvc.AnyContent
-import queries.{CisIdQuery, VerifyCisIdQuery}
+import queries.{CisIdQuery, VerifyCisIdQuery, VerifyEmployerReferenceQuery}
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
 import utils.{SubcontractorCleanup, SubmissionUtils}
@@ -482,7 +482,8 @@ class VerificationService @Inject() (
     messages: Messages
   ): Future[ChrisVerificationRequest] =
     for {
-      employerReference <- resolveEmployerReference(request.userId, request.isAgent, request.employerReference)
+      employerReference <-
+        resolveEmployerReference(ua, request.userId, request.isAgent, request.employerReference, subJourneyId)
       chrisRequest      <- chrisVerificationRequestBuilder.build(ua, request.isAgent, employerReference, subJourneyId)
     } yield chrisRequest
 
@@ -522,20 +523,25 @@ class VerificationService @Inject() (
   }
 
   private def resolveEmployerReference(
+    userAnswers: UserAnswers,
     userId: String,
     isAgent: Boolean,
-    employerReference: Option[EmployerReference]
+    employerReference: Option[EmployerReference],
+    subJourneyId: Option[String]
   )(implicit hc: HeaderCarrier): Future[EmployerReference] =
-    if (isAgent) {
-      cisManageService.getAgentClient(userId).flatMap {
-        case Some(data) => Future.successful(EmployerReference(data.taxOfficeNumber, data.taxOfficeReference))
-        case None       => Future.failed(new RuntimeException("Employer reference missing for agent user"))
-      }
-    } else {
-      employerReference match {
-        case Some(er) => Future.successful(er)
-        case None     => Future.failed(new RuntimeException("Employer reference missing for non-agent user"))
-      }
+    subJourneyId.flatMap(id => userAnswers.get(VerifyEmployerReferenceQuery(id))) match {
+      case Some(ref)       =>
+        Future.successful(ref)
+      case None if isAgent =>
+        cisManageService.getAgentClient(userId).flatMap {
+          case Some(data) => Future.successful(EmployerReference(data.taxOfficeNumber, data.taxOfficeReference))
+          case None       => Future.failed(new RuntimeException("Employer reference missing for agent user"))
+        }
+      case None            =>
+        employerReference match {
+          case Some(er) => Future.successful(er)
+          case None     => Future.failed(new RuntimeException("Employer reference missing for non-agent user"))
+        }
     }
 
   private def saveVerificationSubmissionDetailsToSession(

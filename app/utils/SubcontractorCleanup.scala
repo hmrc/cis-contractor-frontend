@@ -22,7 +22,7 @@ import pages.add.partnership.*
 import pages.add.company.*
 import pages.add.trust.*
 import pages.verify.*
-import queries.VerifyCisIdQuery
+import queries.{VerifyCisIdQuery, VerifyEmployerReferenceQuery}
 
 import scala.util.Try
 
@@ -161,5 +161,6 @@ object SubcontractorCleanup {
       .flatMap(_.remove(RebuildVerificationFromWarningPage(id)))
       .flatMap(_.remove(UnverifiedSubcontractorsPage(id)))
       .flatMap(_.remove(VerifyCisIdQuery(id)))
+      .flatMap(_.remove(VerifyEmployerReferenceQuery(id)))
 
 }

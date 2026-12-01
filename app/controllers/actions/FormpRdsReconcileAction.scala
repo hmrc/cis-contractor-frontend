@@ -22,7 +22,7 @@ import play.api.Logging
 import play.api.http.Status.{NOT_FOUND, PRECONDITION_FAILED}
 import play.api.mvc.Results.Redirect
 import play.api.mvc.{ActionFilter, Result}
-import queries.{CisIdQuery, VerifyCisIdQuery}
+import queries.{CisIdQuery, VerifyCisIdQuery, VerifyEmployerReferenceQuery}
 import services.CisManageService
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import uk.gov.hmrc.play.http.HeaderCarrierConverter
@@ -41,7 +41,7 @@ class FormpRdsReconcileActionImpl @Inject() (
     with Logging {
 
   override protected def filter[A](request: DataRequest[A]): Future[Option[Result]] =
-    reconcile(request, request.userAnswers.get(CisIdQuery))
+    reconcile(request, request.userAnswers.get(CisIdQuery), None)
 
   override def forVerifyJourney(flowId: UUID): ActionFilter[DataRequest] =
     new ActionFilter[DataRequest] {
@@ -49,11 +49,15 @@ class FormpRdsReconcileActionImpl @Inject() (
 
       override protected def filter[A](request: DataRequest[A]): Future[Option[Result]] = {
         val nestedCisId = request.userAnswers.get(VerifyCisIdQuery(flowId.toString))
-        reconcile(request, nestedCisId.orElse(request.userAnswers.get(CisIdQuery)))
+        reconcile(request, nestedCisId.orElse(request.userAnswers.get(CisIdQuery)), Some(flowId))
       }
     }
 
-  private def reconcile[A](request: DataRequest[A], cisId: Option[String]): Future[Option[Result]] = {
+  private def reconcile[A](
+    request: DataRequest[A],
+    cisId: Option[String],
+    flowId: Option[UUID]
+  ): Future[Option[Result]] = {
     implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
     cisId match {
@@ -62,7 +66,7 @@ class FormpRdsReconcileActionImpl @Inject() (
         Future.successful(Some(unauthorisedRedirect(request.isAgent)))
 
       case Some(resolvedCisId) =>
-        resolveTaxOffice(request)
+        resolveTaxOffice(request, flowId)
           .flatMap {
             case None =>
               logger.warn(s"[FormpRdsReconcileAction] Missing tax office details for cisId=$resolvedCisId")
@@ -92,16 +96,26 @@ class FormpRdsReconcileActionImpl @Inject() (
   }
 
   private def resolveTaxOffice[A](
-    request: DataRequest[A]
-  )(implicit hc: HeaderCarrier): Future[Option[(String, String)]] =
-    request.employerReference match {
-      case Some(ref)               =>
+    request: DataRequest[A],
+    flowId: Option[UUID]
+  )(implicit hc: HeaderCarrier): Future[Option[(String, String)]] = {
+    val nested =
+      flowId.flatMap(id => request.userAnswers.get(VerifyEmployerReferenceQuery(id.toString)))
+
+    nested match {
+      case Some(ref) =>
         Future.successful(Some((ref.taxOfficeNumber, ref.taxOfficeReference)))
-      case None if request.isAgent =>
-        cisManageService.getAgentClient(request.userId).map(_.map(c => (c.taxOfficeNumber, c.taxOfficeReference)))
-      case None                    =>
-        Future.successful(None)
+      case None      =>
+        request.employerReference match {
+          case Some(ref)               =>
+            Future.successful(Some((ref.taxOfficeNumber, ref.taxOfficeReference)))
+          case None if request.isAgent =>
+            cisManageService.getAgentClient(request.userId).map(_.map(c => (c.taxOfficeNumber, c.taxOfficeReference)))
+          case None                    =>
+            Future.successful(None)
+        }
     }
+  }
 
   private def unauthorisedRedirect(isAgent: Boolean): Result =
     if (isAgent) Redirect(controllers.routes.UnauthorisedAgentAffinityController.onPageLoad())
