@@ -19,7 +19,7 @@ package controllers.verify
 import controllers.AgentClientChecks
 import controllers.actions.{DataRequiredAction, DataRetrievalAction, IdentifierAction, MultiTabAction}
 import models.{EmployerReference, NormalMode, UserAnswers}
-import models.requests.OptionalDataRequest
+import models.requests.{IdentifierRequest, OptionalDataRequest}
 import models.verify.VerificationBatchStatus
 import pages.verify.{NewestVerificationBatchResponsePage, ReverificationDecisionsPage, UnverifiedSubcontractorsPage}
 import play.api.Logging
@@ -27,8 +27,7 @@ import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import queries.{VerifyCisIdQuery, VerifyEmployerReferenceQuery}
 import repositories.SessionRepository
-import services.{CheckLatestSubmissionStatusService, CheckUnmatchedSubcontractorsService, CisManageService, SubmissionStatusCheckResult, VerificationService}
-import uk.gov.hmrc.http.HeaderCarrier
+import services.{CheckLatestSubmissionStatusService, CheckUnmatchedSubcontractorsService, CisManageService, CisTaxpayerService, SubmissionStatusCheckResult, VerificationService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 
 import java.util.UUID
@@ -47,7 +46,8 @@ class NewestVerificationBatchController @Inject() (
   verificationBatchService: VerificationService,
   clock: Clock,
   override protected val cisManageService: CisManageService,
-  override protected val sessionRepository: SessionRepository
+  override protected val sessionRepository: SessionRepository,
+  cisTaxpayerService: CisTaxpayerService
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
     with I18nSupport
@@ -256,17 +256,17 @@ class NewestVerificationBatchController @Inject() (
 
   private def employerReferenceForTab(
     cisId: String
-  )(implicit request: OptionalDataRequest[?], hc: HeaderCarrier): Future[Option[EmployerReference]] =
+  )(implicit request: OptionalDataRequest[?]): Future[Option[EmployerReference]] =
     request.employerReference match {
       case Some(ref)               =>
         Future.successful(Some(ref))
       case None if request.isAgent =>
-        cisManageService.getAgentClient(request.userId).map {
-          case Some(client) if client.uniqueId == cisId =>
-            Some(EmployerReference(client.taxOfficeNumber, client.taxOfficeReference))
-          case _                                        =>
-            None
-        }
+        given IdentifierRequest[?] = request.toIdentifierRequest
+        cisTaxpayerService
+          .findForAgent(cisId)
+          .map(_.map { taxpayer =>
+            EmployerReference(taxpayer.taxOfficeNumber, taxpayer.taxOfficeRef)
+          })
       case None                    =>
         Future.successful(None)
     }

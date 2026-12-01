@@ -17,7 +17,6 @@
 package services
 
 import connectors.ConstructionIndustrySchemeConnector
-import models.agent.AgentClientData
 import models.requests.*
 import models.response.*
 import models.verify.*
@@ -45,7 +44,8 @@ class VerificationService @Inject() (
   chrisVerificationRequestBuilder: ChrisVerificationRequestBuilder,
   sessionRepository: SessionRepository,
   submissionUtils: SubmissionUtils,
-  clock: Clock
+  clock: Clock,
+  cisTaxpayerService: CisTaxpayerService
 )(implicit ec: ExecutionContext)
     extends Logging {
 
@@ -482,8 +482,7 @@ class VerificationService @Inject() (
     messages: Messages
   ): Future[ChrisVerificationRequest] =
     for {
-      employerReference <-
-        resolveEmployerReference(ua, request.userId, request.isAgent, request.employerReference, subJourneyId)
+      employerReference <- resolveEmployerReference(ua, request, subJourneyId)
       chrisRequest      <- chrisVerificationRequestBuilder.build(ua, request.isAgent, employerReference, subJourneyId)
     } yield chrisRequest
 
@@ -524,21 +523,32 @@ class VerificationService @Inject() (
 
   private def resolveEmployerReference(
     userAnswers: UserAnswers,
-    userId: String,
-    isAgent: Boolean,
-    employerReference: Option[EmployerReference],
+    request: DataRequest[?],
     subJourneyId: Option[String]
   )(implicit hc: HeaderCarrier): Future[EmployerReference] =
     subJourneyId.flatMap(id => userAnswers.get(VerifyEmployerReferenceQuery(id))) match {
-      case Some(ref)       =>
+      case Some(ref)                                         =>
         Future.successful(ref)
-      case None if isAgent =>
-        cisManageService.getAgentClient(userId).flatMap {
+      case None if request.isAgent && subJourneyId.isDefined =>
+        subJourneyId.flatMap(id => userAnswers.get(VerifyCisIdQuery(id))) match {
+          case Some(cisId) =>
+            given IdentifierRequest[?] = request.toIdentifierRequest
+            cisTaxpayerService.findForAgent(cisId).flatMap {
+              case Some(taxpayer) =>
+                Future.successful(EmployerReference(taxpayer.taxOfficeNumber, taxpayer.taxOfficeRef))
+              case None           =>
+                Future.failed(new RuntimeException("Employer reference missing for agent user"))
+            }
+          case None        =>
+            Future.failed(new RuntimeException("Employer reference missing for agent user"))
+        }
+      case None if request.isAgent                           =>
+        cisManageService.getAgentClient(request.userId).flatMap {
           case Some(data) => Future.successful(EmployerReference(data.taxOfficeNumber, data.taxOfficeReference))
           case None       => Future.failed(new RuntimeException("Employer reference missing for agent user"))
         }
-      case None            =>
-        employerReference match {
+      case None                                              =>
+        request.employerReference match {
           case Some(er) => Future.successful(er)
           case None     => Future.failed(new RuntimeException("Employer reference missing for non-agent user"))
         }

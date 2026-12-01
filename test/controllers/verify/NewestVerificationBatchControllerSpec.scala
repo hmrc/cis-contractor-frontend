@@ -1779,20 +1779,20 @@ class NewestVerificationBatchControllerSpec
         }
       }
 
-      "must nest the selected agent client tax office under the uuid" in {
+      "must nest the tax office for the cisId even when a different client is currently selected" in {
         val mockService           = mock[VerificationService]
         val mockCisManagerService = mock[CisManageService]
         val mockSessionRepository = mock[SessionRepository]
-        val nestedEmployerRef     = EmployerReference("754", "EZ00100")
+        val tabEmployerRef        = EmployerReference("123", "AB456")
 
         when(mockCisManagerService.getAgentClient(any[String])(any[HeaderCarrier]))
           .thenReturn(
             Future.successful(
               Some(
                 AgentClientData(
-                  uniqueId = startCisId,
-                  taxOfficeNumber = nestedEmployerRef.taxOfficeNumber,
-                  taxOfficeReference = nestedEmployerRef.taxOfficeReference,
+                  uniqueId = "800",
+                  taxOfficeNumber = "754",
+                  taxOfficeReference = "EZ10800",
                   schemeName = None
                 )
               )
@@ -1805,7 +1805,7 @@ class NewestVerificationBatchControllerSpec
             val answers = invocation.getArgument[UserAnswers](0)
             val id      = invocation.getArgument[Option[String]](1).get
             answers.get(VerifyCisIdQuery(id)) mustBe Some(startCisId)
-            answers.get(VerifyEmployerReferenceQuery(id)) mustBe Some(nestedEmployerRef)
+            answers.get(VerifyEmployerReferenceQuery(id)) mustBe Some(tabEmployerRef)
             Future.successful(
               answers
                 .set(
@@ -1836,7 +1836,7 @@ class NewestVerificationBatchControllerSpec
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value must include("/subcontractor/verify/select-subcontractors-to-verify/")
-          verify(mockCisManagerService).getAgentClient(any[String])(any[HeaderCarrier])
+          verify(mockCisManagerService, never()).getAgentClient(any[String])(any[HeaderCarrier])
         }
       }
     }

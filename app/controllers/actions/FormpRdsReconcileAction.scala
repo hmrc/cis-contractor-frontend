@@ -17,13 +17,13 @@
 package controllers.actions
 
 import connectors.ConstructionIndustrySchemeConnector
-import models.requests.DataRequest
+import models.requests.{DataRequest, IdentifierRequest}
 import play.api.Logging
 import play.api.http.Status.{NOT_FOUND, PRECONDITION_FAILED}
 import play.api.mvc.Results.Redirect
 import play.api.mvc.{ActionFilter, Result}
 import queries.{CisIdQuery, VerifyCisIdQuery, VerifyEmployerReferenceQuery}
-import services.CisManageService
+import services.{CisManageService, CisTaxpayerService}
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import uk.gov.hmrc.play.http.HeaderCarrierConverter
 
@@ -35,7 +35,8 @@ import scala.util.control.NonFatal
 // F1 - runs the FORMP vs RDS DataCache comparison/update before a submission is sent to ChRIS.
 class FormpRdsReconcileActionImpl @Inject() (
   cisConnector: ConstructionIndustrySchemeConnector,
-  cisManageService: CisManageService
+  cisManageService: CisManageService,
+  cisTaxpayerService: CisTaxpayerService
 )(implicit val executionContext: ExecutionContext)
     extends FormpRdsReconcileAction
     with Logging {
@@ -66,7 +67,7 @@ class FormpRdsReconcileActionImpl @Inject() (
         Future.successful(Some(unauthorisedRedirect(request.isAgent)))
 
       case Some(resolvedCisId) =>
-        resolveTaxOffice(request, flowId)
+        resolveTaxOffice(request, flowId, resolvedCisId)
           .flatMap {
             case None =>
               logger.warn(s"[FormpRdsReconcileAction] Missing tax office details for cisId=$resolvedCisId")
@@ -97,7 +98,8 @@ class FormpRdsReconcileActionImpl @Inject() (
 
   private def resolveTaxOffice[A](
     request: DataRequest[A],
-    flowId: Option[UUID]
+    flowId: Option[UUID],
+    cisId: String
   )(implicit hc: HeaderCarrier): Future[Option[(String, String)]] = {
     val nested =
       flowId.flatMap(id => request.userAnswers.get(VerifyEmployerReferenceQuery(id.toString)))
@@ -107,11 +109,14 @@ class FormpRdsReconcileActionImpl @Inject() (
         Future.successful(Some((ref.taxOfficeNumber, ref.taxOfficeReference)))
       case None      =>
         request.employerReference match {
-          case Some(ref)               =>
+          case Some(ref)                                   =>
             Future.successful(Some((ref.taxOfficeNumber, ref.taxOfficeReference)))
-          case None if request.isAgent =>
+          case None if request.isAgent && flowId.isDefined =>
+            given IdentifierRequest[A] = request.toIdentifierRequest
+            cisTaxpayerService.findForAgent(cisId).map(_.map(t => (t.taxOfficeNumber, t.taxOfficeRef)))
+          case None if request.isAgent                     =>
             cisManageService.getAgentClient(request.userId).map(_.map(c => (c.taxOfficeNumber, c.taxOfficeReference)))
-          case None                    =>
+          case None                                        =>
             Future.successful(None)
         }
     }

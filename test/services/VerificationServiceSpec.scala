@@ -119,7 +119,8 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
       requestBuilder,
       repo,
       submissionUtils,
-      clock
+      clock,
+      mock[CisTaxpayerService]
     )
 
   private def currentSubcontractor(
@@ -302,7 +303,15 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
         manageService: CisManageService,
         requestBuilder: ChrisVerificationRequestBuilder
       )(implicit ec: ExecutionContext)
-          extends VerificationService(conn, manageService, requestBuilder, repo, submissionUtils, withinWindowClock) {
+          extends VerificationService(
+            conn,
+            manageService,
+            requestBuilder,
+            repo,
+            submissionUtils,
+            withinWindowClock,
+            mock[CisTaxpayerService]
+          ) {
 
         def refreshAndForceBadSet(ua: UserAnswers)(implicit hc: HeaderCarrier): Future[UserAnswers] =
           for {
@@ -594,7 +603,15 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
         manageService: CisManageService,
         requestBuilder: ChrisVerificationRequestBuilder
       )(implicit ec: ExecutionContext)
-          extends VerificationService(conn, manageService, requestBuilder, repo, submissionUtils, withinWindowClock) {
+          extends VerificationService(
+            conn,
+            manageService,
+            requestBuilder,
+            repo,
+            submissionUtils,
+            withinWindowClock,
+            mock[CisTaxpayerService]
+          ) {
 
         def refreshAndForceBadSet(ua: UserAnswers)(implicit hc: HeaderCarrier): Future[UserAnswers] =
           for {
