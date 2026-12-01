@@ -79,7 +79,8 @@ class ReviewUnmatchedSubcontractorsRoutingControllerSpec extends SpecBase with M
       when(
         mockFinalValidationService.refreshAndValidate(
           any[UserAnswers],
-          any[ContractorDetailsValidationTarget]
+          any[ContractorDetailsValidationTarget],
+          any[String]
         )(any[HeaderCarrier])
       ).thenReturn(
         Future.successful((answers, validation))
@@ -379,6 +380,35 @@ class ReviewUnmatchedSubcontractorsRoutingControllerSpec extends SpecBase with M
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
           routes.ReviewUnmatchedSubcontractorsController.onPageLoadWithId(flowId).url
+      }
+    }
+
+    "must redirect to review contractor details with id when final contractor validations fail" in {
+      val flowId      = UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val response    = batchResponse(verification(verificationNumber = None, verificationResourceRef = Some(10L)))
+      val userAnswers = emptyUserAnswers
+        .set(LastSubmittedVerificationBatchResponsePage(flowId.toString), response)
+        .success
+        .value
+        .set(VerifyCisIdQuery(flowId.toString), "AB12")
+        .success
+        .value
+
+      val application = applicationWithFinalValidation(
+        Some(userAnswers),
+        ContractorDetailsFinalValidation(utrComplete = false, schemeNameComplete = true, emailComplete = true)
+      ).build()
+
+      running(application) {
+        val result =
+          route(
+            application,
+            FakeRequest(GET, routes.ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId(flowId).url)
+          ).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual
+          controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoadWithId(flowId).url
       }
     }
   }

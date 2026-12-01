@@ -42,11 +42,19 @@ class ContractorDetailsFinalValidationService @Inject() (
     userAnswers: UserAnswers,
     target: ContractorDetailsValidationTarget
   )(implicit hc: HeaderCarrier): Future[(UserAnswers, ContractorDetailsFinalValidation)] =
+    required(userAnswers.get(CisIdQuery), "CisIdQuery not found in session data").flatMap { instanceId =>
+      refreshAndValidate(userAnswers, target, instanceId)
+    }
+
+  def refreshAndValidate(
+    userAnswers: UserAnswers,
+    target: ContractorDetailsValidationTarget,
+    instanceId: String
+  )(implicit hc: HeaderCarrier): Future[(UserAnswers, ContractorDetailsFinalValidation)] =
     for {
-      instanceId <- required(userAnswers.get(CisIdQuery), "CisIdQuery not found in session data")
-      scheme     <- contractorDetailsService.getScheme(instanceId)
-      updated    <- Future.fromTry(populate(userAnswers, target, scheme))
-      _          <- sessionRepository.set(updated)
+      scheme  <- contractorDetailsService.getScheme(instanceId)
+      updated <- Future.fromTry(populate(userAnswers, target, scheme))
+      _       <- sessionRepository.set(updated)
     } yield (updated, validate(updated))
 
   def validate(userAnswers: UserAnswers): ContractorDetailsFinalValidation =

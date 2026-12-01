@@ -64,7 +64,7 @@ class ContinueVerificationSubmissionController @Inject() (
     userAnswers.get(currentPage) match {
       case None =>
         logger.error(
-          "[ContinueVerificationSubmissionController][onSubmit] - CurrentVerificationBatchResponsePage missing from userAnswers"
+          "[ContinueVerificationSubmissionController][continue] - CurrentVerificationBatchResponsePage missing from userAnswers"
         )
         Future.successful(
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
@@ -75,7 +75,7 @@ class ContinueVerificationSubmissionController @Inject() (
         val selectedIds = existingSelectedIds(userAnswers, id)
 
         if (currentIds.isEmpty) {
-          logger.error("[ContinueVerificationSubmissionController][onSubmit] - current batch has no subcontractors")
+          logger.error("[ContinueVerificationSubmissionController][continue] - current batch has no subcontractors")
           Future.successful(
             Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
           )
@@ -84,7 +84,7 @@ class ContinueVerificationSubmissionController @Inject() (
             Future.successful(Redirect(readinessCall(flowId)))
           } else {
             logger.error(
-              "[ContinueVerificationSubmissionController][onSubmit] - selected subcontractors do not match current batch"
+              "[ContinueVerificationSubmissionController][continue] - selected subcontractors do not match current batch"
             )
             Future.successful(
               Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
@@ -96,7 +96,7 @@ class ContinueVerificationSubmissionController @Inject() (
 
           if (selectedSubcontractors.map(_.id) != currentIds) {
             logger.error(
-              "[ContinueVerificationSubmissionController][onSubmit] - selected subcontractors do not match current batch"
+              "[ContinueVerificationSubmissionController][continue] - selected subcontractors do not match current batch"
             )
             Future.successful(
               Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())

@@ -93,6 +93,27 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
       validation.allComplete mustBe true
     }
 
+    "must get the scheme using the supplied instance id when CisIdQuery is missing" in {
+      val mockContractorDetailsService = mock[ContractorDetailsService]
+      val mockSessionRepository        = mock[SessionRepository]
+
+      when(mockContractorDetailsService.getScheme(eqTo("cisId"))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(scheme))
+      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
+
+      val (updatedAnswers, validation) =
+        service(mockContractorDetailsService, mockSessionRepository)
+          .refreshAndValidate(
+            emptyUserAnswers,
+            ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors,
+            "cisId"
+          )
+          .futureValue
+
+      updatedAnswers.get(ContractorSchemePage) mustBe Some(scheme)
+      validation.allComplete mustBe true
+    }
+
     "must mark missing UTR and invalid optional details as incomplete" in {
       val mockContractorDetailsService = mock[ContractorDetailsService]
       val mockSessionRepository        = mock[SessionRepository]

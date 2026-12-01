@@ -16,7 +16,7 @@
 
 package controllers.finalvalidations
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import models.Scheme
 import models.UserAnswers
 import models.contractordetails.{ContractorDetailsFinalValidation, ContractorDetailsValidationTarget}
@@ -28,14 +28,15 @@ import pages.contractordetails.{ContractorDetailsValidationTargetPage, Contracto
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.{CisManageService, ContractorDetailsFinalValidationService}
 import uk.gov.hmrc.http.HeaderCarrier
 
+import java.util.UUID
 import scala.concurrent.Future
 
-class ContractorDetailsFinalValidationControllerSpec extends SpecBase with MockitoSugar {
+class ContractorDetailsFinalValidationControllerSpec extends SpecBase with MockitoSugar with WithFakeCisTaxpayer {
 
   private val fileStandardReturnUrl =
     "http://localhost:6993/construction-industry-scheme/monthly-return/file-your-monthly-return"
@@ -412,6 +413,90 @@ class ContractorDetailsFinalValidationControllerSpec extends SpecBase with Mocki
 
         status(result) mustBe SEE_OTHER
         redirectLocation(result).value mustBe fileNilReturnUrl
+      }
+
+      verify(mockFinalValidationService).updateSchemeFromAnswers(any[UserAnswers])(any[HeaderCarrier])
+    }
+
+    "must render review contractor details for a GET with id" in {
+      val flowId      = UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val userAnswers =
+        emptyUserAnswers
+          .set(
+            ContractorDetailsValidationTargetPage,
+            ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors
+          )
+          .success
+          .value
+          .set(VerifyCisIdQuery(flowId.toString), "AB12")
+          .success
+          .value
+
+      val mockFinalValidationService =
+        mock[ContractorDetailsFinalValidationService]
+
+      when(mockFinalValidationService.validate(any[UserAnswers]))
+        .thenReturn(ContractorDetailsFinalValidation(true, true, true))
+
+      val application = app(userAnswers, mockFinalValidationService)
+
+      running(application) {
+        val result =
+          route(
+            application,
+            FakeRequest(GET, routes.ContractorDetailsFinalValidationController.onPageLoadWithId(flowId).url)
+          ).value
+
+        status(result) mustBe OK
+      }
+    }
+
+    "must update scheme and redirect to unmatched routing with id when final action is clicked" in {
+      val flowId      = UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val userAnswers =
+        emptyUserAnswers
+          .set(
+            ContractorDetailsValidationTargetPage,
+            ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors
+          )
+          .success
+          .value
+          .set(VerifyCisIdQuery(flowId.toString), "AB12")
+          .success
+          .value
+          .set(ContractorSchemePage, scheme)
+          .success
+          .value
+          .set(ContractorUtrPage, "1234567890")
+          .success
+          .value
+          .set(SchemeNamePage, "Scheme")
+          .success
+          .value
+          .set(EnterContractorEmailAddressPage, "test@example.com")
+          .success
+          .value
+
+      val mockFinalValidationService =
+        mock[ContractorDetailsFinalValidationService]
+
+      when(mockFinalValidationService.validate(any[UserAnswers]))
+        .thenReturn(ContractorDetailsFinalValidation(true, true, true))
+      when(mockFinalValidationService.updateSchemeFromAnswers(any[UserAnswers])(any[HeaderCarrier]))
+        .thenReturn(Future.successful(()))
+
+      val application = app(userAnswers, mockFinalValidationService)
+
+      running(application) {
+        val result =
+          route(
+            application,
+            FakeRequest(GET, routes.ContractorDetailsFinalValidationController.onContinueWithId(flowId).url)
+          ).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId(flowId).url
       }
 
       verify(mockFinalValidationService).updateSchemeFromAnswers(any[UserAnswers])(any[HeaderCarrier])
