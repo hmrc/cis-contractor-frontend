@@ -123,8 +123,9 @@ class NewestVerificationBatchController @Inject() (
       case InactivityStatus.Inactive =>
         Future.successful(
           Redirect(
-            controllers.verify.routes.InactiveSchemeWarningController
-              .onPageLoad()
+            flowId
+              .map(id => controllers.verify.routes.InactiveSchemeWarningController.onPageLoadWithId(id))
+              .getOrElse(controllers.verify.routes.InactiveSchemeWarningController.onPageLoad())
           )
         )
 
@@ -147,8 +148,9 @@ class NewestVerificationBatchController @Inject() (
       case SubmissionStatusCheckResult.ShowPendingVerificationWarning =>
         Future.successful(
           Redirect(
-            controllers.verify.routes.VerificationRequestInProgressController
-              .onPageLoad()
+            flowId
+              .map(id => controllers.verify.routes.VerificationRequestInProgressController.onPageLoadWithId(id))
+              .getOrElse(controllers.verify.routes.VerificationRequestInProgressController.onPageLoad())
           )
         )
 
@@ -172,7 +174,9 @@ class NewestVerificationBatchController @Inject() (
         } yield
           if (decisions.exists(_.considerForReverification)) {
             Redirect(
-              controllers.routes.UnmatchedSubcontractorsController.onPageLoad()
+              flowId
+                .map(id => controllers.routes.UnmatchedSubcontractorsController.onPageLoadWithId(id))
+                .getOrElse(controllers.routes.UnmatchedSubcontractorsController.onPageLoad())
             )
           } else {
             continueToF4(response, unverified, flowId)
@@ -190,7 +194,9 @@ class NewestVerificationBatchController @Inject() (
     flowId: Option[UUID] = None
   ): play.api.mvc.Result =
     (response.subcontractors.isEmpty, unverified.isEmpty, flowId) match {
-      case (true, _, _)         =>
+      case (true, _, Some(id))  =>
+        Redirect(controllers.verify.routes.NoSubcontractorsAddedController.onPageLoadWithId(id))
+      case (true, _, None)      =>
         Redirect(controllers.verify.routes.NoSubcontractorsAddedController.onPageLoad())
       case (_, true, Some(id))  =>
         Redirect(controllers.verify.routes.VerifyYourSubcontractorsYesNoController.onPageLoadWithId(id))
@@ -312,5 +318,42 @@ class NewestVerificationBatchController @Inject() (
           )
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
+    }
+
+  def onContinueWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        val id = flowId.toString
+        verificationBatchService
+          .refreshNewestVerificationBatch(request.userAnswers, Some(id))
+          .flatMap { updatedAnswers =>
+            val batch      = updatedAnswers.get(NewestVerificationBatchResponsePage(id))
+            val unverified = updatedAnswers.get(UnverifiedSubcontractorsPage(id)).getOrElse(Seq.empty)
+
+            batch match {
+              case None =>
+                logger.error(
+                  "[NewestVerificationBatchController][onContinueWithId] - NewestVerificationBatchResponsePage missing from userAnswers"
+                )
+                Future.successful(
+                  Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                )
+
+              case Some(response) =>
+                routeFromSubmissionStatus(
+                  updatedAnswers,
+                  response,
+                  unverified,
+                  Some(flowId)
+                )
+            }
+          }
+          .recover { case t =>
+            logger.error(
+              "[NewestVerificationBatchController.onContinueWithId] Failed to refresh newest verification batch",
+              t
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
     }
 }

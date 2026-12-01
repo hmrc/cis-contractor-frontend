@@ -181,7 +181,7 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
         if (rebuildingFromWarning) {
           reverifyYesNoCall(CheckMode, subJourneyId)
         } else if (noSubcontractorsSelected && noReverificationSelected) {
-          controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckMode()
+          noSubcontractorsSelectedWarningCall(CheckMode, subJourneyId)
         } else {
           currentBatchCall(CheckMode, subJourneyId)
         }
@@ -218,14 +218,14 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
 
       case (Some(false), NormalMode) =>
         if (ua.get(selectPage).forall(_.isEmpty)) {
-          controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoad()
+          noSubcontractorsSelectedWarningCall(NormalMode, subJourneyId)
         } else {
           currentBatchCall(NormalMode, subJourneyId)
         }
 
       case (Some(false), CheckMode) =>
         if (ua.get(selectPage).forall(_.isEmpty)) {
-          controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckMode()
+          noSubcontractorsSelectedWarningCall(CheckMode, subJourneyId)
         } else {
           currentBatchCall(CheckMode, subJourneyId)
         }
@@ -251,7 +251,7 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
         controllers.routes.IndexController.onPageLoad()
 
       case (Some(false), CheckMode) =>
-        controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckMode()
+        noSubcontractorsSelectedWarningCall(CheckMode, subJourneyId)
 
       case _ =>
         logger.error(s"[VerifyNavigator][navigatorFromVerifyYourSubcontractorsYesNoPage] - answer missing, mode=$mode")
@@ -286,10 +286,10 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
     } else {
       mode match {
         case NormalMode =>
-          controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoad()
+          noSubcontractorsSelectedWarningCall(NormalMode, subJourneyId)
 
         case CheckMode =>
-          controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckMode()
+          noSubcontractorsSelectedWarningCall(CheckMode, subJourneyId)
 
         case AmendMode =>
           logger.error("[VerifyNavigator][navigatorFromSelectSubcontractorsToReverifyPage] - AmendMode not supported")
@@ -328,6 +328,26 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
         controllers.routes.JourneyRecoveryController.onPageLoad()
     }
   }
+
+  private def noSubcontractorsSelectedWarningCall(mode: Mode, subJourneyId: Option[String]): Call =
+    subJourneyId
+      .map { id =>
+        val flowId = UUID.fromString(id)
+        mode match {
+          case CheckMode =>
+            controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId)
+          case _         =>
+            controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadWithId(flowId)
+        }
+      }
+      .getOrElse {
+        mode match {
+          case CheckMode =>
+            controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckMode()
+          case _         =>
+            controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoad()
+        }
+      }
 
   private def currentBatchCall(mode: Mode, subJourneyId: Option[String]): Call =
     subJourneyId

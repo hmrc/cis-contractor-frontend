@@ -16,12 +16,15 @@
 
 package controllers
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import play.api.test.FakeRequest
 import play.api.test.Helpers._
+import queries.VerifyCisIdQuery
 import views.html.UnmatchedSubcontractorsView
 
-class UnmatchedSubcontractorsControllerSpec extends SpecBase {
+import java.util.UUID
+
+class UnmatchedSubcontractorsControllerSpec extends SpecBase with WithFakeCisTaxpayer {
 
   "UnmatchedSubcontractors Controller" - {
 
@@ -49,6 +52,24 @@ class UnmatchedSubcontractorsControllerSpec extends SpecBase {
         val result  = route(application, request).value
 
         status(result) mustEqual OK
+      }
+    }
+
+    "must return OK for a GET with nested answers" in {
+      val flowId      = UUID.randomUUID()
+      val userAnswers =
+        emptyUserAnswers.set(VerifyCisIdQuery(flowId.toString), "AB12").success.value
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, routes.UnmatchedSubcontractorsController.onPageLoadWithId(flowId).url)
+
+        val result = route(application, request).value
+
+        val view = application.injector.instanceOf[UnmatchedSubcontractorsView]
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual view()(request, messages(application)).toString
       }
     }
   }

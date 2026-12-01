@@ -31,7 +31,7 @@ import play.api.mvc.AnyContent
 import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
-import utils.SubmissionUtils
+import utils.{SubcontractorCleanup, SubmissionUtils}
 
 import java.time.{Clock, LocalDateTime, ZoneId}
 import javax.inject.{Inject, Singleton}
@@ -571,29 +571,50 @@ class VerificationService @Inject() (
   }
 
   def resetUserAnswers(userAnswers: UserAnswers): Future[Unit] =
-    userAnswers.get(CisIdQuery) match {
-      case None =>
-        logger.warn("CisId not found in session data, skipping UserAnswers reset")
-        Future.successful(())
+    resetUserAnswers(userAnswers, None)
 
-      case Some(cisId) =>
-        UserAnswers(userAnswers.id)
-          .set(CisIdQuery, cisId)
+  def resetUserAnswers(userAnswers: UserAnswers, subJourneyId: Option[String]): Future[Unit] =
+    subJourneyId match {
+      case Some(id) =>
+        SubcontractorCleanup
+          .removeVerifyJourney(userAnswers, id)
           .fold(
-            _ => {
-              logger.error("[VerificationService][resetUserAnswers] - failed to set CisIdQuery on reset userAnswers")
+            ex => {
+              logger.error("[VerificationService][resetUserAnswers] - failed to remove nested verify journey", ex)
               Future.successful(())
             },
-            resetUserAnswers =>
-              sessionRepository
-                .set(resetUserAnswers)
-                .map(_ => ())
-                .recover { case ex =>
-                  logger.error("[VerificationService][resetUserAnswers] - failed to persist reset userAnswers", ex)
-                  ()
-                }
+            persistResetAnswers
           )
+      case None     =>
+        userAnswers.get(CisIdQuery) match {
+          case None =>
+            logger.warn("CisId not found in session data, skipping UserAnswers reset")
+            Future.successful(())
+
+          case Some(cisId) =>
+            UserAnswers(userAnswers.id)
+              .set(CisIdQuery, cisId)
+              .fold(
+                ex => {
+                  logger.error(
+                    "[VerificationService][resetUserAnswers] - failed to set CisIdQuery on reset userAnswers",
+                    ex
+                  )
+                  Future.successful(())
+                },
+                persistResetAnswers
+              )
+        }
     }
+
+  private def persistResetAnswers(resetAnswers: UserAnswers): Future[Unit] =
+    sessionRepository
+      .set(resetAnswers)
+      .map(_ => ())
+      .recover { case ex =>
+        logger.error("[VerificationService][resetUserAnswers] - failed to persist reset userAnswers", ex)
+        ()
+      }
 
   private def required[A](value: Option[A], errorMsg: String): Future[A] =
     value match {

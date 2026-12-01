@@ -22,6 +22,7 @@ import pages.add.partnership.*
 import pages.add.company.*
 import pages.add.trust.*
 import pages.verify.*
+import queries.VerifyCisIdQuery
 
 import scala.util.Try
 
@@ -144,5 +145,21 @@ object SubcontractorCleanup {
       .flatMap(_.remove(NewestVerificationBatchResponsePage))
       .flatMap(_.remove(VerificationBatchReadinessPage))
       .flatMap(_.remove(RebuildVerificationFromWarningPage))
+
+  def removeVerifyJourney(userAnswers: UserAnswers, id: String): Try[UserAnswers] =
+    userAnswers
+      .remove(SelectSubcontractorPage(id))
+      .flatMap(_.remove(ReverifyExistingSubcontractorsYesNoPage(id)))
+      .flatMap(_.remove(SelectSubcontractorsToReverifyPage(id)))
+      .flatMap(_.remove(ContractorEmailConfirmationStoredPage(id)))
+      .flatMap(_.remove(ContractorEmailConfirmationNotStoredPage(id)))
+      .flatMap(_.remove(EmailAddressPage(id)))
+      .flatMap(_.remove(VerifyYourSubcontractorsYesNoPage(id)))
+      .flatMap(_.remove(CurrentVerificationBatchResponsePage(id)))
+      .flatMap(_.remove(NewestVerificationBatchResponsePage(id)))
+      .flatMap(_.remove(VerificationBatchReadinessPage(id)))
+      .flatMap(_.remove(RebuildVerificationFromWarningPage(id)))
+      .flatMap(_.remove(UnverifiedSubcontractorsPage(id)))
+      .flatMap(_.remove(VerifyCisIdQuery(id)))
 
 }

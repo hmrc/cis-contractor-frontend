@@ -156,7 +156,8 @@ class SelectSubcontractorControllerSpec extends SpecBase with MockitoSugar {
       when(
         mockVerificationPreSelectionService.preSelectedSubcontractorIds(
           any[Seq[Subcontractor]],
-          any[UserAnswers]
+          any[UserAnswers],
+          any()
         )
       ).thenReturn(Set.empty[String])
 
@@ -198,7 +199,8 @@ class SelectSubcontractorControllerSpec extends SpecBase with MockitoSugar {
         verify(mockVerificationPreSelectionService)
           .preSelectedSubcontractorIds(
             any[Seq[Subcontractor]],
-            any[UserAnswers]
+            any[UserAnswers],
+            any()
           )
       }
     }

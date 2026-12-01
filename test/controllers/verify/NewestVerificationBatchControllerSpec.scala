@@ -1670,6 +1670,109 @@ class NewestVerificationBatchControllerSpec
           redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
         }
       }
+
+      "must redirect to inactive scheme warning with the uuid when the scheme is inactive" in {
+        val mockService = mock[VerificationService]
+
+        when(mockService.refreshNewestVerificationBatch(any(), any())(any()))
+          .thenAnswer { invocation =>
+            val answers = invocation.getArgument[UserAnswers](0)
+            val id      = invocation.getArgument[Option[String]](1).get
+            Future.successful(
+              answers
+                .set(
+                  NewestVerificationBatchResponsePage(id),
+                  newestBatchResponse(
+                    subcontractors = Seq.empty,
+                    monthlyReturn = Some(inactiveMonthlyReturn),
+                    monthlyReturnSubmission = Some(
+                      MonthlyReturnSubmission(
+                        submissionId = 1L,
+                        submissionRequestDate = Some(withinSixMonthsDateTime)
+                      )
+                    )
+                  )
+                )
+                .success
+                .value
+            )
+          }
+
+        val application = appBuilder(mockService).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, startUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value must include("/subcontractor/verify/inactive-scheme-warning/")
+          redirectLocation(result).value must not include "/continue"
+        }
+      }
+
+      "must redirect to unmatched subcontractors with the uuid when unmatched verifications exist" in {
+        val mockService = mock[VerificationService]
+
+        when(mockService.refreshNewestVerificationBatch(any(), any())(any()))
+          .thenAnswer { invocation =>
+            val answers = invocation.getArgument[UserAnswers](0)
+            val id      = invocation.getArgument[Option[String]](1).get
+            Future.successful(
+              answers
+                .set(
+                  NewestVerificationBatchResponsePage(id),
+                  newestBatchResponse(
+                    subcontractors = Seq(associatedUnverifiedSubcontractor),
+                    verifications = Seq(unmatchedVerification(verificationResourceRef)),
+                    monthlyReturn = Some(activeMonthlyReturn),
+                    status = Some("SUBMITTED")
+                  )
+                )
+                .flatMap(_.set(UnverifiedSubcontractorsPage(id), Seq(associatedUnverifiedSubcontractor)))
+                .success
+                .value
+            )
+          }
+
+        val application = appBuilder(mockService).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, startUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value must include("/subcontractor/verify/unmatched-subcontractors-exist/")
+        }
+      }
+
+      "must redirect to no subcontractors added with the uuid when there are no subcontractors" in {
+        val mockService = mock[VerificationService]
+
+        when(mockService.refreshNewestVerificationBatch(any(), any())(any()))
+          .thenAnswer { invocation =>
+            val answers = invocation.getArgument[UserAnswers](0)
+            val id      = invocation.getArgument[Option[String]](1).get
+            Future.successful(
+              answers
+                .set(
+                  NewestVerificationBatchResponsePage(id),
+                  newestBatchResponse(
+                    subcontractors = Seq.empty,
+                    monthlyReturn = Some(activeMonthlyReturn)
+                  )
+                )
+                .success
+                .value
+            )
+          }
+
+        val application = appBuilder(mockService).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, startUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value must include("/subcontractor/verify/no-subcontractors-added/")
+        }
+      }
     }
   }
 }

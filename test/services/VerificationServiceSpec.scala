@@ -2810,5 +2810,38 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
 
       verify(mockRepo).set(any[UserAnswers])
     }
+
+    "must remove only the nested verify journey when a subJourneyId is given" in {
+      val mockConnector = mock[ConstructionIndustrySchemeConnector]
+      val mockRepo      = mock[SessionRepository]
+      val service       = buildService(mockConnector, mockRepo)
+      val id            = "flow-1"
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(CisIdQuery, instanceId)
+          .success
+          .value
+          .set(VerifyCisIdQuery(id), instanceId)
+          .success
+          .value
+          .set(SelectSubcontractorPage(id), Set.empty[models.SubcontractorViewModel])
+          .success
+          .value
+
+      when(mockRepo.set(any[UserAnswers]))
+        .thenReturn(Future.successful(true))
+
+      service.resetUserAnswers(userAnswers, Some(id)).futureValue
+
+      val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+      verify(mockRepo).set(captor.capture())
+
+      val resetAnswers = captor.getValue
+
+      resetAnswers.get(CisIdQuery) mustBe Some(instanceId)
+      resetAnswers.get(VerifyCisIdQuery(id)) mustBe None
+      resetAnswers.get(SelectSubcontractorPage(id)) mustBe None
+    }
   }
 }

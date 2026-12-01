@@ -203,7 +203,7 @@ class ContractorEmailConfirmationNotStoredController @Inject() (
               Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
             case Some(cisId) =>
               for {
-                validation <- verifyFinalValidationService.validate(cisId, request.userAnswers)
+                validation <- verifyFinalValidationService.validate(cisId, request.userAnswers, Some(id))
                 result     <-
                   if (validation.hasErrors) {
                     for {

@@ -144,7 +144,8 @@ class SelectSubcontractorController @Inject() (
                   val selectedIds =
                     verificationPreSelectionService.preSelectedSubcontractorIds(
                       unverifiedSubcontractors,
-                      userAnswers
+                      userAnswers,
+                      flowId.map(_.toString)
                     )
 
                   val defaultSelections =
@@ -381,7 +382,11 @@ class SelectSubcontractorController @Inject() (
         Left(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
 
       case Some(newestVerificationBatchResponse) if newestVerificationBatchResponse.subcontractors.isEmpty =>
-        Left(Redirect(routes.NoSubcontractorsAddedController.onPageLoad()))
+        Left(
+          flowId
+            .map(id => Redirect(routes.NoSubcontractorsAddedController.onPageLoadWithId(id)))
+            .getOrElse(Redirect(routes.NoSubcontractorsAddedController.onPageLoad()))
+        )
 
       case Some(_) =>
         userAnswers.get(unverifiedPage) match {
