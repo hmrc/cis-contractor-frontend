@@ -16,15 +16,17 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import forms.verify.SelectSubcontractorFormProvider
+import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSource}
 import models.response.GetNewestVerificationBatchResponse
-import models.{CheckMode, NormalMode, Subcontractor, SubcontractorViewModel, UserAnswers, Verification}
+import models.{CheckMode, Mode, NormalMode, Subcontractor, SubcontractorViewModel, UserAnswers, Verification}
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{verify, verifyNoInteractions, when}
 import org.scalatestplus.mockito.MockitoSugar
+import pages.finalvalidation.{FinalValidationContextPage, VerifyFinalValidationSourcePage}
 import pages.verify.{NewestVerificationBatchResponsePage, RebuildVerificationFromWarningPage, SelectSubcontractorPage, UnverifiedSubcontractorsPage}
 import play.api.data.Forms.*
 import play.api.data.Form
@@ -33,16 +35,18 @@ import play.api.inject.bind
 import play.api.mvc.Call
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.*
 import uk.gov.hmrc.http.HeaderCarrier
 import views.html.verify.SelectSubcontractorView
 import models.agent.AgentClientData
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.Future
 
-class SelectSubcontractorControllerSpec extends SpecBase with MockitoSugar {
+class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
 
   implicit val messages: Messages = play.api.i18n.MessagesImpl(
     play.api.i18n.Lang.defaultLang,
@@ -141,6 +145,65 @@ class SelectSubcontractorControllerSpec extends SpecBase with MockitoSugar {
   private val allSubs          = SubcontractorViewModel.fromSubcontractors(subcontractors)
   private val brodyMartin      = allSubs.head
   private val epsilonCarpentry = allSubs(6)
+
+  // ---- scoped (flowId) helpers -------------------------------------------------------------
+
+  private val flowId   = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val scopedId = flowId.toString
+  private val cisId    = "AB12"
+
+  private def scopedUrl(page: Int = 1, mode: Mode = NormalMode): String =
+    controllers.verify.routes.SelectSubcontractorController.onPageLoadWithId(flowId, mode, page).url
+
+  private def scopedSubmitUrl(page: Int = 1, mode: Mode = NormalMode): String =
+    controllers.verify.routes.SelectSubcontractorController.onSubmitWithId(flowId, mode, page).url
+
+  private def scopedSubmitAction(mode: Mode = NormalMode, page: Int = 1): Call =
+    controllers.verify.routes.SelectSubcontractorController.onSubmitWithId(flowId, mode, page)
+
+  private def answersWithVerifyCisId: UserAnswers =
+    emptyUserAnswers
+      .set(VerifyCisIdQuery(scopedId), cisId)
+      .success
+      .value
+
+  private def scopedUaWithSubcontractors: UserAnswers =
+    answersWithVerifyCisId
+      .set(NewestVerificationBatchResponsePage(scopedId), getNewestVerificationBatchResponse)
+      .success
+      .value
+      .set(UnverifiedSubcontractorsPage(scopedId), subcontractors)
+      .success
+      .value
+
+  private def scopedUaWithPendingVerificationRequest: UserAnswers =
+    answersWithVerifyCisId
+      .set(
+        NewestVerificationBatchResponsePage(scopedId),
+        getNewestVerificationBatchResponse.copy(
+          verificationBatch = Some(
+            models.VerificationBatch(
+              verificationBatchId = 1L,
+              status = Some("PENDING"),
+              verificationNumber = Some("VB123")
+            )
+          )
+        )
+      )
+      .success
+      .value
+      .set(UnverifiedSubcontractorsPage(scopedId), subcontractors)
+      .success
+      .value
+
+  private def sessionRepositoryReturningTrue: SessionRepository = {
+    val mockSessionRepository = mock[SessionRepository]
+    when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
+    mockSessionRepository
+  }
+
+  private lazy val recoveryRoute =
+    controllers.routes.JourneyRecoveryController.onPageLoad().url
 
   "SelectSubcontractor Controller" - {
 
@@ -1214,6 +1277,990 @@ class SelectSubcontractorControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustBe SEE_OTHER
         redirectLocation(result).value mustBe onwardRoute.url
+      }
+    }
+
+    "onPageLoadWithId" - {
+
+      "must return OK and correct view for GET (page 1)" in {
+
+        val mockVerificationPreSelectionService = mock[VerificationPreSelectionService]
+
+        when(
+          mockVerificationPreSelectionService.preSelectedSubcontractorIds(
+            any[Seq[Subcontractor]],
+            any[UserAnswers]
+          )
+        ).thenReturn(Set.empty[String])
+
+        val application =
+          applicationBuilder(userAnswers = Some(scopedUaWithSubcontractors))
+            .overrides(
+              bind[SessionRepository].toInstance(sessionRepositoryReturningTrue),
+              bind[VerificationPreSelectionService].toInstance(mockVerificationPreSelectionService)
+            )
+            .build()
+
+        running(application) {
+          val request = FakeRequest(GET, scopedUrl())
+          val result  = route(application, request).value
+
+          val view = application.injector.instanceOf[SelectSubcontractorView]
+
+          val allItems         = SubcontractorViewModel.checkboxItems(allSubs)
+          val paginationResult = paginationService.paginateCheckboxItems(allItems, 1)
+
+          status(result) mustEqual OK
+
+          contentAsString(result) mustEqual view(
+            form,
+            NormalMode,
+            paginationResult.paginatedData,
+            paginationResult.paginationViewModel,
+            1,
+            paginationResult.startIndex,
+            paginationResult.totalCount,
+            paginationResult.totalPages,
+            scopedSubmitAction()
+          )(request, messages(application)).toString
+
+          verify(mockVerificationPreSelectionService)
+            .preSelectedSubcontractorIds(
+              any[Seq[Subcontractor]],
+              any[UserAnswers]
+            )
+        }
+      }
+
+      "must populate the view correctly on a GET when the scoped question has previously been answered" in {
+
+        val userAnswers =
+          scopedUaWithSubcontractors
+            .set(SelectSubcontractorPage(scopedId), allSubs.toSet)
+            .success
+            .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, scopedUrl())
+          val result  = route(application, request).value
+
+          val view = application.injector.instanceOf[SelectSubcontractorView]
+
+          val allItems         = SubcontractorViewModel.checkboxItems(allSubs)
+          val paginationResult = paginationService.paginateCheckboxItems(allItems, 1)
+
+          status(result) mustEqual OK
+
+          contentAsString(result) mustEqual view(
+            form.fill(allSubs.map(_.id).toSet),
+            NormalMode,
+            paginationResult.paginatedData,
+            paginationResult.paginationViewModel,
+            1,
+            paginationResult.startIndex,
+            paginationResult.totalCount,
+            paginationResult.totalPages,
+            scopedSubmitAction()
+          )(request, messages(application)).toString
+        }
+      }
+
+      "must not populate the view from legacy selections" in {
+
+        val mockVerificationPreSelectionService = mock[VerificationPreSelectionService]
+
+        when(
+          mockVerificationPreSelectionService.preSelectedSubcontractorIds(
+            any[Seq[Subcontractor]],
+            any[UserAnswers]
+          )
+        ).thenReturn(Set.empty[String])
+
+        val userAnswers =
+          scopedUaWithSubcontractors
+            .set(SelectSubcontractorPage, allSubs.toSet)
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers))
+            .overrides(
+              bind[SessionRepository].toInstance(sessionRepositoryReturningTrue),
+              bind[VerificationPreSelectionService].toInstance(mockVerificationPreSelectionService)
+            )
+            .build()
+
+        running(application) {
+          val request = FakeRequest(GET, scopedUrl())
+          val result  = route(application, request).value
+
+          val view = application.injector.instanceOf[SelectSubcontractorView]
+
+          val allItems         = SubcontractorViewModel.checkboxItems(allSubs)
+          val paginationResult = paginationService.paginateCheckboxItems(allItems, 1)
+
+          status(result) mustEqual OK
+
+          contentAsString(result) mustEqual view(
+            form,
+            NormalMode,
+            paginationResult.paginatedData,
+            paginationResult.paginationViewModel,
+            1,
+            paginationResult.startIndex,
+            paginationResult.totalCount,
+            paginationResult.totalPages,
+            scopedSubmitAction()
+          )(request, messages(application)).toString
+        }
+      }
+
+      "must support pagination (page 2) with the scoped submit action for that page" in {
+
+        val application =
+          applicationBuilder(userAnswers = Some(scopedUaWithSubcontractors))
+            .overrides(bind[SessionRepository].toInstance(sessionRepositoryReturningTrue))
+            .build()
+
+        running(application) {
+          val request = FakeRequest(GET, scopedUrl(2))
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) must include(scopedSubmitAction(NormalMode, 2).url)
+        }
+      }
+
+      "must redirect to verification request in progress when GET is URL hopped during a pending verification" in {
+        val application = applicationBuilder(userAnswers = Some(scopedUaWithPendingVerificationRequest)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedUrl())).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.verify.routes.VerificationRequestInProgressController.onPageLoad().url
+        }
+      }
+
+      "must redirect to NoSubcontractorsAdded when the scoped subcontractors list is empty" in {
+
+        val userAnswers =
+          answersWithVerifyCisId
+            .set(
+              NewestVerificationBatchResponsePage(scopedId),
+              getNewestVerificationBatchResponse.copy(subcontractors = Seq.empty[Subcontractor])
+            )
+            .success
+            .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedUrl())).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.verify.routes.NoSubcontractorsAddedController.onPageLoad().url
+        }
+      }
+
+      "must redirect to the scoped VerifyYourSubcontractorsYesNo when subcontractors exist but the scoped unverified list is empty" in {
+
+        val userAnswers =
+          scopedUaWithSubcontractors
+            .set(UnverifiedSubcontractorsPage(scopedId), Seq.empty[Subcontractor])
+            .success
+            .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedUrl())).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.verify.routes.VerifyYourSubcontractorsYesNoController.onPageLoadWithId(flowId).url
+        }
+      }
+
+      "must redirect to Journey Recovery when the scoped NewestVerificationBatchResponse is not found" in {
+
+        val application = applicationBuilder(userAnswers = Some(answersWithVerifyCisId)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedUrl())).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual recoveryRoute
+        }
+      }
+
+      "must redirect to Journey Recovery when only the legacy NewestVerificationBatchResponse and unverified subcontractors are present" in {
+
+        val userAnswers =
+          answersWithVerifyCisId
+            .set(NewestVerificationBatchResponsePage, getNewestVerificationBatchResponse)
+            .success
+            .value
+            .set(UnverifiedSubcontractorsPage, subcontractors)
+            .success
+            .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedUrl())).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual recoveryRoute
+        }
+      }
+
+      "must redirect to Journey Recovery when the scoped UnverifiedSubcontractors is not found" in {
+
+        val userAnswers =
+          answersWithVerifyCisId
+            .set(NewestVerificationBatchResponsePage(scopedId), getNewestVerificationBatchResponse)
+            .success
+            .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedUrl())).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual recoveryRoute
+        }
+      }
+
+      "must redirect to Journey Recovery when no user answers exist" in {
+
+        val application = applicationBuilder(userAnswers = None).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedUrl())).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual recoveryRoute
+        }
+      }
+
+      "must redirect to Journey Recovery when the verify cisId is missing for the flow id" in {
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(NewestVerificationBatchResponsePage(scopedId), getNewestVerificationBatchResponse)
+            .success
+            .value
+            .set(UnverifiedSubcontractorsPage(scopedId), subcontractors)
+            .success
+            .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedUrl())).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual recoveryRoute
+        }
+      }
+
+      "must redirect to Journey Recovery when only the add journey cisId is present for the flow id" in {
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(CisIdQuery(scopedId), cisId)
+            .success
+            .value
+            .set(NewestVerificationBatchResponsePage(scopedId), getNewestVerificationBatchResponse)
+            .success
+            .value
+            .set(UnverifiedSubcontractorsPage(scopedId), subcontractors)
+            .success
+            .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedUrl())).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual recoveryRoute
+        }
+      }
+    }
+
+    "onSubmitWithId" - {
+
+      "must redirect to the next page and save the selection against the scoped page only when valid data is submitted" in {
+
+        val mockSessionRepository = sessionRepositoryReturningTrue
+
+        val application =
+          applicationBuilder(userAnswers = Some(scopedUaWithSubcontractors))
+            .overrides(
+              bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
+              bind[SessionRepository].toInstance(mockSessionRepository)
+            )
+            .build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual onwardRoute.url
+
+          val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(mockSessionRepository).set(captor.capture())
+
+          captor.getValue.get(SelectSubcontractorPage(scopedId)).value mustEqual Set(allSubs.head)
+          captor.getValue.get(SelectSubcontractorPage) mustBe None
+        }
+      }
+
+      "must save the scoped final validation context and source when valid data is submitted" in {
+
+        val mockSessionRepository = sessionRepositoryReturningTrue
+
+        val application =
+          applicationBuilder(userAnswers = Some(scopedUaWithSubcontractors))
+            .overrides(
+              bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
+              bind[SessionRepository].toInstance(mockSessionRepository)
+            )
+            .build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+
+          val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(mockSessionRepository).set(captor.capture())
+
+          captor.getValue.get(FinalValidationContextPage(scopedId)).value mustEqual
+            FinalValidationContext.VerifySubcontractor
+          captor.getValue.get(VerifyFinalValidationSourcePage(scopedId)).value mustEqual
+            VerifyFinalValidationSource.SelectSubcontractor
+          captor.getValue.get(FinalValidationContextPage) mustBe None
+          captor.getValue.get(VerifyFinalValidationSourcePage) mustBe None
+        }
+      }
+
+      "must redirect to verification request in progress when POST is URL hopped during a pending verification" in {
+        val application = applicationBuilder(userAnswers = Some(scopedUaWithPendingVerificationRequest)).build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.verify.routes.VerificationRequestInProgressController.onPageLoad().url
+        }
+      }
+
+      "must return BadRequest with inline error and the scoped submit action when selection is mandatory and no values are selected" in {
+
+        val application = applicationBuilder(userAnswers = Some(scopedUaWithSubcontractors)).build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody()
+
+          val view = application.injector.instanceOf[SelectSubcontractorView]
+
+          val allItems         = SubcontractorViewModel.checkboxItems(allSubs)
+          val paginationResult = paginationService.paginateCheckboxItems(allItems, 1)
+
+          val result = route(application, request).value
+
+          val expectedForm =
+            form
+              .fill(Set.empty[String])
+              .withError("value", "verify.selectSubcontractor.error.required")
+
+          status(result) mustEqual BAD_REQUEST
+
+          contentAsString(result) mustEqual view(
+            expectedForm,
+            NormalMode,
+            paginationResult.paginatedData,
+            paginationResult.paginationViewModel,
+            1,
+            paginationResult.startIndex,
+            paginationResult.totalCount,
+            paginationResult.totalPages,
+            scopedSubmitAction()
+          )(request, messages(application)).toString
+        }
+      }
+
+      "must return BadRequest when more than 100 scoped subcontractors are selected" in {
+
+        val manySubcontractors = generateSubcontractors(201)
+
+        val manySubs =
+          SubcontractorViewModel.fromSubcontractors(manySubcontractors)
+
+        val allItems =
+          SubcontractorViewModel.checkboxItems(manySubs)
+
+        val firstPage =
+          paginationService.paginateCheckboxItems(allItems, 1)
+
+        val currentPageIds: Set[String] =
+          firstPage.paginatedData.map(_.value).toSet
+
+        val priorSelections: Set[SubcontractorViewModel] =
+          manySubs
+            .filterNot(sub => currentPageIds.contains(sub.id))
+            .take(100)
+            .toSet
+
+        priorSelections.size mustBe 100
+
+        val newlySelectedId = firstPage.paginatedData.head.value
+
+        val userAnswers =
+          answersWithVerifyCisId
+            .set(
+              NewestVerificationBatchResponsePage(scopedId),
+              getNewestVerificationBatchResponse.copy(subcontractors = manySubcontractors)
+            )
+            .success
+            .value
+            .set(UnverifiedSubcontractorsPage(scopedId), manySubcontractors)
+            .success
+            .value
+            .set(SelectSubcontractorPage(scopedId), priorSelections)
+            .success
+            .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody("value[0]" -> newlySelectedId)
+
+          val result = route(application, request).value
+
+          status(result) mustBe BAD_REQUEST
+
+          contentAsString(result) must include(
+            "You can only include up to 100 subcontractors in a verification request"
+          )
+        }
+      }
+
+      "must not count legacy selections towards the 100 subcontractor limit" in {
+
+        val manySubcontractors = generateSubcontractors(201)
+
+        val manySubs =
+          SubcontractorViewModel.fromSubcontractors(manySubcontractors)
+
+        val allItems =
+          SubcontractorViewModel.checkboxItems(manySubs)
+
+        val firstPage =
+          paginationService.paginateCheckboxItems(allItems, 1)
+
+        val currentPageIds: Set[String] =
+          firstPage.paginatedData.map(_.value).toSet
+
+        val legacySelections: Set[SubcontractorViewModel] =
+          manySubs
+            .filterNot(sub => currentPageIds.contains(sub.id))
+            .take(100)
+            .toSet
+
+        val newlySelectedId = firstPage.paginatedData.head.value
+
+        val userAnswers =
+          answersWithVerifyCisId
+            .set(
+              NewestVerificationBatchResponsePage(scopedId),
+              getNewestVerificationBatchResponse.copy(subcontractors = manySubcontractors)
+            )
+            .success
+            .value
+            .set(UnverifiedSubcontractorsPage(scopedId), manySubcontractors)
+            .success
+            .value
+            .set(SelectSubcontractorPage, legacySelections)
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers))
+            .overrides(
+              bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
+              bind[SessionRepository].toInstance(sessionRepositoryReturningTrue)
+            )
+            .build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody("value[0]" -> newlySelectedId)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual onwardRoute.url
+        }
+      }
+
+      "must redirect to the scoped target page and save selections when gotoPage field is present" in {
+
+        val mockSessionRepository = sessionRepositoryReturningTrue
+
+        val application =
+          applicationBuilder(userAnswers = Some(scopedUaWithSubcontractors))
+            .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+            .build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody(
+                "value[0]" -> allSubs.head.id,
+                "gotoPage" -> "2"
+              )
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual scopedUrl(2)
+
+          val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(mockSessionRepository).set(captor.capture())
+
+          captor.getValue.get(SelectSubcontractorPage(scopedId)).value mustEqual Set(allSubs.head)
+          captor.getValue.get(SelectSubcontractorPage) mustBe None
+        }
+      }
+
+      "must redirect when gotoPage is present even if no selections exist anywhere" in {
+
+        val mockSessionRepository = sessionRepositoryReturningTrue
+
+        val application =
+          applicationBuilder(userAnswers = Some(scopedUaWithSubcontractors))
+            .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+            .build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody("gotoPage" -> "2")
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual scopedUrl(2)
+
+          val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(mockSessionRepository).set(captor.capture())
+
+          captor.getValue.get(SelectSubcontractorPage(scopedId)).value mustEqual Set.empty[SubcontractorViewModel]
+        }
+      }
+
+      "must allow gotoPage navigation even when more than 100 scoped subcontractors are selected" in {
+
+        val manySubcontractors = generateSubcontractors(201)
+
+        val manySubs =
+          SubcontractorViewModel.fromSubcontractors(manySubcontractors)
+
+        val allItems =
+          SubcontractorViewModel.checkboxItems(manySubs)
+
+        val firstPage =
+          paginationService.paginateCheckboxItems(allItems, 1)
+
+        val currentPageIds: Set[String] =
+          firstPage.paginatedData.map(_.value).toSet
+
+        val priorSelections: Set[SubcontractorViewModel] =
+          manySubs
+            .filterNot(sub => currentPageIds.contains(sub.id))
+            .take(100)
+            .toSet
+
+        val userAnswers =
+          answersWithVerifyCisId
+            .set(
+              NewestVerificationBatchResponsePage(scopedId),
+              getNewestVerificationBatchResponse.copy(subcontractors = manySubcontractors)
+            )
+            .success
+            .value
+            .set(UnverifiedSubcontractorsPage(scopedId), manySubcontractors)
+            .success
+            .value
+            .set(SelectSubcontractorPage(scopedId), priorSelections)
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers))
+            .overrides(bind[SessionRepository].toInstance(sessionRepositoryReturningTrue))
+            .build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody(
+                "value[0]" -> firstPage.paginatedData.head.value,
+                "gotoPage" -> "2"
+              )
+
+          val result = route(application, request).value
+
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustEqual scopedUrl(2)
+        }
+      }
+
+      "must preserve scoped selections from other pages when submitting from a given page" in {
+
+        val mockSessionRepository = sessionRepositoryReturningTrue
+
+        val page1Selection: Set[SubcontractorViewModel] = Set(brodyMartin)
+
+        val userAnswers =
+          scopedUaWithSubcontractors
+            .set(SelectSubcontractorPage(scopedId), page1Selection)
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers))
+            .overrides(
+              bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
+              bind[SessionRepository].toInstance(mockSessionRepository)
+            )
+            .build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl(2))
+              .withFormUrlEncodedBody("value[0]" -> epsilonCarpentry.id)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual onwardRoute.url
+
+          val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(mockSessionRepository).set(captor.capture())
+
+          captor.getValue.get(SelectSubcontractorPage(scopedId)).value mustEqual
+            (page1Selection + epsilonCarpentry)
+        }
+      }
+
+      "must not merge legacy selections into the scoped selection" in {
+
+        val mockSessionRepository = sessionRepositoryReturningTrue
+
+        val userAnswers =
+          scopedUaWithSubcontractors
+            .set(SelectSubcontractorPage, Set(brodyMartin))
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers))
+            .overrides(
+              bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
+              bind[SessionRepository].toInstance(mockSessionRepository)
+            )
+            .build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl(2))
+              .withFormUrlEncodedBody("value[0]" -> epsilonCarpentry.id)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+
+          val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(mockSessionRepository).set(captor.capture())
+
+          captor.getValue.get(SelectSubcontractorPage(scopedId)).value mustEqual Set(epsilonCarpentry)
+          captor.getValue.get(SelectSubcontractorPage).value mustEqual Set(brodyMartin)
+        }
+      }
+
+      "must clear the scoped RebuildVerificationFromWarningPage after it is consumed in CheckMode and leave the legacy flag alone" in {
+
+        val mockSessionRepository = sessionRepositoryReturningTrue
+
+        val userAnswers =
+          scopedUaWithSubcontractors
+            .set(RebuildVerificationFromWarningPage(scopedId), true)
+            .success
+            .value
+            .set(RebuildVerificationFromWarningPage, true)
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers))
+            .overrides(
+              bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
+              bind[SessionRepository].toInstance(mockSessionRepository)
+            )
+            .build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl(mode = CheckMode))
+              .withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual onwardRoute.url
+
+          val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(mockSessionRepository).set(captor.capture())
+
+          captor.getValue.get(SelectSubcontractorPage(scopedId)).value mustEqual Set(allSubs.head)
+          captor.getValue.get(RebuildVerificationFromWarningPage(scopedId)) mustEqual None
+          captor.getValue.get(RebuildVerificationFromWarningPage).value mustEqual true
+        }
+      }
+
+      "must allow empty submission when scoped verified subcontractors exist" in {
+
+        val subcontractorsWithVerified =
+          subcontractors.updated(0, subcontractors.head.copy(verified = Some("Y")))
+
+        val userAnswers =
+          answersWithVerifyCisId
+            .set(
+              NewestVerificationBatchResponsePage(scopedId),
+              getNewestVerificationBatchResponse.copy(subcontractors = subcontractorsWithVerified)
+            )
+            .success
+            .value
+            .set(UnverifiedSubcontractorsPage(scopedId), subcontractorsWithVerified)
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers))
+            .overrides(
+              bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
+              bind[SessionRepository].toInstance(sessionRepositoryReturningTrue)
+            )
+            .build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody()
+
+          val result = route(application, request).value
+
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe onwardRoute.url
+        }
+      }
+
+      "must not treat a legacy verified subcontractor as a scoped one when the selection is empty" in {
+
+        val subcontractorsWithVerified =
+          subcontractors.updated(0, subcontractors.head.copy(verified = Some("Y")))
+
+        val userAnswers =
+          scopedUaWithSubcontractors
+            .set(
+              NewestVerificationBatchResponsePage,
+              getNewestVerificationBatchResponse.copy(subcontractors = subcontractorsWithVerified)
+            )
+            .success
+            .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody()
+
+          val result = route(application, request).value
+
+          status(result) mustBe BAD_REQUEST
+        }
+      }
+
+      "must redirect to Journey Recovery when the scoped UnverifiedSubcontractorsPage data is not found" in {
+
+        val application = applicationBuilder(userAnswers = Some(answersWithVerifyCisId)).build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual recoveryRoute
+        }
+      }
+
+      "must redirect to Journey Recovery when only the legacy UnverifiedSubcontractorsPage is present" in {
+
+        val userAnswers =
+          answersWithVerifyCisId
+            .set(UnverifiedSubcontractorsPage, subcontractors)
+            .success
+            .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual recoveryRoute
+        }
+      }
+
+      "must redirect to Journey Recovery when the scoped UnverifiedSubcontractors is empty" in {
+
+        val userAnswers =
+          answersWithVerifyCisId
+            .set(UnverifiedSubcontractorsPage(scopedId), Seq.empty[Subcontractor])
+            .success
+            .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual recoveryRoute
+        }
+      }
+
+      "must redirect to Journey Recovery when no user answers exist" in {
+
+        val application = applicationBuilder(userAnswers = None).build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual recoveryRoute
+        }
+      }
+
+      "must redirect to Journey Recovery and not save when the verify cisId is missing for the flow id" in {
+
+        val mockSessionRepository = sessionRepositoryReturningTrue
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(NewestVerificationBatchResponsePage(scopedId), getNewestVerificationBatchResponse)
+            .success
+            .value
+            .set(UnverifiedSubcontractorsPage(scopedId), subcontractors)
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers))
+            .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+            .build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual recoveryRoute
+
+          verify(mockSessionRepository, org.mockito.Mockito.never()).set(any[UserAnswers])
+        }
+      }
+
+      "must redirect to Journey Recovery and not save when only the add journey cisId is present for the flow id" in {
+
+        val mockSessionRepository = sessionRepositoryReturningTrue
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(CisIdQuery(scopedId), cisId)
+            .success
+            .value
+            .set(NewestVerificationBatchResponsePage(scopedId), getNewestVerificationBatchResponse)
+            .success
+            .value
+            .set(UnverifiedSubcontractorsPage(scopedId), subcontractors)
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers))
+            .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+            .build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, scopedSubmitUrl())
+              .withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual recoveryRoute
+
+          verify(mockSessionRepository, org.mockito.Mockito.never()).set(any[UserAnswers])
+        }
       }
     }
   }
