@@ -127,7 +127,7 @@ class AmendSubcontractorController @Inject() (
       }
     }
 
-  def onPageLoadWithId( // TODO DTR-9463: Do I need to add id anywhere for this?
+  def onPageLoadWithId(
     flowId: UUID,
     subbieResourceRef: Long,
     journeyType: String
