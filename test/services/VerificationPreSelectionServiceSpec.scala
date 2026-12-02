@@ -123,5 +123,37 @@ class VerificationPreSelectionServiceSpec extends SpecBase {
 
       service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set.empty[String]
     }
+
+    "must select nothing when batch status is not STARTED or VALIDATED" in {
+      val ua =
+        emptyUserAnswers
+          .set(NewestVerificationBatchResponsePage, newestBatch(Some("ACCEPTED")))
+          .success
+          .value
+
+      service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set.empty
+    }
+
+    "must select nothing when batch is not open and there are more than 100 subcontractors" in {
+      val manySubs = (1L to 150L).map(id => subcontractor(id, None))
+
+      val ua =
+        emptyUserAnswers
+          .set(NewestVerificationBatchResponsePage, newestBatch(Some("ACCEPTED")))
+          .success
+          .value
+
+      service.preSelectedSubcontractorIds(manySubs, ua) mustBe Set.empty
+    }
+
+    "must select nothing when batch status is missing" in {
+      val ua =
+        emptyUserAnswers
+          .set(NewestVerificationBatchResponsePage, newestBatch(None))
+          .success
+          .value
+
+      service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set.empty
+    }
   }
 }
