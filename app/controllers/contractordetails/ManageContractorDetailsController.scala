@@ -136,7 +136,7 @@ class ManageContractorDetailsController @Inject() (
                 .getScheme(cisId)
                 .flatMap { scheme =>
                   cleanedAnswers.set(ContractorSchemePage(flowId.toString), scheme) match {
-                    case Failure(error) => Future.failed(error)
+                    case Failure(error)             => Future.failed(error)
                     case Success(answersWithScheme) =>
                       if (shouldRedirectToCheckAnswers(scheme)) {
                         ContractorDetailsPopulator
@@ -144,19 +144,23 @@ class ManageContractorDetailsController @Inject() (
                           .fold(
                             Future.failed,
                             updatedAnswers =>
-                              sessionRepository.set(updatedAnswers).map(_ =>
-                                Redirect(
-                                  routes.ContractorDetailsCheckAnswersController
-                                    .onPageLoadWithId(flowId, target)
+                              sessionRepository
+                                .set(updatedAnswers)
+                                .map(_ =>
+                                  Redirect(
+                                    routes.ContractorDetailsCheckAnswersController
+                                      .onPageLoadWithId(flowId, target)
+                                  )
                                 )
-                              )
                           )
                       } else {
-                        sessionRepository.set(answersWithScheme).map(_ =>
-                          Redirect(
-                            routes.ContractorDetailsController.onPageLoadWithId(flowId)
+                        sessionRepository
+                          .set(answersWithScheme)
+                          .map(_ =>
+                            Redirect(
+                              routes.ContractorDetailsController.onPageLoadWithId(flowId)
+                            )
                           )
-                        )
                       }
                   }
                 }

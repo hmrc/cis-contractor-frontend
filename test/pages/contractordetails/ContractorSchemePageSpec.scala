@@ -35,7 +35,7 @@ class ContractorSchemePageSpec extends PageBehaviours {
     "have the correct path" in {
       ContractorSchemePage("test-id").path mustBe (
         JsPath \ "contractordetails" \ "test-id" \ "contractorScheme"
-        )
+      )
     }
 
     "have the correct toString" in {
