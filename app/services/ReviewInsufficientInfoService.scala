@@ -86,6 +86,18 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
 
     val name = displayName(sub)
 
+    val nameLink =
+      flowId
+        .map(id =>
+          controllers.info.routes.SubcontractorController
+            .onPageLoadWithId(sub.subbieResourceRef.get, AmendJourneyType.InsufficientInfo.routeValue, id)
+        )
+        .getOrElse(
+          controllers.info.routes.SubcontractorController
+            .onPageLoad(sub.subbieResourceRef.get, AmendJourneyType.InsufficientInfo.routeValue)
+        )
+        .url
+
     val removeUrl =
       verification.verificationResourceRef
         .map { ref =>
@@ -117,11 +129,7 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
       name = name,
       // TODO: nameLink and editLink stay on the legacy routes until SubcontractorController
       // and AmendSubcontractorController have flow-scoped overloads
-      nameLink = LinkViewModel(
-        controllers.info.routes.SubcontractorController
-          .onPageLoad(sub.subbieResourceRef.get, AmendJourneyType.InsufficientInfo.routeValue)
-          .url
-      ),
+      nameLink = LinkViewModel(nameLink),
       utr = utrDisplay(sub),
       editLink = LinkViewModel(
         controllers.amend.routes.AmendSubcontractorController

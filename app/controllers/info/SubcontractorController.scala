@@ -28,6 +28,7 @@ import repositories.SessionRepository
 import services.SubcontractorService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
@@ -38,6 +39,7 @@ class SubcontractorController @Inject() (
   requireData: DataRequiredAction,
   subcontractorService: SubcontractorService,
   sessionRepository: SessionRepository,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
@@ -109,11 +111,88 @@ class SubcontractorController @Inject() (
       }
     }
 
+  def onPageLoadWithId(
+    subbieResourceRef: Long,
+    journeyType: String,
+    flowId: UUID
+  ): Action[AnyContent] =
+    (identify andThen getData andThen requireData).async { implicit request =>
+      val id = flowId.toString
+      val userAnswers = request.userAnswers
+
+      userAnswers.get(CisIdQuery(id)) match {
+
+        case None =>
+          logger.error(
+            "[SubcontractorController.onPageLoadWithId] CIS ID missing from UserAnswers"
+          )
+
+          Future.successful(recovery)
+
+        case Some(cisId) =>
+          subcontractorService
+            .getSubcontractor(
+              cisId,
+              subbieResourceRef
+            )
+            .flatMap { response =>
+              response.subcontractor match {
+
+                case None =>
+                  logger.error(
+                    s"[SubcontractorController.onPageLoadWithId] No subcontractor returned " +
+                      s"for cisId=$cisId, subbieResourceRef=$subbieResourceRef"
+                  )
+
+                  Future.successful(recovery)
+
+                case Some(subcontractor) =>
+                  subcontractor.subcontractorType
+                    .flatMap(TypeOfSubcontractor.fromString)
+                    .fold[Future[Result]] {
+                      logger.error(
+                        s"[SubcontractorController.onPageLoadWithId] Unsupported subcontractor type. " +
+                          s"type=${subcontractor.subcontractorType.getOrElse("missing")}, " +
+                          s"cisId=$cisId, subbieResourceRef=$subbieResourceRef"
+                      )
+
+                      Future.successful(recovery)
+                    } { subcontractorType =>
+                      handleSubcontractor(
+                        subcontractorType = subcontractorType,
+                        userAnswers = userAnswers,
+                        subcontractor = subcontractor,
+                        journeyType = journeyType
+                      )
+                    }
+              }
+            }
+            .recover { case error =>
+              logger.error(
+                s"[SubcontractorController.onPageLoadWithId] Failed to retrieve subcontractor. " +
+                  s"cisId=$cisId, subbieResourceRef=$subbieResourceRef",
+                error
+              )
+
+              recovery
+            }
+      }
+    }
+
+
+  private def handleSubcontractor(
+   subcontractorType: TypeOfSubcontractor,
+   userAnswers: UserAnswers,
+   subcontractor: SubcontractorResponse,
+   journeyType: String
+  ): Future[Result] = handleSubcontractor(subcontractorType, userAnswers, subcontractor, journeyType, None)
+  
   private def handleSubcontractor(
     subcontractorType: TypeOfSubcontractor,
     userAnswers: UserAnswers,
     subcontractor: SubcontractorResponse,
-    journeyType: String
+    journeyType: String,
+    subjourneyId: Option[String]
   ): Future[Result] =
     populateUserAnswers(
       subcontractorType,
@@ -136,7 +215,8 @@ class SubcontractorController @Inject() (
             Redirect(
               onwardRoute(
                 subcontractorType,
-                journeyType
+                journeyType,
+                subjourneyId
               )
             )
           }
@@ -163,26 +243,38 @@ class SubcontractorController @Inject() (
     )
 
   private def onwardRoute(
+   subcontractorType: TypeOfSubcontractor,
+   journeyType: String,
+  ): Call = onwardRoute(subcontractorType, journeyType, None)
+  
+  private def onwardRoute(
     subcontractorType: TypeOfSubcontractor,
-    journeyType: String
+    journeyType: String,
+    subjourneyId: Option[String]
   ): Call =
+    val flowId = subjourneyId.map(UUID.fromString)
     subcontractorType match {
 
+//      TODO Uncomment onPageLoadWithId methods once UUID CYA pages implemented 
       case Individualorsoletrader =>
-        controllers.info.routes.IndividualCheckYourAnswersController
-          .onPageLoad(journeyType)
+        flowId.map(id => ???
+//          controllers.info.routes.IndividualCheckYourAnswersController.onPageLoadWithId(journeyType, id)
+        ).getOrElse(controllers.info.routes.IndividualCheckYourAnswersController.onPageLoad(journeyType))
 
       case Limitedcompany =>
-        controllers.info.company.routes.CompanyCheckYourAnswersController
-          .onPageLoad(journeyType)
+        flowId.map(id => ???
+//          controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoadWithId(journeyType, id)
+        ).getOrElse(controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoad(journeyType))
 
       case Partnership =>
-        controllers.info.partnership.routes.PartnershipCheckYourAnswersController
-          .onPageLoad(journeyType)
+        flowId.map(id => ???
+//          controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoadWithId(journeyType, id)
+        ).getOrElse(controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoad(journeyType))
 
       case Trust =>
-        controllers.info.trust.routes.TrustCheckYourAnswersController
-          .onPageLoad(journeyType)
+        flowId.map(id => ???
+//          controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoadWithId(journeyType, id)
+        ).getOrElse(controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoad(journeyType))
     }
 
   private def recovery: Result =
