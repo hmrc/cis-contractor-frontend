@@ -127,8 +127,7 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
 
     MissingSubcontractorRow(
       name = name,
-      // TODO: nameLink and editLink stay on the legacy routes until SubcontractorController
-      // and AmendSubcontractorController have flow-scoped overloads
+      // TODO: editLink once AmendSubcontractorController has been UUID Scoped
       nameLink = LinkViewModel(nameLink),
       utr = utrDisplay(sub),
       editLink = LinkViewModel(
