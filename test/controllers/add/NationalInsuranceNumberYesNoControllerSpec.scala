@@ -63,7 +63,10 @@ class NationalInsuranceNumberYesNoControllerSpec extends SpecBase with MockitoSu
         val view = application.injector.instanceOf[NationalInsuranceNumberYesNoView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode, name, submitAction)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(form, NormalMode, name, submitAction)(
+          request,
+          messages(application)
+        ).toString
       }
     }
 
@@ -158,7 +161,10 @@ class NationalInsuranceNumberYesNoControllerSpec extends SpecBase with MockitoSu
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, name, submitAction)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name, submitAction)(
+          request,
+          messages(application)
+        ).toString
       }
     }
 
