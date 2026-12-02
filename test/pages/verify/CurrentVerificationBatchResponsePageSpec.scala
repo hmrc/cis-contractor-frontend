@@ -84,7 +84,7 @@ class CurrentVerificationBatchResponsePageSpec extends SpecBase {
   }
 
   "CurrentVerificationBatchResponsePage with id" - {
-    val id = "testId"
+    val id        = "testId"
     val namespace = AmendSubcontractor
 
     "must have the correct path" in {

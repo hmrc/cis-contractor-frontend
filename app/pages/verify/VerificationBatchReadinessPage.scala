@@ -20,7 +20,9 @@ import models.JourneyNamespace
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
-case class VerificationBatchReadinessPage(id: String, namespace: JourneyNamespace) extends QuestionPage[Boolean] with VerifyJourney {
+case class VerificationBatchReadinessPage(id: String, namespace: JourneyNamespace)
+    extends QuestionPage[Boolean]
+    with VerifyJourney {
 
   override def path: JsPath = JsPath \ namespace.key \ id \ toString
 
