@@ -33,6 +33,7 @@
 package pages.amend
 
 import base.SpecBase
+import models.JourneyNamespace.AmendSubcontractor
 import play.api.libs.json.JsPath
 
 class ShowVerificationDetailsPageSpec extends SpecBase {
@@ -96,25 +97,26 @@ class ShowVerificationDetailsPageSpec extends SpecBase {
   }
 
   "ShowVerificationDetailsPage with id" - {
-    val id = "testId"
+    val id               = "testId"
+    val journeyNamespace = AmendSubcontractor
 
     "must use the expected JSON path" in {
-      ShowVerificationDetailsPage(id).path mustBe
-        JsPath \ "amendSubcontractor" \ id \ "ShowVerificationDetails"
+      ShowVerificationDetailsPage(id, journeyNamespace).path mustBe
+        JsPath \ journeyNamespace.key \ id \ "ShowVerificationDetails"
     }
 
     "must save and retrieve true from UserAnswers" in {
       val updatedAnswers =
         emptyUserAnswers
           .set(
-            ShowVerificationDetailsPage(id),
+            ShowVerificationDetailsPage(id, journeyNamespace),
             true
           )
           .success
           .value
 
       updatedAnswers
-        .get(ShowVerificationDetailsPage(id))
+        .get(ShowVerificationDetailsPage(id, journeyNamespace))
         .value mustBe true
     }
 
@@ -122,14 +124,14 @@ class ShowVerificationDetailsPageSpec extends SpecBase {
       val updatedAnswers =
         emptyUserAnswers
           .set(
-            ShowVerificationDetailsPage(id),
+            ShowVerificationDetailsPage(id, journeyNamespace),
             false
           )
           .success
           .value
 
       updatedAnswers
-        .get(ShowVerificationDetailsPage(id))
+        .get(ShowVerificationDetailsPage(id, journeyNamespace))
         .value mustBe false
     }
 
@@ -137,7 +139,7 @@ class ShowVerificationDetailsPageSpec extends SpecBase {
       val answersWithValue =
         emptyUserAnswers
           .set(
-            ShowVerificationDetailsPage(id),
+            ShowVerificationDetailsPage(id, journeyNamespace),
             true
           )
           .success
@@ -145,12 +147,12 @@ class ShowVerificationDetailsPageSpec extends SpecBase {
 
       val updatedAnswers =
         answersWithValue
-          .remove(ShowVerificationDetailsPage(id))
+          .remove(ShowVerificationDetailsPage(id, journeyNamespace))
           .success
           .value
 
       updatedAnswers
-        .get(ShowVerificationDetailsPage(id)) mustBe None
+        .get(ShowVerificationDetailsPage(id, journeyNamespace)) mustBe None
     }
   }
 }

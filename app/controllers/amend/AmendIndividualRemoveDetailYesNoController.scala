@@ -325,7 +325,8 @@ class AmendIndividualRemoveDetailYesNoController @Inject() (
   def onSubmitWithId(flowId: UUID, subcontractorDetail: String): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
       implicit request =>
-        val formAction = Some(
+        val subJourneyId = flowId.toString
+        val formAction   = Some(
           controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
             .onSubmitWithId(flowId, subcontractorDetail)
         )
@@ -369,8 +370,23 @@ class AmendIndividualRemoveDetailYesNoController @Inject() (
                         updatedAnswers <-
                           Future.fromTry(
                             request.userAnswers
-                              .set(AmendIndividualRemoveDetailYesNoPage(detailType), value)
-                              .flatMap(_.remove(AmendIndividualRemoveDetailYesNoPage(detailType)))
+                              .set(
+                                AmendIndividualRemoveDetailYesNoPage(
+                                  detailType,
+                                  Some(subJourneyId),
+                                  Some(AmendSubcontractor)
+                                ),
+                                value
+                              )
+                              .flatMap(
+                                _.remove(
+                                  AmendIndividualRemoveDetailYesNoPage(
+                                    detailType,
+                                    Some(subJourneyId),
+                                    Some(AmendSubcontractor)
+                                  )
+                                )
+                              )
                           )
                         _              <- sessionRepository.set(updatedAnswers)
                       } yield Redirect(

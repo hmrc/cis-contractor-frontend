@@ -16,6 +16,7 @@
 
 package pages.amend
 
+import models.JourneyNamespace.AmendSubcontractor
 import pages.behaviours.PageBehaviours
 import models.amend.AmendJourneyType
 import org.scalacheck.{Arbitrary, Gen}
@@ -39,8 +40,8 @@ class AmendJourneyTypePageSpec extends PageBehaviours {
 
   "AmendJourneyTypePage with id" - {
     val id = "testId"
-    beRetrievable[AmendJourneyType](AmendJourneyTypePage(id))
-    beSettable[AmendJourneyType](AmendJourneyTypePage(id))
-    beRemovable[AmendJourneyType](AmendJourneyTypePage(id))
+    beRetrievable[AmendJourneyType](AmendJourneyTypePage(id, AmendSubcontractor))
+    beSettable[AmendJourneyType](AmendJourneyTypePage(id, AmendSubcontractor))
+    beRemovable[AmendJourneyType](AmendJourneyTypePage(id, AmendSubcontractor))
   }
 }

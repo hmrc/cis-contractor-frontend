@@ -16,6 +16,7 @@
 
 package pages.amend.company
 
+import models.JourneyNamespace.AmendSubcontractor
 import models.address.{Address, Country}
 import models.amend.company.AmendCompanyRemoveDetail
 import models.contact.ContactMethodOptions
@@ -215,54 +216,54 @@ class AmendCompanyRemoveDetailYesNoPageSpec extends PageBehaviours {
 
     "cleanup: must remove CompanyAddressPage userAnswers and set CompanyAddressYesNoPage to No when Yes is selected" in {
       val userAnswers = emptyUserAnswers
-        .set(CompanyAddressPage(id), address)
+        .set(CompanyAddressPage(id, AmendSubcontractor), address)
         .success
         .value
-        .set(CompanyAddressYesNoPage(id), true)
+        .set(CompanyAddressYesNoPage(id, AmendSubcontractor), true)
         .success
         .value
 
       val updatedUserAnswers =
         userAnswers.set(AmendCompanyRemoveDetailYesNoPage(AmendCompanyRemoveDetail.Address, id), true).success.value
 
-      updatedUserAnswers.get(CompanyAddressPage(id)) mustBe None
-      updatedUserAnswers.get(CompanyAddressYesNoPage(id)) mustBe Some(false)
+      updatedUserAnswers.get(CompanyAddressPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(CompanyAddressYesNoPage(id, AmendSubcontractor)) mustBe Some(false)
     }
 
     "cleanup: must retain CompanyAddressPage userAnswers and keep CompanyAddressYesNoPage as Yes when No is selected" in {
       val userAnswers = emptyUserAnswers
-        .set(CompanyAddressPage(id), address)
+        .set(CompanyAddressPage(id, AmendSubcontractor), address)
         .success
         .value
-        .set(CompanyAddressYesNoPage(id), true)
+        .set(CompanyAddressYesNoPage(id, AmendSubcontractor), true)
         .success
         .value
 
       val updatedUserAnswers =
         userAnswers.set(AmendCompanyRemoveDetailYesNoPage(AmendCompanyRemoveDetail.Address, id), false).success.value
 
-      updatedUserAnswers.get(CompanyAddressPage(id)) mustBe Some(address)
-      updatedUserAnswers.get(CompanyAddressYesNoPage(id)) mustBe Some(true)
+      updatedUserAnswers.get(CompanyAddressPage(id, AmendSubcontractor)) mustBe Some(address)
+      updatedUserAnswers.get(CompanyAddressYesNoPage(id, AmendSubcontractor)) mustBe Some(true)
     }
 
     "cleanup: must remove all methods of contact userAnswers and set AddCompanyContactMethodsYesNoPage to No when Yes is selected" in {
       val userAnswers = emptyUserAnswers
         .set(
-          CompanyContactMethodOptionsPage(id),
+          CompanyContactMethodOptionsPage(id, AmendSubcontractor),
           Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
         )
         .success
         .value
-        .set(CompanyEmailAddressPage(id), "old@email.com")
+        .set(CompanyEmailAddressPage(id, AmendSubcontractor), "old@email.com")
         .success
         .value
-        .set(CompanyPhoneNumberPage(id), "01234567890")
+        .set(CompanyPhoneNumberPage(id, AmendSubcontractor), "01234567890")
         .success
         .value
-        .set(CompanyMobileNumberPage(id), "01234567890")
+        .set(CompanyMobileNumberPage(id, AmendSubcontractor), "01234567890")
         .success
         .value
-        .set(AddCompanyContactMethodsYesNoPage(id), true)
+        .set(AddCompanyContactMethodsYesNoPage(id, AmendSubcontractor), true)
         .success
         .value
 
@@ -272,31 +273,31 @@ class AmendCompanyRemoveDetailYesNoPageSpec extends PageBehaviours {
           .success
           .value
 
-      updatedUserAnswers.get(CompanyContactMethodOptionsPage(id)) mustBe None
-      updatedUserAnswers.get(CompanyEmailAddressPage(id)) mustBe None
-      updatedUserAnswers.get(CompanyPhoneNumberPage(id)) mustBe None
-      updatedUserAnswers.get(CompanyMobileNumberPage(id)) mustBe None
-      updatedUserAnswers.get(AddCompanyContactMethodsYesNoPage(id)) mustBe Some(false)
+      updatedUserAnswers.get(CompanyContactMethodOptionsPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(CompanyEmailAddressPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(CompanyPhoneNumberPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(CompanyMobileNumberPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(AddCompanyContactMethodsYesNoPage(id, AmendSubcontractor)) mustBe Some(false)
     }
 
     "cleanup: must retain all methods of contact userAnswers and keep AddCompanyContactMethodsYesNoPage as Yes when No is selected" in {
       val userAnswers = emptyUserAnswers
         .set(
-          CompanyContactMethodOptionsPage(id),
+          CompanyContactMethodOptionsPage(id, AmendSubcontractor),
           Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
         )
         .success
         .value
-        .set(CompanyEmailAddressPage(id), "old@email.com")
+        .set(CompanyEmailAddressPage(id, AmendSubcontractor), "old@email.com")
         .success
         .value
-        .set(CompanyPhoneNumberPage(id), "01234567890")
+        .set(CompanyPhoneNumberPage(id, AmendSubcontractor), "01234567890")
         .success
         .value
-        .set(CompanyMobileNumberPage(id), "01234567890")
+        .set(CompanyMobileNumberPage(id, AmendSubcontractor), "01234567890")
         .success
         .value
-        .set(AddCompanyContactMethodsYesNoPage(id), true)
+        .set(AddCompanyContactMethodsYesNoPage(id, AmendSubcontractor), true)
         .success
         .value
 
@@ -306,28 +307,34 @@ class AmendCompanyRemoveDetailYesNoPageSpec extends PageBehaviours {
           .success
           .value
 
-      updatedUserAnswers.get(CompanyContactMethodOptionsPage(id)) mustBe Some(
+      updatedUserAnswers.get(CompanyContactMethodOptionsPage(id, AmendSubcontractor)) mustBe Some(
         Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
       )
-      updatedUserAnswers.get(CompanyEmailAddressPage(id)) mustBe Some("old@email.com")
-      updatedUserAnswers.get(CompanyPhoneNumberPage(id)) mustBe Some("01234567890")
-      updatedUserAnswers.get(CompanyMobileNumberPage(id)) mustBe Some("01234567890")
-      updatedUserAnswers.get(AddCompanyContactMethodsYesNoPage(id)) mustBe Some(true)
+      updatedUserAnswers.get(CompanyEmailAddressPage(id, AmendSubcontractor)) mustBe Some("old@email.com")
+      updatedUserAnswers.get(CompanyPhoneNumberPage(id, AmendSubcontractor)) mustBe Some("01234567890")
+      updatedUserAnswers.get(CompanyMobileNumberPage(id, AmendSubcontractor)) mustBe Some("01234567890")
+      updatedUserAnswers.get(AddCompanyContactMethodsYesNoPage(id, AmendSubcontractor)) mustBe Some(true)
     }
 
     Seq(
-      ("utr", CompanyUtrPage(id), CompanyUtrYesNoPage(id), AmendCompanyRemoveDetail.Utr, "7777777777"),
+      (
+        "utr",
+        CompanyUtrPage(id, AmendSubcontractor),
+        CompanyUtrYesNoPage(id, AmendSubcontractor),
+        AmendCompanyRemoveDetail.Utr,
+        "7777777777"
+      ),
       (
         "company-registration-number",
-        CompanyCrnPage(id),
-        CompanyCrnYesNoPage(id),
+        CompanyCrnPage(id, AmendSubcontractor),
+        CompanyCrnYesNoPage(id, AmendSubcontractor),
         AmendCompanyRemoveDetail.CompanyRegistrationNumber,
         "1234567890"
       ),
       (
         "works-reference-number",
-        CompanyWorksReferencePage(id),
-        CompanyWorksReferenceYesNoPage(id),
+        CompanyWorksReferencePage(id, AmendSubcontractor),
+        CompanyWorksReferenceYesNoPage(id, AmendSubcontractor),
         AmendCompanyRemoveDetail.WorksReferenceNumber,
         "WR-001"
       )

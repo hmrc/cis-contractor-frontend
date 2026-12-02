@@ -31,7 +31,7 @@ case class AmendCompanyRemoveDetailYesNoPage(
 
   // All variants share one JSON key: this value is transient and removed immediately after submit, so concurrent detail types never clash.
   override def path: JsPath = subJourneyId match {
-    case Some(id) => JsPath \ "amendSubcontractor" \ id \ toString
+    case Some(id) => JsPath \ AmendSubcontractor.key \ id \ toString
     case None     => JsPath \ toString
   }
 

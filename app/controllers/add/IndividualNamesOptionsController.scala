@@ -18,6 +18,7 @@ package controllers.add
 
 import controllers.actions.*
 import forms.add.IndividualNamesOptionsFormProvider
+import models.JourneyNamespace.AmendSubcontractor
 import models.add.IndividualNamesOptions
 import models.{AmendMode, Mode}
 import navigation.Navigator
@@ -103,18 +104,29 @@ class IndividualNamesOptionsController @Inject() (
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
 
-      val id   = flowId.toString
-      val page = IndividualNamesOptionsPage(id, namespace)
+      val id = flowId.toString
 
       form
         .bindFromRequest()
         .fold(
           formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, Some(flowId)))),
           value =>
+            val pageToUpdate: QuestionPage[Set[IndividualNamesOptions]] =
+              (
+                mode,
+                request.userAnswers.get(SubcontractorNamePage),
+                request.userAnswers.get(TradingNameOfSubcontractorPage)
+              ) match {
+                case (AmendMode, Some(_), Some(_)) if value.size == 1 =>
+                  IndividualNamesOptionsAmendPage(id, AmendSubcontractor)
+                case _                                                =>
+                  IndividualNamesOptionsPage(id, namespace)
+              }
+
             for {
-              updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(pageToUpdate, value))
               _              <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
+            } yield Redirect(navigator.nextPage(pageToUpdate, mode, updatedAnswers))
         )
     }
 }

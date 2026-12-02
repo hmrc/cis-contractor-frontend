@@ -33,7 +33,7 @@ case class AmendPartnershipRemoveDetailYesNoPage(
 
   override def path: JsPath =
     subJourneyId match {
-      case Some(id) => JsPath \ "amendSubcontractor" \ id \ toString
+      case Some(id) => JsPath \ AmendSubcontractor.key \ id \ toString
       case None     => JsPath \ toString
     }
 

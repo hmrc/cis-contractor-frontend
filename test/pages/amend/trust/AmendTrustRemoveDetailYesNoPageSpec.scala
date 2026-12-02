@@ -19,6 +19,7 @@ package pages.amend.trust
 import models.address.{Address, Country}
 import models.amend.trust.AmendTrustRemoveDetail
 import models.contact.ContactMethodOptions
+import models.JourneyNamespace.AmendSubcontractor
 import pages.add.trust.*
 import pages.behaviours.PageBehaviours
 
@@ -186,7 +187,8 @@ class AmendTrustRemoveDetailYesNoPageSpec extends PageBehaviours {
   }
 
   "AmendTrustRemoveDetailYesNoPage with id" - {
-    val id = "testId"
+    val id               = "testId"
+    val journeyNamespace = AmendSubcontractor
 
     val amendTrustRemoveDetailYesNoPage = AmendTrustRemoveDetailYesNoPage(AmendTrustRemoveDetail.Address, id)
 
@@ -207,106 +209,106 @@ class AmendTrustRemoveDetailYesNoPageSpec extends PageBehaviours {
 
     "cleanup: must remove TrustAddressPage userAnswers and set TrustAddressYesNoPage to No when Yes is selected" in {
       val userAnswers = emptyUserAnswers
-        .set(TrustAddressPage(id), address)
+        .set(TrustAddressPage(id, journeyNamespace), address)
         .success
         .value
-        .set(TrustAddressYesNoPage(id), true)
+        .set(TrustAddressYesNoPage(id, journeyNamespace), true)
         .success
         .value
 
       val updatedUserAnswers =
         userAnswers.set(AmendTrustRemoveDetailYesNoPage(AmendTrustRemoveDetail.Address, id), true).success.value
 
-      updatedUserAnswers.get(TrustAddressPage(id)) mustBe None
-      updatedUserAnswers.get(TrustAddressYesNoPage(id)) mustBe Some(false)
+      updatedUserAnswers.get(TrustAddressPage(id, journeyNamespace)) mustBe None
+      updatedUserAnswers.get(TrustAddressYesNoPage(id, journeyNamespace)) mustBe Some(false)
     }
 
     "cleanup: must retain TrustAddressPage userAnswers and keep TrustAddressYesNoPage as Yes when No is selected" in {
       val userAnswers = emptyUserAnswers
-        .set(TrustAddressPage(id), address)
+        .set(TrustAddressPage(id, journeyNamespace), address)
         .success
         .value
-        .set(TrustAddressYesNoPage(id), true)
+        .set(TrustAddressYesNoPage(id, journeyNamespace), true)
         .success
         .value
 
       val updatedUserAnswers =
         userAnswers.set(AmendTrustRemoveDetailYesNoPage(AmendTrustRemoveDetail.Address, id), false).success.value
 
-      updatedUserAnswers.get(TrustAddressPage(id)) mustBe Some(address)
-      updatedUserAnswers.get(TrustAddressYesNoPage(id)) mustBe Some(true)
+      updatedUserAnswers.get(TrustAddressPage(id, journeyNamespace)) mustBe Some(address)
+      updatedUserAnswers.get(TrustAddressYesNoPage(id, journeyNamespace)) mustBe Some(true)
     }
 
     "cleanup: must remove all methods of contact userAnswers and set AddTrustContactMethodsYesNoPage to No when Yes is selected" in {
       val userAnswers = emptyUserAnswers
         .set(
-          TrustContactMethodOptionsPage(id),
+          TrustContactMethodOptionsPage(id, journeyNamespace),
           Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
         )
         .success
         .value
-        .set(TrustEmailAddressPage(id), "old@email.com")
+        .set(TrustEmailAddressPage(id, journeyNamespace), "old@email.com")
         .success
         .value
-        .set(TrustPhoneNumberPage(id), "01234567890")
+        .set(TrustPhoneNumberPage(id, journeyNamespace), "01234567890")
         .success
         .value
-        .set(TrustMobileNumberPage(id), "01234567890")
+        .set(TrustMobileNumberPage(id, journeyNamespace), "01234567890")
         .success
         .value
-        .set(AddTrustContactMethodsYesNoPage(id), true)
+        .set(AddTrustContactMethodsYesNoPage(id, journeyNamespace), true)
         .success
         .value
 
       val updatedUserAnswers =
         userAnswers.set(AmendTrustRemoveDetailYesNoPage(AmendTrustRemoveDetail.ContactDetails, id), true).success.value
 
-      updatedUserAnswers.get(TrustContactMethodOptionsPage(id)) mustBe None
-      updatedUserAnswers.get(TrustEmailAddressPage(id)) mustBe None
-      updatedUserAnswers.get(TrustPhoneNumberPage(id)) mustBe None
-      updatedUserAnswers.get(TrustMobileNumberPage(id)) mustBe None
-      updatedUserAnswers.get(AddTrustContactMethodsYesNoPage(id)) mustBe Some(false)
+      updatedUserAnswers.get(TrustContactMethodOptionsPage(id, journeyNamespace)) mustBe None
+      updatedUserAnswers.get(TrustEmailAddressPage(id, journeyNamespace)) mustBe None
+      updatedUserAnswers.get(TrustPhoneNumberPage(id, journeyNamespace)) mustBe None
+      updatedUserAnswers.get(TrustMobileNumberPage(id, journeyNamespace)) mustBe None
+      updatedUserAnswers.get(AddTrustContactMethodsYesNoPage(id, journeyNamespace)) mustBe Some(false)
     }
 
     "cleanup: must retain all methods of contact userAnswers and keep AddTrustContactMethodsYesNoPage as Yes when No is selected" in {
       val userAnswers = emptyUserAnswers
         .set(
-          TrustContactMethodOptionsPage(id),
+          TrustContactMethodOptionsPage(id, journeyNamespace),
           Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
         )
         .success
         .value
-        .set(TrustEmailAddressPage(id), "old@email.com")
+        .set(TrustEmailAddressPage(id, journeyNamespace), "old@email.com")
         .success
         .value
-        .set(TrustPhoneNumberPage(id), "01234567890")
+        .set(TrustPhoneNumberPage(id, journeyNamespace), "01234567890")
         .success
         .value
-        .set(TrustMobileNumberPage(id), "01234567890")
+        .set(TrustMobileNumberPage(id, journeyNamespace), "01234567890")
         .success
         .value
-        .set(AddTrustContactMethodsYesNoPage(id), true)
+        .set(AddTrustContactMethodsYesNoPage(id, journeyNamespace), true)
         .success
         .value
 
       val updatedUserAnswers =
         userAnswers.set(AmendTrustRemoveDetailYesNoPage(AmendTrustRemoveDetail.ContactDetails, id), false).success.value
 
-      updatedUserAnswers.get(TrustContactMethodOptionsPage(id)) mustBe Some(
+      updatedUserAnswers.get(TrustContactMethodOptionsPage(id, journeyNamespace)) mustBe Some(
         Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
       )
-      updatedUserAnswers.get(TrustEmailAddressPage(id)) mustBe Some("old@email.com")
-      updatedUserAnswers.get(TrustPhoneNumberPage(id)) mustBe Some("01234567890")
-      updatedUserAnswers.get(TrustMobileNumberPage(id)) mustBe Some("01234567890")
-      updatedUserAnswers.get(AddTrustContactMethodsYesNoPage(id)) mustBe Some(true)
+      updatedUserAnswers.get(TrustEmailAddressPage(id, journeyNamespace)) mustBe Some("old@email.com")
+      updatedUserAnswers.get(TrustPhoneNumberPage(id, journeyNamespace)) mustBe Some("01234567890")
+      updatedUserAnswers.get(TrustMobileNumberPage(id, journeyNamespace)) mustBe Some("01234567890")
+      updatedUserAnswers.get(AddTrustContactMethodsYesNoPage(id, journeyNamespace)) mustBe Some(true)
     }
 
     Seq(
       ("utr", TrustUtrPage, TrustUtrYesNoPage, AmendTrustRemoveDetail.Utr, "7777777777"),
       (
         "works-reference-number",
-        TrustWorksReferencePage(id),
-        TrustWorksReferenceYesNoPage(id),
+        TrustWorksReferencePage(id, journeyNamespace),
+        TrustWorksReferenceYesNoPage(id, journeyNamespace),
         AmendTrustRemoveDetail.WorksReferenceNumber,
         "WR-001"
       )

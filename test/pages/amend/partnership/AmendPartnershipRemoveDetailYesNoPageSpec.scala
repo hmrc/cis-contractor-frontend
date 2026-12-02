@@ -16,6 +16,7 @@
 
 package pages.amend.partnership
 
+import models.JourneyNamespace.AmendSubcontractor
 import models.address.{Address, Country}
 import models.contact.ContactMethodOptions
 import pages.add.partnership.*
@@ -265,10 +266,10 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
     "cleanup: must remove PartnershipAddressPage and set PartnershipAddressYesNoPage to No when Yes is selected" in {
 
       val userAnswers = emptyUserAnswers
-        .set(PartnershipAddressPage(id), address)
+        .set(PartnershipAddressPage(id, AmendSubcontractor), address)
         .success
         .value
-        .set(PartnershipAddressYesNoPage(id), true)
+        .set(PartnershipAddressYesNoPage(id, AmendSubcontractor), true)
         .success
         .value
 
@@ -278,17 +279,17 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
           .success
           .value
 
-      updatedUserAnswers.get(PartnershipAddressPage(id)) mustBe None
-      updatedUserAnswers.get(PartnershipAddressYesNoPage(id)) mustBe Some(false)
+      updatedUserAnswers.get(PartnershipAddressPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(PartnershipAddressYesNoPage(id, AmendSubcontractor)) mustBe Some(false)
     }
 
     "cleanup: must retain PartnershipAddressPage and PartnershipAddressYesNoPage when No is selected" in {
 
       val userAnswers = emptyUserAnswers
-        .set(PartnershipAddressPage(id), address)
+        .set(PartnershipAddressPage(id, AmendSubcontractor), address)
         .success
         .value
-        .set(PartnershipAddressYesNoPage(id), true)
+        .set(PartnershipAddressYesNoPage(id, AmendSubcontractor), true)
         .success
         .value
 
@@ -298,8 +299,8 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
           .success
           .value
 
-      updatedUserAnswers.get(PartnershipAddressPage(id)) mustBe Some(address)
-      updatedUserAnswers.get(PartnershipAddressYesNoPage(id)) mustBe Some(true)
+      updatedUserAnswers.get(PartnershipAddressPage(id, AmendSubcontractor)) mustBe Some(address)
+      updatedUserAnswers.get(PartnershipAddressYesNoPage(id, AmendSubcontractor)) mustBe Some(true)
     }
 
     "cleanup: must remove all contact details and set AddPartnershipContactMethodsYesNoPage to No when Yes is selected" in {
@@ -315,16 +316,16 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
         )
         .success
         .value
-        .set(PartnershipEmailAddressPage(id), "old@email.com")
+        .set(PartnershipEmailAddressPage(id, AmendSubcontractor), "old@email.com")
         .success
         .value
-        .set(PartnershipPhoneNumberPage(id), "01234567890")
+        .set(PartnershipPhoneNumberPage(id, AmendSubcontractor), "01234567890")
         .success
         .value
-        .set(PartnershipMobileNumberPage(id), "01234567890")
+        .set(PartnershipMobileNumberPage(id, AmendSubcontractor), "01234567890")
         .success
         .value
-        .set(AddPartnershipContactMethodsYesNoPage(id), true)
+        .set(AddPartnershipContactMethodsYesNoPage(id, AmendSubcontractor), true)
         .success
         .value
 
@@ -334,18 +335,18 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
           .success
           .value
 
-      updatedUserAnswers.get(PartnershipContactMethodOptionsPage(id)) mustBe None
-      updatedUserAnswers.get(PartnershipEmailAddressPage(id)) mustBe None
-      updatedUserAnswers.get(PartnershipPhoneNumberPage(id)) mustBe None
-      updatedUserAnswers.get(PartnershipMobileNumberPage(id)) mustBe None
-      updatedUserAnswers.get(AddPartnershipContactMethodsYesNoPage(id)) mustBe Some(false)
+      updatedUserAnswers.get(PartnershipContactMethodOptionsPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(PartnershipEmailAddressPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(PartnershipPhoneNumberPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(PartnershipMobileNumberPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(AddPartnershipContactMethodsYesNoPage(id, AmendSubcontractor)) mustBe Some(false)
     }
 
     "cleanup: must retain all contact details when No is selected" in {
 
       val userAnswers = emptyUserAnswers
         .set(
-          PartnershipContactMethodOptionsPage(id),
+          PartnershipContactMethodOptionsPage(id, AmendSubcontractor),
           Set(
             ContactMethodOptions.Email,
             ContactMethodOptions.Phone,
@@ -354,13 +355,13 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
         )
         .success
         .value
-        .set(PartnershipEmailAddressPage(id), "old@email.com")
+        .set(PartnershipEmailAddressPage(id, AmendSubcontractor), "old@email.com")
         .success
         .value
-        .set(PartnershipPhoneNumberPage(id), "01234567890")
+        .set(PartnershipPhoneNumberPage(id, AmendSubcontractor), "01234567890")
         .success
         .value
-        .set(PartnershipMobileNumberPage(id), "01234567890")
+        .set(PartnershipMobileNumberPage(id, AmendSubcontractor), "01234567890")
         .success
         .value
         .set(AddPartnershipContactMethodsYesNoPage(id), true)
@@ -373,48 +374,48 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
           .success
           .value
 
-      updatedUserAnswers.get(PartnershipContactMethodOptionsPage(id)) mustBe Some(
+      updatedUserAnswers.get(PartnershipContactMethodOptionsPage(id, AmendSubcontractor)) mustBe Some(
         Set(
           ContactMethodOptions.Email,
           ContactMethodOptions.Phone,
           ContactMethodOptions.Mobile
         )
       )
-      updatedUserAnswers.get(PartnershipEmailAddressPage(id)) mustBe Some("old@email.com")
-      updatedUserAnswers.get(PartnershipPhoneNumberPage(id)) mustBe Some("01234567890")
-      updatedUserAnswers.get(PartnershipMobileNumberPage(id)) mustBe Some("01234567890")
-      updatedUserAnswers.get(AddPartnershipContactMethodsYesNoPage(id)) mustBe Some(true)
+      updatedUserAnswers.get(PartnershipEmailAddressPage(id, AmendSubcontractor)) mustBe Some("old@email.com")
+      updatedUserAnswers.get(PartnershipPhoneNumberPage(id, AmendSubcontractor)) mustBe Some("01234567890")
+      updatedUserAnswers.get(PartnershipMobileNumberPage(id, AmendSubcontractor)) mustBe Some("01234567890")
+      updatedUserAnswers.get(AddPartnershipContactMethodsYesNoPage(id, AmendSubcontractor)) mustBe Some(true)
     }
 
     Seq(
       (
         "utr",
-        PartnershipUniqueTaxpayerReferencePage(id),
-        PartnershipHasUtrYesNoPage(id),
+        PartnershipUniqueTaxpayerReferencePage(id, AmendSubcontractor),
+        PartnershipHasUtrYesNoPage(id, AmendSubcontractor),
         "7777777777"
       ),
       (
         "works-reference-number",
-        PartnershipWorksReferenceNumberPage(id),
-        PartnershipWorksReferenceNumberYesNoPage(id),
+        PartnershipWorksReferenceNumberPage(id, AmendSubcontractor),
+        PartnershipWorksReferenceNumberYesNoPage(id, AmendSubcontractor),
         "WR-001"
       ),
       (
         "nominated-partner-utr",
-        PartnershipNominatedPartnerUtrPage(id),
-        PartnershipNominatedPartnerUtrYesNoPage(id),
+        PartnershipNominatedPartnerUtrPage(id, AmendSubcontractor),
+        PartnershipNominatedPartnerUtrYesNoPage(id, AmendSubcontractor),
         "7777777777"
       ),
       (
         "nominated-partner-nino",
-        PartnershipNominatedPartnerNinoPage(id),
-        PartnershipNominatedPartnerNinoYesNoPage(id),
+        PartnershipNominatedPartnerNinoPage(id, AmendSubcontractor),
+        PartnershipNominatedPartnerNinoYesNoPage(id, AmendSubcontractor),
         "AA123456A"
       ),
       (
         "nominated-partner-company-registration-number",
-        PartnershipNominatedPartnerCrnPage(id),
-        PartnershipNominatedPartnerCrnYesNoPage(id),
+        PartnershipNominatedPartnerCrnPage(id, AmendSubcontractor),
+        PartnershipNominatedPartnerCrnYesNoPage(id, AmendSubcontractor),
         "12345678"
       )
     ).foreach { case (detail, detailPage, yesNoPage, dummyDetail) =>
