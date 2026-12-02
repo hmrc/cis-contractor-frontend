@@ -163,7 +163,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
               validatedAnswers.get(CurrentVerificationBatchResponsePage(id)) match {
 
                 case Some(batch) =>
-                  reviewInsufficientInfoService.buildViewModel(batch) match {
+                  reviewInsufficientInfoService.buildViewModel(batch, Some(id)) match {
 
                     case Success(viewModel) =>
                       if (viewModel.hasMissing || viewModel.hasReady) {
@@ -241,9 +241,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
                          )
           _           <- sessionRepository.set(withSource)
         } yield Redirect(
-          routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(flowId)
-//        todo: replace above with below
-//        controllers.verify.routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId)
+          controllers.verify.routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId)
         )
     }
 

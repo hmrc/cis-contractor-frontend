@@ -33,6 +33,11 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
 
   def buildViewModel(
     batch: GetCurrentVerificationBatchResponse
+  )(implicit messages: Messages): Try[ReviewInsufficientInfoViewModel] = buildViewModel(batch, None)
+
+  def buildViewModel(
+    batch: GetCurrentVerificationBatchResponse,
+    subjourneyId: Option[String]
   )(implicit messages: Messages): Try[ReviewInsufficientInfoViewModel] = {
 
     val batchSubs =
