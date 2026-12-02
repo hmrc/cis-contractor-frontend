@@ -177,12 +177,13 @@ class AmendSubcontractorController @Inject() (
                         subbieResourceRef
                       )
                       .flatMap(
-                        resolveSubcontractor(
+                        resolveSubcontractorWithId(
                           _,
                           validatedCisId,
                           subbieResourceRef,
                           amendJourneyType,
-                          userAnswers
+                          userAnswers,
+                          flowId
                         )
                       )
                       .recover { case error =>
@@ -244,7 +245,7 @@ class AmendSubcontractorController @Inject() (
         Future.successful(recovery)
     }
 
-  private def resolveSubcontractorWithId( // TODO DTR-9463: Is id needed in this?
+  private def resolveSubcontractorWithId(
     response: GetSubcontractorResponse,
     cisId: String,
     subbieResourceRef: Long,
@@ -264,13 +265,14 @@ class AmendSubcontractorController @Inject() (
             )
             Future.successful(recovery)
           } { subcontractorType =>
-            handleSubcontractor(
+            handleSubcontractorWithId(
               subcontractorType,
               userAnswers,
               cisId,
               subbieResourceRef,
               amendJourneyType,
-              subcontractor
+              subcontractor,
+              flowId
             )
           }
 
