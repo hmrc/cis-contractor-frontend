@@ -152,7 +152,7 @@ class AmendTrustConfirmationController @Inject() (
           logger.error("[AmendTrustConfirmationController] Accessed without prior CYA submission")
           Future.successful(recoveryRedirect)
         } else {
-          ua.get(OriginalTrustAnswersQuery) match { // TODO DTR-9463: Do we need to update queries with id?
+          ua.get(OriginalTrustAnswersQuery(subJourneyId, AmendSubcontractor)) match {
             case None                       =>
               logger.error("[AmendTrustConfirmationController] Missing OriginalTrustAnswersQuery")
               Future.successful(recoveryRedirect)

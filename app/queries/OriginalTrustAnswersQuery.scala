@@ -20,7 +20,9 @@ import models.JourneyNamespace
 import models.amend.trust.OriginalTrustAnswers
 import play.api.libs.json.JsPath
 
-case class OriginalTrustAnswersQuery(id: String, namespace: JourneyNamespace) extends Gettable[OriginalTrustAnswers] with Settable[OriginalTrustAnswers] {
+case class OriginalTrustAnswersQuery(id: String, namespace: JourneyNamespace)
+    extends Gettable[OriginalTrustAnswers]
+    with Settable[OriginalTrustAnswers] {
   override def path: JsPath = JsPath \ namespace.key \ id \ "originalTrustAnswersQuery"
 }
 

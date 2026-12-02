@@ -212,8 +212,8 @@ class IndividualContactMethodOptionsSummarySpec extends SpecBase with Matchers {
 
       val action = actions.head
 
-      action.href mustBe controllers.add.routes.IndividualContactMethodOptionsController // TODO DTR-9463: Update with id
-        .onPageLoad(CheckMode)
+      action.href mustBe controllers.add.routes.IndividualContactMethodOptionsController
+        .onPageLoadWithId(flowId, CheckMode)
         .url
 
       action.content.asHtml.toString must include(messages("site.change"))
@@ -259,8 +259,8 @@ class IndividualContactMethodOptionsSummarySpec extends SpecBase with Matchers {
 
       val action = actions.head
 
-      action.href mustBe controllers.add.routes.IndividualContactMethodOptionsController // TODO DTR-9463: Update with id
-        .onPageLoad(AmendMode)
+      action.href mustBe controllers.add.routes.IndividualContactMethodOptionsController
+        .onPageLoadWithId(flowId, AmendMode)
         .url
 
       action.content.asHtml.toString must include(messages("site.change"))

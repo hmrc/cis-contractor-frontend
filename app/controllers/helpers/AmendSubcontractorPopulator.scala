@@ -72,7 +72,7 @@ object AmendSubcontractorPopulator {
             updated <- userAnswers.set(
                          TypeOfSubcontractorPage(id, AmendSubcontractor),
                          Individualorsoletrader
-                       ) // TODO DTR-9463: Do I need to update page with amend path?
+                       )
             updated <- updated.set(IndividualNamesOptionsPage(id, AmendSubcontractor), individualNamesOptions)
             updated <-
               setOptional(updated, TradingNameOfSubcontractorPage(id, AmendSubcontractor), subcontractor.tradingName)
@@ -92,14 +92,14 @@ object AmendSubcontractorPopulator {
             updated <-
               setOptional(updated, IndividualMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
             updated <- updated.set(
-                         OriginalSubcontractorQuery,
+                         OriginalSubcontractorQuery(id, AmendSubcontractor),
                          subcontractor
-                       ) // TODO DTR-9463: Do I need to update query with id?
+                       )
             updated <- setOptionalQuery(
                          updated,
-                         AmendSubbieResourceRefQuery,
+                         AmendSubbieResourceRefQuery(id, AmendSubcontractor),
                          subcontractor.subbieResourceRef
-                       ) // TODO DTR-9463: Do I need to update query with id?
+                       )
             updated <-
               updated.set(UniqueTaxpayerReferenceYesNoPage(id, AmendSubcontractor), subcontractor.utr.isDefined)
             updated <-
@@ -120,9 +120,9 @@ object AmendSubcontractorPopulator {
             updated <- updated.set(
                          CisIdQuery(id, AmendSubcontractor),
                          cisId
-                       ) // TODO DTR-9463: Do I need to update query with amend path?
+                       )
             updated <-
-              updated.set(OriginalIndividualAnswersQuery, original) // TODO DTR-9463: Do I need to update query with id?
+              updated.set(OriginalIndividualAnswersQuery(id, AmendSubcontractor), original)
           } yield updated
         case None     =>
           for {
@@ -219,14 +219,14 @@ object AmendSubcontractorPopulator {
               setOptional(updated, CompanyMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
             updated <- updated.set(CompanyUtrYesNoPage(id, AmendSubcontractor), subcontractor.utr.isDefined)
             updated <- updated.set(
-                         OriginalSubcontractorQuery,
+                         OriginalSubcontractorQuery(id, AmendSubcontractor),
                          subcontractor
-                       ) // TODO DTR-9463: Do I need to update query with id?
+                       )
             updated <- setOptionalQuery(
                          updated,
-                         AmendSubbieResourceRefQuery,
+                         AmendSubbieResourceRefQuery(id, AmendSubcontractor),
                          subcontractor.subbieResourceRef
-                       ) // TODO DTR-9463: Do I need to update query with id?
+                       )
             updated <- setOptional(updated, CompanyUtrPage(id, AmendSubcontractor), subcontractor.utr)
             updated <- updated.set(CompanyCrnYesNoPage(id, AmendSubcontractor), subcontractor.crn.isDefined)
             updated <- setOptional(updated, CompanyCrnPage(id, AmendSubcontractor), subcontractor.crn)
@@ -244,9 +244,9 @@ object AmendSubcontractorPopulator {
                          shouldShowVerificationDetails(subcontractor)
                        )
             updated <-
-              updated.set(CisIdQuery(id, AmendSubcontractor), cisId) // TODO DTR-9463: Do I need to update query amend?
+              updated.set(CisIdQuery(id, AmendSubcontractor), cisId)
             updated <-
-              updated.set(OriginalCompanyAnswersQuery, original) // TODO DTR-9463: Do I need to update query with id?
+              updated.set(OriginalCompanyAnswersQuery(id, AmendSubcontractor), original)
           } yield updated
         case None     =>
           for {
@@ -334,7 +334,7 @@ object AmendSubcontractorPopulator {
       )
       subJourneyId match {
         case Some(id) =>
-          for { // TODO DTR-9463: Do I need to update Trusts with amend path?
+          for {
             updated <- userAnswers.set(TypeOfSubcontractorPage(id, AmendSubcontractor), Trust)
             updated <- setOptional(updated, TrustNamePage(id, AmendSubcontractor), trustName)
             updated <- updated.set(TrustAddressYesNoPage(id, AmendSubcontractor), hasAddress)
@@ -347,14 +347,14 @@ object AmendSubcontractorPopulator {
             updated <-
               setOptional(updated, TrustMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
             updated <- updated.set(
-                         OriginalSubcontractorQuery,
+                         OriginalSubcontractorQuery(id, AmendSubcontractor),
                          subcontractor
-                       ) // TODO DTR-9463: Do I need to update query with id?
+                       )
             updated <- setOptionalQuery(
                          updated,
-                         AmendSubbieResourceRefQuery,
+                         AmendSubbieResourceRefQuery(id, AmendSubcontractor),
                          subcontractor.subbieResourceRef
-                       ) // TODO DTR-9463: Do I need to update query with id?
+                       )
             updated <- updated.set(TrustUtrYesNoPage(id, AmendSubcontractor), subcontractor.utr.isDefined)
             updated <- setOptional(updated, TrustUtrPage(id, AmendSubcontractor), subcontractor.utr)
             updated <- updated.set(
@@ -369,7 +369,7 @@ object AmendSubcontractorPopulator {
                        )
             updated <- updated.set(CisIdQuery(id, AmendSubcontractor), cisId)
             updated <-
-              updated.set(OriginalTrustAnswersQuery, original) // TODO DTR-9463: Do I need to update query with id?
+              updated.set(OriginalTrustAnswersQuery(id, AmendSubcontractor), original)
           } yield updated
         case none     =>
           for {
@@ -444,7 +444,7 @@ object AmendSubcontractorPopulator {
 
       subJourneyId match {
         case Some(id) =>
-          for { // TODO DTR-9463: Do I need to update Partnerships with amend path?
+          for {
             updated <- userAnswers.set(TypeOfSubcontractorPage(id, AmendSubcontractor), Partnership)
             updated <- setOptional(updated, PartnershipNamePage(id, AmendSubcontractor), partnershipName)
             updated <- updated.set(PartnershipAddressYesNoPage(id, AmendSubcontractor), hasAddress)
@@ -488,14 +488,14 @@ object AmendSubcontractorPopulator {
             updated <-
               setOptional(updated, PartnershipNominatedPartnerCrnPage(id, AmendSubcontractor), subcontractor.crn)
             updated <- updated.set(
-                         OriginalSubcontractorQuery,
+                         OriginalSubcontractorQuery(id, AmendSubcontractor),
                          subcontractor
-                       ) // TODO DTR-9463: Do I need to update query with id?
+                       )
             updated <- setOptionalQuery(
                          updated,
-                         AmendSubbieResourceRefQuery,
+                         AmendSubbieResourceRefQuery(id, AmendSubcontractor),
                          subcontractor.subbieResourceRef
-                       ) // TODO DTR-9463: Do I need to update query with id?
+                       )
             updated <-
               updated.set(
                 PartnershipWorksReferenceNumberYesNoPage(id, AmendSubcontractor),
@@ -508,9 +508,9 @@ object AmendSubcontractorPopulator {
                        )
             updated <- updated.set(CisIdQuery(id, AmendSubcontractor), cisId)
             updated <- updated.set(
-                         OriginalPartnershipAnswersQuery,
+                         OriginalPartnershipAnswersQuery(id, AmendSubcontractor),
                          original
-                       ) // TODO DTR-9463: Do I need to update query with id?
+                       )
           } yield updated
         case None     =>
           for {

@@ -134,7 +134,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
               Future.successful(
                 Redirect(
                   controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
-                ) // TODO DTR-9463: Final validation out of scope
+                )
               )
             } else {
               validatedAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId, AmendSubcontractor)) match {
@@ -227,20 +227,20 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
         for {
           withContext <- Future.fromTry(
                            request.userAnswers.set(
-                             FinalValidationContextPage, // TODO DTR-9463: Final validation out of scope of ticket
+                             FinalValidationContextPage,
                              FinalValidationContext.VerifySubcontractor
                            )
                          )
           withSource  <- Future.fromTry(
                            withContext.set(
-                             VerifyFinalValidationSourcePage, // TODO DTR-9463: Final validation out of scope of ticket
+                             VerifyFinalValidationSourcePage,
                              VerifyFinalValidationSource.ReviewInsufficientInfoSubcontractors
                            )
                          )
           _           <- sessionRepository.set(withSource)
         } yield Redirect(
           controllers.verify.routes.ContinueVerificationSubmissionController
-            .onSubmit() // TODO DTR-9463: Final validation out of scope of ticket
+            .onSubmit()
         )
     }
 }

@@ -171,7 +171,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
         .when(isVerified) {
 
           val verificationNumberOpt =
-            ua.get(OriginalPartnershipAnswersQuery) // TODO DTR-9463: Do I need to update with id?
+            ua.get(OriginalPartnershipAnswersQuery(subJourneyId, AmendSubcontractor))
               .flatMap(_.verificationNumber)
               .filter(_.trim.nonEmpty)
 
@@ -279,7 +279,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
               controllers.add.partnership.routes.PartnershipNominatedPartnerUtrController
                 .onPageLoadWithId(flowId, AmendMode)
                 .url
-            ), // TODO DTR-9463: Update with Id
+            ),
             Some(subJourneyId)
           )
         )

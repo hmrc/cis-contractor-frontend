@@ -154,7 +154,7 @@ class AddIndividualContactMethodsYesNoSummarySpec extends AnyFreeSpec with Match
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
       val expectedHref       =
-        routes.AddIndividualContactMethodsYesNoController.onPageLoad(CheckMode).url // TODO DTR-9463: Update with id
+        routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, CheckMode).url
       val expectedHiddenText = messages("addIndividualContactMethodsYesNo.change.hidden")
 
       changeAction.content.asHtml.toString    should include(expectedChangeText)
@@ -188,8 +188,8 @@ class AddIndividualContactMethodsYesNoSummarySpec extends AnyFreeSpec with Match
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
       val expectedHref       =
-        controllers.amend.routes.AmendIndividualRemoveDetailYesNoController // TODO DTR-9463: Update with id
-          .onPageLoad(AmendIndividualRemoveDetail.ContactDetails.key)
+        controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+          .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.ContactDetails.key)
           .url
       val expectedHiddenText = messages("addIndividualContactMethodsYesNo.change.hidden")
 

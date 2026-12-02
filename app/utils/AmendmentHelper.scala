@@ -48,7 +48,7 @@ object AmendmentHelper {
     }
 
   def companyHasChanges(userAnswers: UserAnswers, id: String, namespace: JourneyNamespace): Boolean =
-    userAnswers.get(OriginalCompanyAnswersQuery).exists { original => // TODO DTR-9463: Does query need updated with id?
+    userAnswers.get(OriginalCompanyAnswersQuery(id, namespace)).exists { original =>
       Seq(
         original.companyName                -> userAnswers.get(CompanyNamePage(id, namespace)),
         original.addressYesNo               -> userAnswers.get(CompanyAddressYesNoPage(id, namespace)),
@@ -101,39 +101,38 @@ object AmendmentHelper {
     }
 
   def partnershipHasChanges(userAnswers: UserAnswers, id: String, namespace: JourneyNamespace): Boolean =
-    userAnswers.get(OriginalPartnershipAnswersQuery).exists {
-      original => // TODO DTR-9463: Does query need updated with id?
-        Seq(
-          original.partnershipName                     -> userAnswers.get(PartnershipNamePage(id, namespace)),
-          original.addressYesNo                        -> userAnswers.get(PartnershipAddressYesNoPage(id, namespace)),
-          original.address                             -> userAnswers.get(PartnershipAddressPage(id, namespace)),
-          original.partnershipContactMethodsYesNo      -> userAnswers.get(
-            AddPartnershipContactMethodsYesNoPage(id, namespace)
-          ),
-          original.partnershipContactMethodOptions     -> userAnswers
-            .get(PartnershipContactMethodOptionsPage)
-            .getOrElse(Set.empty),
-          original.email                               -> userAnswers.get(PartnershipEmailAddressPage(id, namespace)),
-          original.phone                               -> userAnswers.get(PartnershipPhoneNumberPage(id, namespace)),
-          original.mobile                              -> userAnswers.get(PartnershipMobileNumberPage(id, namespace)),
-          original.hasUtrYesNo                         -> userAnswers.get(PartnershipHasUtrYesNoPage(id, namespace)),
-          original.utr                                 -> userAnswers.get(PartnershipUniqueTaxpayerReferencePage(id, namespace)),
-          original.nominatedPartnerName                -> userAnswers.get(PartnershipNominatedPartnerNamePage(id, namespace)),
-          original.nominatedPartnerUtrYesNo            -> userAnswers.get(PartnershipNominatedPartnerUtrYesNoPage(id, namespace)),
-          original.nominatedPartnerUtr                 -> userAnswers.get(PartnershipNominatedPartnerUtrPage(id, namespace)),
-          original.nominatedPartnerNinoYesNo           -> userAnswers.get(
-            PartnershipNominatedPartnerNinoYesNoPage(id, namespace)
-          ),
-          original.nominatedPartnerNino                -> userAnswers.get(PartnershipNominatedPartnerNinoPage(id, namespace)),
-          original.nominatedPartnerCrnYesNo            -> userAnswers.get(PartnershipNominatedPartnerCrnYesNoPage(id, namespace)),
-          original.nominatedPartnerCrn                 -> userAnswers.get(PartnershipNominatedPartnerCrnPage(id, namespace)),
-          original.nominatedPartnerWorksReferenceYesNo -> userAnswers.get(
-            PartnershipWorksReferenceNumberYesNoPage(id, namespace)
-          ),
-          original.nominatedPartnerWorksReference      -> userAnswers.get(PartnershipWorksReferenceNumberPage(id, namespace))
-        ).exists { case (originalValue, currentValue) =>
-          originalValue != currentValue
-        }
+    userAnswers.get(OriginalPartnershipAnswersQuery(id, namespace)).exists { original =>
+      Seq(
+        original.partnershipName                     -> userAnswers.get(PartnershipNamePage(id, namespace)),
+        original.addressYesNo                        -> userAnswers.get(PartnershipAddressYesNoPage(id, namespace)),
+        original.address                             -> userAnswers.get(PartnershipAddressPage(id, namespace)),
+        original.partnershipContactMethodsYesNo      -> userAnswers.get(
+          AddPartnershipContactMethodsYesNoPage(id, namespace)
+        ),
+        original.partnershipContactMethodOptions     -> userAnswers
+          .get(PartnershipContactMethodOptionsPage)
+          .getOrElse(Set.empty),
+        original.email                               -> userAnswers.get(PartnershipEmailAddressPage(id, namespace)),
+        original.phone                               -> userAnswers.get(PartnershipPhoneNumberPage(id, namespace)),
+        original.mobile                              -> userAnswers.get(PartnershipMobileNumberPage(id, namespace)),
+        original.hasUtrYesNo                         -> userAnswers.get(PartnershipHasUtrYesNoPage(id, namespace)),
+        original.utr                                 -> userAnswers.get(PartnershipUniqueTaxpayerReferencePage(id, namespace)),
+        original.nominatedPartnerName                -> userAnswers.get(PartnershipNominatedPartnerNamePage(id, namespace)),
+        original.nominatedPartnerUtrYesNo            -> userAnswers.get(PartnershipNominatedPartnerUtrYesNoPage(id, namespace)),
+        original.nominatedPartnerUtr                 -> userAnswers.get(PartnershipNominatedPartnerUtrPage(id, namespace)),
+        original.nominatedPartnerNinoYesNo           -> userAnswers.get(
+          PartnershipNominatedPartnerNinoYesNoPage(id, namespace)
+        ),
+        original.nominatedPartnerNino                -> userAnswers.get(PartnershipNominatedPartnerNinoPage(id, namespace)),
+        original.nominatedPartnerCrnYesNo            -> userAnswers.get(PartnershipNominatedPartnerCrnYesNoPage(id, namespace)),
+        original.nominatedPartnerCrn                 -> userAnswers.get(PartnershipNominatedPartnerCrnPage(id, namespace)),
+        original.nominatedPartnerWorksReferenceYesNo -> userAnswers.get(
+          PartnershipWorksReferenceNumberYesNoPage(id, namespace)
+        ),
+        original.nominatedPartnerWorksReference      -> userAnswers.get(PartnershipWorksReferenceNumberPage(id, namespace))
+      ).exists { case (originalValue, currentValue) =>
+        originalValue != currentValue
+      }
     }
 
   def trustHasChanges(userAnswers: UserAnswers): Boolean =
@@ -157,7 +156,7 @@ object AmendmentHelper {
     }
 
   def trustHasChanges(userAnswers: UserAnswers, id: String, namespace: JourneyNamespace): Boolean =
-    userAnswers.get(OriginalTrustAnswersQuery).exists { original => // TODO DTR-9463: Does query need updated with id?
+    userAnswers.get(OriginalTrustAnswersQuery(id, namespace)).exists { original =>
       Seq(
         original.trustName                -> userAnswers.get(TrustNamePage(id, namespace)),
         original.addressYesNo             -> userAnswers.get(TrustAddressYesNoPage(id, namespace)),
@@ -203,33 +202,32 @@ object AmendmentHelper {
     }
 
   def individualHasChanges(userAnswers: UserAnswers, id: String, namespace: JourneyNamespace): Boolean =
-    userAnswers.get(OriginalIndividualAnswersQuery).exists {
-      original => // TODO DTR-9463: Does query need updated with id?
-        Seq(
-          original.individualNamesOptions        -> userAnswers
-            .get(IndividualNamesOptionsPage(id, namespace))
-            .getOrElse(Set.empty),
-          original.tradingName                   -> userAnswers.get(TradingNameOfSubcontractorPage(id, namespace)),
-          original.subcontractorName             -> userAnswers.get(SubcontractorNamePage(id, namespace)),
-          original.addressYesNo                  -> userAnswers.get(SubAddressYesNoPage(id, namespace)),
-          original.address                       -> userAnswers.get(AddressOfSubcontractorPage(id, namespace)),
-          original.individualContactMethodsYesNo -> userAnswers.get(
-            AddIndividualContactMethodsYesNoPage(id, namespace)
-          ),
-          original.individualContactMethod       -> userAnswers
-            .get(IndividualContactMethodOptionsPage(id, namespace))
-            .getOrElse(Set.empty),
-          original.email                         -> userAnswers.get(IndividualEmailAddressPage(id, namespace)),
-          original.phone                         -> userAnswers.get(IndividualPhoneNumberPage(id, namespace)),
-          original.mobile                        -> userAnswers.get(IndividualMobileNumberPage(id, namespace)),
-          original.utrYesNo                      -> userAnswers.get(UniqueTaxpayerReferenceYesNoPage(id, namespace)),
-          original.utr                           -> userAnswers.get(SubcontractorsUniqueTaxpayerReferencePage(id, namespace)),
-          original.ninoYesNo                     -> userAnswers.get(NationalInsuranceNumberYesNoPage(id, namespace)),
-          original.nino                          -> userAnswers.get(SubNationalInsuranceNumberPage(id, namespace)),
-          original.worksReferenceYesNo           -> userAnswers.get(WorksReferenceNumberYesNoPage(id, namespace)),
-          original.worksReference                -> userAnswers.get(WorksReferenceNumberPage(id, namespace))
-        ).exists { case (originalValue, currentValue) =>
-          originalValue != currentValue
-        }
+    userAnswers.get(OriginalIndividualAnswersQuery(id, namespace)).exists { original =>
+      Seq(
+        original.individualNamesOptions        -> userAnswers
+          .get(IndividualNamesOptionsPage(id, namespace))
+          .getOrElse(Set.empty),
+        original.tradingName                   -> userAnswers.get(TradingNameOfSubcontractorPage(id, namespace)),
+        original.subcontractorName             -> userAnswers.get(SubcontractorNamePage(id, namespace)),
+        original.addressYesNo                  -> userAnswers.get(SubAddressYesNoPage(id, namespace)),
+        original.address                       -> userAnswers.get(AddressOfSubcontractorPage(id, namespace)),
+        original.individualContactMethodsYesNo -> userAnswers.get(
+          AddIndividualContactMethodsYesNoPage(id, namespace)
+        ),
+        original.individualContactMethod       -> userAnswers
+          .get(IndividualContactMethodOptionsPage(id, namespace))
+          .getOrElse(Set.empty),
+        original.email                         -> userAnswers.get(IndividualEmailAddressPage(id, namespace)),
+        original.phone                         -> userAnswers.get(IndividualPhoneNumberPage(id, namespace)),
+        original.mobile                        -> userAnswers.get(IndividualMobileNumberPage(id, namespace)),
+        original.utrYesNo                      -> userAnswers.get(UniqueTaxpayerReferenceYesNoPage(id, namespace)),
+        original.utr                           -> userAnswers.get(SubcontractorsUniqueTaxpayerReferencePage(id, namespace)),
+        original.ninoYesNo                     -> userAnswers.get(NationalInsuranceNumberYesNoPage(id, namespace)),
+        original.nino                          -> userAnswers.get(SubNationalInsuranceNumberPage(id, namespace)),
+        original.worksReferenceYesNo           -> userAnswers.get(WorksReferenceNumberYesNoPage(id, namespace)),
+        original.worksReference                -> userAnswers.get(WorksReferenceNumberPage(id, namespace))
+      ).exists { case (originalValue, currentValue) =>
+        originalValue != currentValue
+      }
     }
 }

@@ -168,7 +168,7 @@ class AmendPartnershipConfirmationController @Inject() (
           Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
         } else {
 
-          ua.get(OriginalPartnershipAnswersQuery) match { // TODO DTR-9463: Do I need to update queries with id?
+          ua.get(OriginalPartnershipAnswersQuery(subJourneyId, AmendSubcontractor)) match {
 
             case None =>
               logger.error("[AmendPartnershipConfirmationController] Missing OriginalPartnershipAnswersQuery")

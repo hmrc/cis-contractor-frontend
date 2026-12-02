@@ -268,8 +268,8 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
       val action = row.actions.value.items.head
 
       action.href shouldBe
-        routes.AddressOfSubcontractorController // TODO DTR-9463: Update with id
-          .redirectToAddressLookup(NormalMode, Some("change"))
+        routes.AddressOfSubcontractorController
+          .redirectToAddressLookupWithId(flowId, NormalMode, Some("change"))
           .url
 
       action.visuallyHiddenText.value shouldBe
@@ -317,9 +317,7 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
       val action = row.actions.value.items.head
 
       action.href shouldBe
-        routes.AddressOfSubcontractorController // TODO DTR-9463: Update with id
-          .redirectToAmendAddressLookupWithId()
-          .url
+        routes.AddressOfSubcontractorController.redirectToAmendAddressLookupWithId(flowId).url
 
       action.visuallyHiddenText.value shouldBe
         messages("addressOfSubcontractor.change.hidden")

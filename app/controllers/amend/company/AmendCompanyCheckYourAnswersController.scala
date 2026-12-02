@@ -107,7 +107,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
             val isVerified  = AmendControllerUtils.isVerifiedForAmendJourney(ua, subJourneyId)
             val companyName = ua
               .get(CompanyNamePage(subJourneyId, AmendSubcontractor))
-              .getOrElse(Messages("verify.noName")) // TODO DTR-9463: add/amend conflict
+              .getOrElse(Messages("verify.noName"))
 
             val subcontractorInformationList =
               SummaryListViewModel(rows = subcontractorInformationRowsWithId(flowId, ua, isVerified).flatten)
@@ -170,7 +170,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
     ua: UserAnswers,
     isVerified: Boolean
   )(implicit messages: Messages): Seq[Option[SummaryListRow]] = {
-    val subJourneyId     = Some(flowId.toString)
+    val subJourneyId     = flowId.toString
     val verificationRows =
       if (isVerified) {
 
@@ -180,9 +180,9 @@ class AmendCompanyCheckYourAnswersController @Inject() (
             AmendMode,
             showActions = false,
             Some(controllers.add.company.routes.CompanyUtrController.onPageLoadWithId(flowId, AmendMode).url),
-            subJourneyId
+            Some(subJourneyId)
           ),
-          ua.get(OriginalCompanyAnswersQuery) // TODO DTR-9463: Do I need to update with id?
+          ua.get(OriginalCompanyAnswersQuery(subJourneyId, AmendSubcontractor))
             .flatMap(_.verificationNumber)
             .filter(_.trim.nonEmpty)
             .map { verificationNumber =>
@@ -200,7 +200,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
       TypeOfSubcontractorSummary.row(
         ua,
         showActions = false,
-        subJourneyId,
+        Some(subJourneyId),
         Some(controllers.add.routes.TypeOfSubcontractorController.onPageLoadWithId(flowId, AmendMode).url)
       )
     ) ++ verificationRows

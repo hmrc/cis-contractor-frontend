@@ -220,8 +220,8 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
       val expectedChangeText = messages("site.change")
       val expectedHref       =
         routes.SubcontractorsUniqueTaxpayerReferenceController
-          .onPageLoad(AmendMode)
-          .url // TODO DTR-9463: Update to use id
+          .onPageLoadWithId(flowId, AmendMode)
+          .url
       val expectedHiddenText = messages("subcontractorsUniqueTaxpayerReference.change.hidden")
 
       changeAction.content.asHtml.toString should include(expectedChangeText)

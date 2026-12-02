@@ -166,7 +166,7 @@ class AmendCompanyConfirmationController @Inject() (
           )
           Future.successful(recoveryRedirect)
         } else {
-          ua.get(OriginalCompanyAnswersQuery) match { // TODO DTR-9463: Do I need to update query with id?
+          ua.get(OriginalCompanyAnswersQuery(subJourneyId, AmendSubcontractor)) match {
 
             case None =>
               logger.error(

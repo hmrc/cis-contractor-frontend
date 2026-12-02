@@ -150,7 +150,7 @@ class SubAddressYesNoSummarySpec extends AnyFreeSpec with Matchers {
 
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
-      val expectedHref       = routes.SubAddressYesNoController.onPageLoad(CheckMode).url // TODO DTR-9463: Update with id
+      val expectedHref       = routes.SubAddressYesNoController.onPageLoadWithId(flowId, CheckMode).url
       val expectedHiddenText = messages("subAddressYesNo.change.hidden")
 
       changeAction.content.asHtml.toString    should include(expectedChangeText)
@@ -183,8 +183,8 @@ class SubAddressYesNoSummarySpec extends AnyFreeSpec with Matchers {
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
       val expectedHref       =
-        controllers.amend.routes.AmendIndividualRemoveDetailYesNoController // TODO DTR-9463: Update with id
-          .onPageLoad(AmendIndividualRemoveDetail.Address.key)
+        controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+          .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.Address.key)
           .url
       val expectedHiddenText = messages("subAddressYesNo.change.hidden")
 

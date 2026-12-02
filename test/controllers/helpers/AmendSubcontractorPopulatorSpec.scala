@@ -17,6 +17,7 @@
 package controllers.helpers
 
 import base.SpecBase
+import models.JourneyNamespace.AmendSubcontractor
 import models.TypeOfSubcontractor.{Individualorsoletrader, Limitedcompany, Partnership, Trust}
 import models.add.{IndividualNamesOptions, SubcontractorName}
 import models.address.{Address, Country}
@@ -280,18 +281,18 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val answers = result.get
 
-        answers.get(TypeOfSubcontractorPage(id)).value mustBe Individualorsoletrader
-        answers.get(IndividualNamesOptionsPage(id)).value mustBe Set(
+        answers.get(TypeOfSubcontractorPage(id, AmendSubcontractor)).value mustBe Individualorsoletrader
+        answers.get(IndividualNamesOptionsPage(id, AmendSubcontractor)).value mustBe Set(
           IndividualNamesOptions.SubcontractorName,
           IndividualNamesOptions.TradingName
         )
-        answers.get(TradingNameOfSubcontractorPage(id)).value mustBe "Test Trading Name"
+        answers.get(TradingNameOfSubcontractorPage(id, AmendSubcontractor)).value mustBe "Test Trading Name"
         answers
-          .get(OriginalSubcontractorQuery)
-          .value mustBe baseSubcontractor // TODO DTR-9463: Do I need to update query with id?
+          .get(OriginalSubcontractorQuery(id, AmendSubcontractor))
+          .value mustBe baseSubcontractor
         answers
-          .get(AmendSubbieResourceRefQuery)
-          .value mustBe subbieResourceRef // TODO DTR-9463: Do I need to update query with id?
+          .get(AmendSubbieResourceRefQuery(id, AmendSubcontractor))
+          .value mustBe subbieResourceRef
 
         answers.get(SubcontractorNamePage(id)).value mustBe SubcontractorName(
           firstName = "John",
@@ -299,30 +300,30 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
           lastName = "Smith"
         )
 
-        answers.get(SubAddressYesNoPage(id)).value mustBe true
-        answers.get(AddressOfSubcontractorPage(id)).value mustBe expectedAddress
+        answers.get(SubAddressYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(AddressOfSubcontractorPage(id, AmendSubcontractor)).value mustBe expectedAddress
 
-        answers.get(AddIndividualContactMethodsYesNoPage(id)).value mustBe true
-        answers.get(IndividualContactMethodOptionsPage(id)).value mustBe Set(Email, Phone, Mobile)
-        answers.get(IndividualEmailAddressPage(id)).value mustBe "test@example.com"
-        answers.get(IndividualPhoneNumberPage(id)).value mustBe "02070000000"
-        answers.get(IndividualMobileNumberPage(id)).value mustBe "07123456789"
+        answers.get(AddIndividualContactMethodsYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(IndividualContactMethodOptionsPage(id, AmendSubcontractor)).value mustBe Set(Email, Phone, Mobile)
+        answers.get(IndividualEmailAddressPage(id, AmendSubcontractor)).value mustBe "test@example.com"
+        answers.get(IndividualPhoneNumberPage(id, AmendSubcontractor)).value mustBe "02070000000"
+        answers.get(IndividualMobileNumberPage(id, AmendSubcontractor)).value mustBe "07123456789"
 
-        answers.get(UniqueTaxpayerReferenceYesNoPage(id)).value mustBe true
-        answers.get(SubcontractorsUniqueTaxpayerReferencePage(id)).value mustBe "1123456789"
+        answers.get(UniqueTaxpayerReferenceYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(SubcontractorsUniqueTaxpayerReferencePage(id, AmendSubcontractor)).value mustBe "1123456789"
 
-        answers.get(NationalInsuranceNumberYesNoPage(id)).value mustBe true
-        answers.get(SubNationalInsuranceNumberPage(id)).value mustBe "AA123456A"
+        answers.get(NationalInsuranceNumberYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(SubNationalInsuranceNumberPage(id, AmendSubcontractor)).value mustBe "AA123456A"
 
-        answers.get(WorksReferenceNumberYesNoPage(id)).value mustBe true
-        answers.get(WorksReferenceNumberPage(id)).value mustBe "XLS345-MM"
+        answers.get(WorksReferenceNumberYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(WorksReferenceNumberPage(id, AmendSubcontractor)).value mustBe "XLS345-MM"
 
-        answers.get(ShowVerificationDetailsPage(id)).value mustBe true
-        answers.get(CisIdQuery(id)).value mustBe cisId // TODO DTR-9463: Do I need to update query with amend?
+        answers.get(ShowVerificationDetailsPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(CisIdQuery(id, AmendSubcontractor)).value mustBe cisId
 
         answers
-          .get(OriginalIndividualAnswersQuery)
-          .value mustBe OriginalIndividualAnswers( // TODO DTR-9463: Do I need to update query with id?
+          .get(OriginalIndividualAnswersQuery(id, AmendSubcontractor))
+          .value mustBe OriginalIndividualAnswers(
           individualNamesOptions = Set(IndividualNamesOptions.SubcontractorName, IndividualNamesOptions.TradingName),
           tradingName = Some("Test Trading Name"),
           subcontractorName = Some(
@@ -360,19 +361,21 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
             .populate(emptyUserAnswers, cisId, subcontractor, id)
             .get
 
-        answers.get(IndividualNamesOptionsPage(id)).value mustBe Set(IndividualNamesOptions.SubcontractorName)
-        answers.get(TradingNameOfSubcontractorPage(id)) mustBe None
+        answers.get(IndividualNamesOptionsPage(id, AmendSubcontractor)).value mustBe Set(
+          IndividualNamesOptions.SubcontractorName
+        )
+        answers.get(TradingNameOfSubcontractorPage(id, AmendSubcontractor)) mustBe None
 
         answers
-          .get(OriginalIndividualAnswersQuery)
+          .get(OriginalIndividualAnswersQuery(id, AmendSubcontractor))
           .value
-          .individualNamesOptions mustBe Set( // TODO DTR-9463: Do I need to update query with id?
+          .individualNamesOptions mustBe Set(
           IndividualNamesOptions.SubcontractorName
         )
         answers
-          .get(OriginalIndividualAnswersQuery)
+          .get(OriginalIndividualAnswersQuery(id, AmendSubcontractor))
           .value
-          .tradingName mustBe None // TODO DTR-9463: Do I need to update query with id?
+          .tradingName mustBe None
       }
 
       "must set IndividualNamesOptionsPage answer to TradingName when subcontractor name is missing" in {
@@ -388,19 +391,21 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
             .populate(emptyUserAnswers, cisId, subcontractor, id)
             .get
 
-        answers.get(IndividualNamesOptionsPage(id)).value mustBe Set(IndividualNamesOptions.TradingName)
-        answers.get(SubcontractorNamePage(id)) mustBe None
+        answers.get(IndividualNamesOptionsPage(id, AmendSubcontractor)).value mustBe Set(
+          IndividualNamesOptions.TradingName
+        )
+        answers.get(SubcontractorNamePage(id, AmendSubcontractor)) mustBe None
 
         answers
-          .get(OriginalIndividualAnswersQuery)
+          .get(OriginalIndividualAnswersQuery(id, AmendSubcontractor))
           .value
-          .individualNamesOptions mustBe Set( // TODO DTR-9463: Do I need to update query with id?
+          .individualNamesOptions mustBe Set(
           IndividualNamesOptions.TradingName
         )
         answers
-          .get(OriginalIndividualAnswersQuery)
+          .get(OriginalIndividualAnswersQuery(id, AmendSubcontractor))
           .value
-          .subcontractorName mustBe None // TODO DTR-9463: Do I need to update query with id?
+          .subcontractorName mustBe None
       }
 
       "must populate subcontractor name when only surname is in subcontractor name" in {
@@ -416,11 +421,11 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
             .populate(emptyUserAnswers, cisId, subcontractor, id)
             .get
 
-        answers.get(SubcontractorNamePage(id)) mustBe Some(SubcontractorName("", None, "Smith"))
+        answers.get(SubcontractorNamePage(id, AmendSubcontractor)) mustBe Some(SubcontractorName("", None, "Smith"))
         answers
-          .get(OriginalIndividualAnswersQuery)
+          .get(OriginalIndividualAnswersQuery(id, AmendSubcontractor))
           .value
-          .subcontractorName mustBe Some( // TODO DTR-9463: Do I need to update query with id?
+          .subcontractorName mustBe Some(
           SubcontractorName("", None, "Smith")
         )
       }
@@ -438,11 +443,11 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
             .populate(emptyUserAnswers, cisId, subcontractor, id)
             .get
 
-        answers.get(SubcontractorNamePage(id)) mustBe Some(SubcontractorName("John", None, ""))
+        answers.get(SubcontractorNamePage(id, AmendSubcontractor)) mustBe Some(SubcontractorName("John", None, ""))
         answers
-          .get(OriginalIndividualAnswersQuery)
+          .get(OriginalIndividualAnswersQuery(id, AmendSubcontractor))
           .value
-          .subcontractorName mustBe Some( // TODO DTR-9463: Do I need to update query with id?
+          .subcontractorName mustBe Some(
           SubcontractorName("John", None, "")
         )
       }
@@ -460,11 +465,13 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
             .populate(emptyUserAnswers, cisId, subcontractor, id)
             .get
 
-        answers.get(SubcontractorNamePage(id)) mustBe Some(SubcontractorName("", Some("Middle"), ""))
+        answers.get(SubcontractorNamePage(id, AmendSubcontractor)) mustBe Some(
+          SubcontractorName("", Some("Middle"), "")
+        )
         answers
-          .get(OriginalIndividualAnswersQuery)
+          .get(OriginalIndividualAnswersQuery(id, AmendSubcontractor))
           .value
-          .subcontractorName mustBe Some( // TODO DTR-9463: Do I need to update query with id?
+          .subcontractorName mustBe Some(
           SubcontractorName("", Some("Middle"), "")
         )
       }
@@ -584,36 +591,36 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val answers = result.get
 
-        answers.get(TypeOfSubcontractorPage(id)).value mustBe Limitedcompany
-        answers.get(CompanyNamePage(id)).value mustBe "Test Trading Name"
+        answers.get(TypeOfSubcontractorPage(id, AmendSubcontractor)).value mustBe Limitedcompany
+        answers.get(CompanyNamePage(id, AmendSubcontractor)).value mustBe "Test Trading Name"
 
-        answers.get(CompanyAddressYesNoPage(id)).value mustBe true
-        answers.get(CompanyAddressPage(id)).value mustBe expectedAddress
+        answers.get(CompanyAddressYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(CompanyAddressPage(id, AmendSubcontractor)).value mustBe expectedAddress
 
-        answers.get(AddCompanyContactMethodsYesNoPage(id)).value mustBe true
-        answers.get(CompanyContactMethodOptionsPage(id)).value mustBe Set(Email, Phone, Mobile)
-        answers.get(CompanyEmailAddressPage(id)).value mustBe "test@example.com"
-        answers.get(CompanyPhoneNumberPage(id)).value mustBe "02070000000"
-        answers.get(CompanyMobileNumberPage(id)).value mustBe "07123456789"
+        answers.get(AddCompanyContactMethodsYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(CompanyContactMethodOptionsPage(id, AmendSubcontractor)).value mustBe Set(Email, Phone, Mobile)
+        answers.get(CompanyEmailAddressPage(id, AmendSubcontractor)).value mustBe "test@example.com"
+        answers.get(CompanyPhoneNumberPage(id, AmendSubcontractor)).value mustBe "02070000000"
+        answers.get(CompanyMobileNumberPage(id, AmendSubcontractor)).value mustBe "07123456789"
 
-        answers.get(CompanyUtrYesNoPage(id)).value mustBe true
-        answers.get(CompanyUtrPage(id)).value mustBe "1123456789"
+        answers.get(CompanyUtrYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(CompanyUtrPage(id, AmendSubcontractor)).value mustBe "1123456789"
 
-        answers.get(CompanyCrnYesNoPage(id)).value mustBe true
-        answers.get(CompanyCrnPage(id)).value mustBe "12345678"
+        answers.get(CompanyCrnYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(CompanyCrnPage(id, AmendSubcontractor)).value mustBe "12345678"
         answers
-          .get(OriginalSubcontractorQuery)
-          .value mustBe subcontractor // TODO DTR-9463: Do I need to update query with id?
+          .get(OriginalSubcontractorQuery(id, AmendSubcontractor))
+          .value mustBe subcontractor
 
-        answers.get(CompanyWorksReferenceYesNoPage(id)).value mustBe true
-        answers.get(CompanyWorksReferencePage(id)).value mustBe "XLS345-MM"
+        answers.get(CompanyWorksReferenceYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(CompanyWorksReferencePage(id, AmendSubcontractor)).value mustBe "XLS345-MM"
 
-        answers.get(ShowVerificationDetailsPage(id)).value mustBe true
-        answers.get(CisIdQuery(id)).value mustBe cisId
+        answers.get(ShowVerificationDetailsPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(CisIdQuery(id, AmendSubcontractor)).value mustBe cisId
 
         answers
-          .get(OriginalCompanyAnswersQuery)
-          .value mustBe OriginalCompanyAnswers( // TODO DTR-9463: Do I need to update query with id?
+          .get(OriginalCompanyAnswersQuery(id, AmendSubcontractor))
+          .value mustBe OriginalCompanyAnswers(
           companyName = Some("Test Trading Name"),
           addressYesNo = Some(true),
           address = Some(expectedAddress),
@@ -646,19 +653,19 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
             .populate(emptyUserAnswers, cisId, subcontractor, id)
             .get
 
-        answers.get(CompanyNamePage(id)) mustBe None
+        answers.get(CompanyNamePage(id, AmendSubcontractor)) mustBe None
 
-        answers.get(CompanyUtrYesNoPage(id)).value mustBe false
-        answers.get(CompanyUtrPage(id)) mustBe None
+        answers.get(CompanyUtrYesNoPage(id, AmendSubcontractor)).value mustBe false
+        answers.get(CompanyUtrPage(id, AmendSubcontractor)) mustBe None
 
-        answers.get(CompanyCrnYesNoPage(id)).value mustBe false
-        answers.get(CompanyCrnPage(id)) mustBe None
+        answers.get(CompanyCrnYesNoPage(id, AmendSubcontractor)).value mustBe false
+        answers.get(CompanyCrnPage(id, AmendSubcontractor)) mustBe None
 
-        answers.get(CompanyWorksReferenceYesNoPage(id)).value mustBe false
-        answers.get(CompanyWorksReferencePage(id)) mustBe None
+        answers.get(CompanyWorksReferenceYesNoPage(id, AmendSubcontractor)).value mustBe false
+        answers.get(CompanyWorksReferencePage(id, AmendSubcontractor)) mustBe None
 
         val original =
-          answers.get(OriginalCompanyAnswersQuery).value // TODO DTR-9463: Do I need to update query with id?
+          answers.get(OriginalCompanyAnswersQuery(id, AmendSubcontractor)).value
 
         original.companyName mustBe None
         original.utrYesNo mustBe Some(false)
@@ -762,44 +769,44 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val answers = result.get
 
-        answers.get(TypeOfSubcontractorPage(id)).value mustBe Partnership
-        answers.get(PartnershipNamePage(id)).value mustBe "Test Partnership"
+        answers.get(TypeOfSubcontractorPage(id, AmendSubcontractor)).value mustBe Partnership
+        answers.get(PartnershipNamePage(id, AmendSubcontractor)).value mustBe "Test Partnership"
 
-        answers.get(PartnershipAddressYesNoPage(id)).value mustBe true
-        answers.get(PartnershipAddressPage(id)).value mustBe expectedAddress
+        answers.get(PartnershipAddressYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(PartnershipAddressPage(id, AmendSubcontractor)).value mustBe expectedAddress
 
-        answers.get(AddPartnershipContactMethodsYesNoPage(id)).value mustBe true
-        answers.get(PartnershipContactMethodOptionsPage(id)).value mustBe Set(Email, Phone, Mobile)
-        answers.get(PartnershipEmailAddressPage(id)).value mustBe "test@example.com"
-        answers.get(PartnershipPhoneNumberPage(id)).value mustBe "02070000000"
-        answers.get(PartnershipMobileNumberPage(id)).value mustBe "07123456789"
+        answers.get(AddPartnershipContactMethodsYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(PartnershipContactMethodOptionsPage(id, AmendSubcontractor)).value mustBe Set(Email, Phone, Mobile)
+        answers.get(PartnershipEmailAddressPage(id, AmendSubcontractor)).value mustBe "test@example.com"
+        answers.get(PartnershipPhoneNumberPage(id, AmendSubcontractor)).value mustBe "02070000000"
+        answers.get(PartnershipMobileNumberPage(id, AmendSubcontractor)).value mustBe "07123456789"
 
-        answers.get(PartnershipHasUtrYesNoPage(id)).value mustBe true
-        answers.get(PartnershipUniqueTaxpayerReferencePage(id)).value mustBe "1123456789"
+        answers.get(PartnershipHasUtrYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(PartnershipUniqueTaxpayerReferencePage(id, AmendSubcontractor)).value mustBe "1123456789"
 
-        answers.get(PartnershipNominatedPartnerNamePage(id)).value mustBe "Test Trading Name"
+        answers.get(PartnershipNominatedPartnerNamePage(id, AmendSubcontractor)).value mustBe "Test Trading Name"
 
-        answers.get(PartnershipNominatedPartnerUtrYesNoPage(id)).value mustBe true
-        answers.get(PartnershipNominatedPartnerUtrPage(id)).value mustBe "2234567890"
+        answers.get(PartnershipNominatedPartnerUtrYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(PartnershipNominatedPartnerUtrPage(id, AmendSubcontractor)).value mustBe "2234567890"
 
-        answers.get(PartnershipNominatedPartnerNinoYesNoPage(id)).value mustBe true
-        answers.get(PartnershipNominatedPartnerNinoPage(id)).value mustBe "AA123456A"
+        answers.get(PartnershipNominatedPartnerNinoYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(PartnershipNominatedPartnerNinoPage(id, AmendSubcontractor)).value mustBe "AA123456A"
 
-        answers.get(PartnershipNominatedPartnerCrnYesNoPage(id)).value mustBe true
-        answers.get(PartnershipNominatedPartnerCrnPage(id)).value mustBe "12345678"
+        answers.get(PartnershipNominatedPartnerCrnYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(PartnershipNominatedPartnerCrnPage(id, AmendSubcontractor)).value mustBe "12345678"
 
-        answers.get(PartnershipWorksReferenceNumberYesNoPage(id)).value mustBe true
-        answers.get(PartnershipWorksReferenceNumberPage(id)).value mustBe "XLS345-MM"
+        answers.get(PartnershipWorksReferenceNumberYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(PartnershipWorksReferenceNumberPage(id, AmendSubcontractor)).value mustBe "XLS345-MM"
 
-        answers.get(ShowVerificationDetailsPage(id)).value mustBe true
-        answers.get(CisIdQuery(id)).value mustBe cisId // TODO DTR-9463: Do I need to update query with amend?
+        answers.get(ShowVerificationDetailsPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(CisIdQuery(id, AmendSubcontractor)).value mustBe cisId
         answers
-          .get(OriginalSubcontractorQuery)
-          .value mustBe subcontractor // TODO DTR-9463: Do I need to update query with id?
+          .get(OriginalSubcontractorQuery(id, AmendSubcontractor))
+          .value mustBe subcontractor
 
         answers
-          .get(OriginalPartnershipAnswersQuery)
-          .value mustBe OriginalPartnershipAnswers( // TODO DTR-9463: Do I need to update query with id?
+          .get(OriginalPartnershipAnswersQuery(id, AmendSubcontractor))
+          .value mustBe OriginalPartnershipAnswers(
           partnershipName = Some("Test Partnership"),
           addressYesNo = Some(true),
           address = Some(expectedAddress),
@@ -934,33 +941,33 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val answers = result.get
 
-        answers.get(TypeOfSubcontractorPage(id)).value mustBe Trust
-        answers.get(TrustNamePage(id)).value mustBe "Test Trust"
+        answers.get(TypeOfSubcontractorPage(id, AmendSubcontractor)).value mustBe Trust
+        answers.get(TrustNamePage(id, AmendSubcontractor)).value mustBe "Test Trust"
 
-        answers.get(TrustAddressYesNoPage(id)).value mustBe true
-        answers.get(TrustAddressPage(id)).value mustBe expectedAddress
+        answers.get(TrustAddressYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(TrustAddressPage(id, AmendSubcontractor)).value mustBe expectedAddress
 
-        answers.get(AddTrustContactMethodsYesNoPage(id)).value mustBe true
-        answers.get(TrustContactMethodOptionsPage(id)).value mustBe Set(Email, Phone, Mobile)
-        answers.get(TrustEmailAddressPage(id)).value mustBe "test@example.com"
-        answers.get(TrustPhoneNumberPage(id)).value mustBe "02070000000"
-        answers.get(TrustMobileNumberPage(id)).value mustBe "07123456789"
+        answers.get(AddTrustContactMethodsYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(TrustContactMethodOptionsPage(id, AmendSubcontractor)).value mustBe Set(Email, Phone, Mobile)
+        answers.get(TrustEmailAddressPage(id, AmendSubcontractor)).value mustBe "test@example.com"
+        answers.get(TrustPhoneNumberPage(id, AmendSubcontractor)).value mustBe "02070000000"
+        answers.get(TrustMobileNumberPage(id, AmendSubcontractor)).value mustBe "07123456789"
 
-        answers.get(TrustUtrYesNoPage(id)).value mustBe true
-        answers.get(TrustUtrPage(id)).value mustBe "1123456789"
+        answers.get(TrustUtrYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(TrustUtrPage(id, AmendSubcontractor)).value mustBe "1123456789"
 
-        answers.get(TrustWorksReferenceYesNoPage(id)).value mustBe true
-        answers.get(TrustWorksReferencePage(id)).value mustBe "XLS345-MM"
+        answers.get(TrustWorksReferenceYesNoPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(TrustWorksReferencePage(id, AmendSubcontractor)).value mustBe "XLS345-MM"
 
-        answers.get(ShowVerificationDetailsPage(id)).value mustBe true
-        answers.get(CisIdQuery(id)).value mustBe cisId // TODO DTR-9463: Do I need to update query with amend?
+        answers.get(ShowVerificationDetailsPage(id, AmendSubcontractor)).value mustBe true
+        answers.get(CisIdQuery(id, AmendSubcontractor)).value mustBe cisId
         answers
-          .get(OriginalSubcontractorQuery)
-          .value mustBe subcontractor // TODO DTR-9463: Do I need to update query with id?
+          .get(OriginalSubcontractorQuery(id, AmendSubcontractor))
+          .value mustBe subcontractor
 
         answers
-          .get(OriginalTrustAnswersQuery)
-          .value mustBe OriginalTrustAnswers( // TODO DTR-9463: Do I need to update query with id?
+          .get(OriginalTrustAnswersQuery(id, AmendSubcontractor))
+          .value mustBe OriginalTrustAnswers(
           trustName = Some("Test Trust"),
           addressYesNo = Some(true),
           address = Some(expectedAddress),
@@ -990,9 +997,9 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
             .get
 
         answers.get(TrustNamePage(id)).value mustBe "Fallback Trust"
-        answers.get(OriginalTrustAnswersQuery).value.trustName mustBe Some(
+        answers.get(OriginalTrustAnswersQuery(id, AmendSubcontractor)).value.trustName mustBe Some(
           "Fallback Trust"
-        ) // TODO DTR-9463: Do I need to update query with id?
+        )
       }
 
       "must not populate trust name when both name fields are missing" in {
@@ -1007,11 +1014,11 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
             .populate(emptyUserAnswers, cisId, subcontractor, id)
             .get
 
-        answers.get(TrustNamePage(id)) mustBe None
+        answers.get(TrustNamePage(id, AmendSubcontractor)) mustBe None
         answers
-          .get(OriginalTrustAnswersQuery)
+          .get(OriginalTrustAnswersQuery(id, AmendSubcontractor))
           .value
-          .trustName mustBe None // TODO DTR-9463: Do I need to update query with id?
+          .trustName mustBe None
       }
     }
 

@@ -146,13 +146,13 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
           .refreshAndValidate(
             request.userAnswers,
             ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors
-          ) // TODO DTR-9463: Does this need updated with id?
+          )
           .flatMap { case (updatedAnswers, validation) =>
             if (!validation.allComplete) {
               Future.successful(
                 Redirect(
                   controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
-                ) // TODO DTR-9463: Final validation out of scope
+                )
               )
             } else {
               updatedAnswers.get(LastSubmittedVerificationBatchResponsePage(subJourneyId, AmendSubcontractor)) match {
@@ -162,7 +162,7 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
                   if (!hasUnmatched) {
                     Future.successful(
                       Redirect(controllers.verify.routes.VerificationResultsController.onPageLoad())
-                    ) // TODO DTR-9463: Final validation out of scope
+                    )
                   } else {
                     request.userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
                       case Some(cisId: String) =>

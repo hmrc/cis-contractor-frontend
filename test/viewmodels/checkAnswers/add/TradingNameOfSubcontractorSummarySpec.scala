@@ -134,7 +134,7 @@ class TradingNameOfSubcontractorSummarySpec extends AnyFreeSpec with Matchers wi
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
       val expectedHref       =
-        routes.TradingNameOfSubcontractorController.onPageLoad(CheckMode).url // TODO DTR-9463: Update with id
+        routes.TradingNameOfSubcontractorController.onPageLoadWithId(flowId, CheckMode).url
       val expectedHiddenText = messages("tradingNameOfSubcontractor.change.hidden")
 
       changeAction.content.asHtml.toString should include(expectedChangeText)
@@ -167,7 +167,7 @@ class TradingNameOfSubcontractorSummarySpec extends AnyFreeSpec with Matchers wi
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
       val expectedHref       =
-        routes.TradingNameOfSubcontractorController.onPageLoad(AmendMode).url // TODO DTR-9463: Update with id
+        routes.TradingNameOfSubcontractorController.onPageLoadWithId(flowId, AmendMode).url
       val expectedHiddenText = messages("tradingNameOfSubcontractor.change.hidden")
 
       changeAction.content.asHtml.toString should include(expectedChangeText)

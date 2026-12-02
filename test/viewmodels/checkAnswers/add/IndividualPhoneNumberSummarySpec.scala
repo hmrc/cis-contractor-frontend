@@ -151,7 +151,7 @@ class IndividualPhoneNumberSummarySpec extends AnyFreeSpec with Matchers with Cy
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
       val expectedHref       =
-        routes.IndividualPhoneNumberController.onPageLoad(CheckMode).url // TODO DTR-9463: Update with id
+        routes.IndividualPhoneNumberController.onPageLoadWithId(flowId, CheckMode).url
       val expectedHiddenText = messages("individualPhoneNumber.change.hidden")
 
       changeAction.content.asHtml.toString should include(expectedChangeText)
@@ -184,7 +184,7 @@ class IndividualPhoneNumberSummarySpec extends AnyFreeSpec with Matchers with Cy
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
       val expectedHref       =
-        routes.IndividualPhoneNumberController.onPageLoad(AmendMode).url // TODO DTR-9463: Update with id
+        routes.IndividualPhoneNumberController.onPageLoadWithId(flowId, AmendMode).url
       val expectedHiddenText = messages("individualPhoneNumber.change.hidden")
 
       changeAction.content.asHtml.toString should include(expectedChangeText)

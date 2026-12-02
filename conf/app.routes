@@ -45,6 +45,8 @@ GET   /subcontractor/amend/address-change                    controllers.add.Add
 GET   /subcontractor/amend/individual-address-return         controllers.add.AddressOfSubcontractorController.addressLookupCallback(id: String ?= "", mode: Mode = AmendMode)
 GET   /subcontractor/amend/individual-address-return/change  controllers.add.AddressOfSubcontractorController.addressLookupCallbackChange(id: String ?= "", mode: Mode = AmendMode)
 
+GET   /subcontractor/amend/address-change/:flowId                    controllers.add.AddressOfSubcontractorController.redirectToAmendAddressLookupWithId(flowId: java.util.UUID)
+
 GET   /subcontractor/amend/name  controllers.add.SubcontractorNameController.onPageLoad(mode: Mode = AmendMode)
 POST  /subcontractor/amend/name  controllers.add.SubcontractorNameController.onSubmit(mode: Mode = AmendMode)
 

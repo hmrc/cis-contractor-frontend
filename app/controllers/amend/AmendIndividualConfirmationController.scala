@@ -194,7 +194,7 @@ class AmendIndividualConfirmationController @Inject() (
   )(implicit request: play.api.mvc.Request[?]): Future[Result] = {
     val subJourneyId = flowId.toString
     (
-      userAnswers.get(OriginalIndividualAnswersQuery), // TODO DTR-9463: Do I need to add id to query?
+      userAnswers.get(OriginalIndividualAnswersQuery(subJourneyId, AmendSubcontractor)),
       userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)),
       userAnswers.get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor))
     ) match {

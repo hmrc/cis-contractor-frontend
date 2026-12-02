@@ -174,7 +174,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
             Some(controllers.add.trust.routes.TrustUtrController.onPageLoadWithId(flowId, AmendMode).url),
             Some(subJourneyId)
           ),
-          ua.get(OriginalTrustAnswersQuery) // TODO DTR-9463: Do I need to update with id
+          ua.get(OriginalTrustAnswersQuery(subJourneyId, AmendSubcontractor))
             .flatMap(_.verificationNumber)
             .filter(_.trim.nonEmpty)
             .map { verificationNumber =>

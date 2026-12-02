@@ -102,15 +102,15 @@ class TrustAddressController @Inject() (
         val subJourneyId = flowId.toString
         (for {
           ua <- Future.fromTry(
-                  request.userAnswers.set(AddressLookupAmendReturnQuery, true)
-                ) // TODO DTR-9463: Do we need to update query with id?
+                  request.userAnswers.set(AddressLookupAmendReturnQuery(subJourneyId, AmendSubcontractor), true)
+                )
           _  <- sessionRepository.set(ua)
         } yield Redirect(
-          routes.TrustAddressController.redirectToAddressLookup(AmendMode, Some("change"))
-        )) // TODO DTR-9463: investigate this
+          routes.TrustAddressController.redirectToAddressLookupWithId(flowId, AmendMode, Some("change"))
+        ))
           .recover { case ex =>
             logger.error(
-              "[TrustAddressController][redirectToAmendAddressLookupWithID] - failed to set session data for amend",
+              "[TrustAddressController][redirectToAmendAddressLookupWithId] - failed to set session data for amend",
               ex
             )
             Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())

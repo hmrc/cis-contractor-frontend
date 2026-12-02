@@ -20,7 +20,9 @@ import models.JourneyNamespace
 import models.amend.company.OriginalCompanyAnswers
 import play.api.libs.json.JsPath
 
-case class OriginalCompanyAnswersQuery(id: String, namespace: JourneyNamespace) extends Gettable[OriginalCompanyAnswers] with Settable[OriginalCompanyAnswers] {
+case class OriginalCompanyAnswersQuery(id: String, namespace: JourneyNamespace)
+    extends Gettable[OriginalCompanyAnswers]
+    with Settable[OriginalCompanyAnswers] {
   override def path: JsPath = JsPath \ namespace.key \ id \ "originalCompanyAnswers"
 }
 

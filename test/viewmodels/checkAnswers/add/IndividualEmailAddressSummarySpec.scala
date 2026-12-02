@@ -161,8 +161,8 @@ class IndividualEmailAddressSummarySpec extends AnyFreeSpec with Matchers with C
 
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
-      val expectedHref       = routes.IndividualEmailAddressController // TODO DTR-9463: Update with id
-        .onPageLoad(CheckMode)
+      val expectedHref       = routes.IndividualEmailAddressController
+        .onPageLoadWithId(flowId, CheckMode)
         .url
       val expectedHiddenText = messages("individualEmailAddress.change.hidden")
 
@@ -196,8 +196,8 @@ class IndividualEmailAddressSummarySpec extends AnyFreeSpec with Matchers with C
 
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
-      val expectedHref       = routes.IndividualEmailAddressController // TODO DTR-9463: Update with id
-        .onPageLoad(AmendMode)
+      val expectedHref       = routes.IndividualEmailAddressController
+        .onPageLoadWithId(flowId, AmendMode)
         .url
       val expectedHiddenText = messages("individualEmailAddress.change.hidden")
 

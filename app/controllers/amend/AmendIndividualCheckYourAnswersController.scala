@@ -103,8 +103,8 @@ class AmendIndividualCheckYourAnswersController @Inject() (
         ValidatedSubcontractor.build(ua, subJourneyId, AmendSubcontractor) match {
           case Right(_) =>
             val originalAnswers = ua.get(
-              OriginalIndividualAnswersQuery
-            ) // TODO DTR-9463: Does OriginalIndividualAnswersQuery need updated to use id?
+              OriginalIndividualAnswersQuery(subJourneyId, AmendSubcontractor)
+            )
 
             val isVerified = AmendControllerUtils.isVerifiedForAmendJourney(ua, subJourneyId)
 
@@ -359,7 +359,7 @@ class AmendIndividualCheckYourAnswersController @Inject() (
       implicit request =>
         val subJourneyId = flowId.toString
 
-        ValidatedSubcontractor.build(request.userAnswers) match { // TODO DTR-9463: Does this need updated with id?
+        ValidatedSubcontractor.build(request.userAnswers, subJourneyId, AmendSubcontractor) match {
 
           case Left(error) =>
             logger.error(

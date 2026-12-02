@@ -27,7 +27,7 @@ case class OriginalPartnershipAnswersQuery(id: String, namespace: JourneyNamespa
 }
 
 case object OriginalPartnershipAnswersQuery
-extends Gettable[OriginalPartnershipAnswers]
-with Settable[OriginalPartnershipAnswers] {
+    extends Gettable[OriginalPartnershipAnswers]
+    with Settable[OriginalPartnershipAnswers] {
   override def path: JsPath = JsPath \ "originalPartnershipAnswers"
 }

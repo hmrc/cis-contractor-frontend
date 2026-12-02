@@ -152,7 +152,7 @@ class UniqueTaxpayerReferenceYesNoSummarySpec extends AnyFreeSpec with Matchers 
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
       val expectedHref       =
-        routes.UniqueTaxpayerReferenceYesNoController.onPageLoad(CheckMode).url // TODO DTR-9463: Update with id
+        routes.UniqueTaxpayerReferenceYesNoController.onPageLoadWithId(flowId, CheckMode).url
       val expectedHiddenText = messages("uniqueTaxpayerReferenceYesNo.change.hidden")
 
       changeAction.content.asHtml.toString    should include(expectedChangeText)
@@ -185,8 +185,8 @@ class UniqueTaxpayerReferenceYesNoSummarySpec extends AnyFreeSpec with Matchers 
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
       val expectedHref       =
-        controllers.amend.routes.AmendIndividualRemoveDetailYesNoController // TODO DTR-9463: Update with id
-          .onPageLoad(AmendIndividualRemoveDetail.Utr.key)
+        controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+          .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.Utr.key)
           .url
       val expectedHiddenText = messages("uniqueTaxpayerReferenceYesNo.change.hidden")
 

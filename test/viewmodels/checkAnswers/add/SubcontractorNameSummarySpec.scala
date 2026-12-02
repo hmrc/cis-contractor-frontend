@@ -183,8 +183,8 @@ class SubcontractorNameSummarySpec extends AnyFreeSpec with Matchers with CyaEnc
       val action = row.actions.value.items.head
 
       action.href shouldBe
-        routes.SubcontractorNameController // TODO DTR-9463: Update with id
-          .onPageLoad(CheckMode)
+        routes.SubcontractorNameController
+          .onPageLoadWithId(flowId, CheckMode)
           .url
 
       action.content.asHtml.toString should include(messages("site.change"))
@@ -225,8 +225,8 @@ class SubcontractorNameSummarySpec extends AnyFreeSpec with Matchers with CyaEnc
       val action = row.actions.value.items.head
 
       action.href shouldBe
-        routes.SubcontractorNameController // TODO DTR-9463: Update with id
-          .onPageLoad(AmendMode)
+        routes.SubcontractorNameController
+          .onPageLoadWithId(flowId, AmendMode)
           .url
 
       action.content.asHtml.toString should include(messages("site.change"))

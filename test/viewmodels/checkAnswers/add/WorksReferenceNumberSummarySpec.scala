@@ -136,7 +136,7 @@ class WorksReferenceNumberSummarySpec extends AnyFreeSpec with Matchers with Cya
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
       val expectedHref       =
-        routes.WorksReferenceNumberController.onPageLoad(CheckMode).url // TODO DTR-9463: Update with id
+        routes.WorksReferenceNumberController.onPageLoadWithId(flowId, CheckMode).url
       val expectedHiddenText = messages("worksReferenceNumber.change.hidden")
 
       changeAction.content.asHtml.toString should include(expectedChangeText)
@@ -169,7 +169,7 @@ class WorksReferenceNumberSummarySpec extends AnyFreeSpec with Matchers with Cya
       val changeAction       = actions.head
       val expectedChangeText = messages("site.change")
       val expectedHref       =
-        routes.WorksReferenceNumberController.onPageLoad(AmendMode).url // TODO DTR-9463: Update with id
+        routes.WorksReferenceNumberController.onPageLoadWithId(flowId, AmendMode).url
       val expectedHiddenText = messages("worksReferenceNumber.change.hidden")
 
       changeAction.content.asHtml.toString should include(expectedChangeText)
