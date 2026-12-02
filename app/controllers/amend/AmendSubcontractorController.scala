@@ -19,6 +19,7 @@ package controllers.amend
 import controllers.AgentClientChecks
 import controllers.actions.*
 import controllers.helpers.AmendSubcontractorPopulator
+import models.JourneyNamespace.AmendSubcontractor
 import models.TypeOfSubcontractor.{Individualorsoletrader, Limitedcompany, Partnership, Trust}
 import models.amend.AmendJourneyType
 import models.{TypeOfSubcontractor, UserAnswers}
@@ -132,7 +133,7 @@ class AmendSubcontractorController @Inject() (
     subbieResourceRef: Long,
     journeyType: String
   ): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
 
       AmendJourneyType.fromString(journeyType) match {
@@ -159,7 +160,7 @@ class AmendSubcontractorController @Inject() (
               Future.successful(redirect)
 
             case Right(checkedAnswers) =>
-              checkedAnswers.get(CisIdQuery(subJourneyId)) match {
+              checkedAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
 
                 case None =>
                   logger.error(

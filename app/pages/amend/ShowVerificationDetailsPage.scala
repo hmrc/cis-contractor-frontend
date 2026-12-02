@@ -16,13 +16,16 @@
 
 package pages.amend
 
+import models.JourneyNamespace
 import pages.QuestionPage
-
 import play.api.libs.json.JsPath
 
-case class ShowVerificationDetailsPage(id: String) extends QuestionPage[Boolean] {
+case class ShowVerificationDetailsPage(
+  id: String,
+  namespace: JourneyNamespace
+) extends QuestionPage[Boolean] {
 
-  override def path: JsPath = JsPath \ "amendSubcontractor" \ id \ toString
+  override def path: JsPath = JsPath \ namespace.key \ id \ toString
 
   override def toString: String = "ShowVerificationDetails"
 }

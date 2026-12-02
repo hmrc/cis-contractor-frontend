@@ -19,6 +19,7 @@ package controllers.amend.company
 import controllers.actions.*
 import controllers.amend.AmendControllerUtils
 import forms.amend.company.AmendCompanyRemoveDetailYesNoFormProvider
+import models.JourneyNamespace.AmendSubcontractor
 import models.{AmendMode, UserAnswers}
 import models.amend.company.AmendCompanyRemoveDetail
 import pages.add.company.*
@@ -114,28 +115,28 @@ class AmendCompanyRemoveDetailYesNoController @Inject() (
 
       case AmendCompanyRemoveDetail.Address =>
         userAnswers
-          .get(CompanyAddressYesNoPage(subJourneyId))
+          .get(CompanyAddressYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true)
 
       case AmendCompanyRemoveDetail.ContactDetails =>
         userAnswers
-          .get(AddCompanyContactMethodsYesNoPage(subJourneyId))
+          .get(AddCompanyContactMethodsYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true)
 
       case AmendCompanyRemoveDetail.Utr =>
         userAnswers
-          .get(CompanyUtrYesNoPage(subJourneyId))
+          .get(CompanyUtrYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true) &&
         !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
 
       case AmendCompanyRemoveDetail.CompanyRegistrationNumber =>
         userAnswers
-          .get(CompanyCrnYesNoPage(subJourneyId))
+          .get(CompanyCrnYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true)
 
       case AmendCompanyRemoveDetail.WorksReferenceNumber =>
         userAnswers
-          .get(CompanyWorksReferenceYesNoPage(subJourneyId))
+          .get(CompanyWorksReferenceYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true)
     }
   }
@@ -178,7 +179,7 @@ class AmendCompanyRemoveDetailYesNoController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, subcontractorDetail: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
       val formAction   = Some(
         controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
@@ -271,7 +272,7 @@ class AmendCompanyRemoveDetailYesNoController @Inject() (
   }
 
   def onSubmitWithId(flowId: UUID, subcontractorDetail: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
       val formAction   = Some(
         controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController

@@ -16,29 +16,32 @@
 
 package pages.add
 
-import models.UserAnswers
+import models.{JourneyNamespace, UserAnswers}
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
 import scala.util.Try
 
-case class AddIndividualContactMethodsYesNoPage(id: String) extends QuestionPage[Boolean] with IndividualJourney {
+case class AddIndividualContactMethodsYesNoPage(
+  id: String,
+  namespace: JourneyNamespace
+) extends QuestionPage[Boolean]
+    with IndividualJourney {
 
-  override def path: JsPath = JsPath \ "amendSubcontractor" \ id \ toString
+  override def path: JsPath = JsPath \ namespace.key \ id \ toString
 
   override def toString: String = "addIndividualContactMethodsYesNo"
 
   override def cleanup(value: Option[Boolean], userAnswers: UserAnswers): Try[UserAnswers] =
     if value.contains(false) then {
       userAnswers
-        .remove(IndividualEmailAddressPage(id))
-        .flatMap(_.remove(IndividualPhoneNumberPage(id)))
-        .flatMap(_.remove(IndividualMobileNumberPage(id)))
-        .flatMap(_.remove(IndividualContactMethodOptionsPage(id)))
+        .remove(IndividualEmailAddressPage(id, namespace))
+        .flatMap(_.remove(IndividualPhoneNumberPage(id, namespace)))
+        .flatMap(_.remove(IndividualMobileNumberPage(id, namespace)))
+        .flatMap(_.remove(IndividualContactMethodOptionsPage(id, namespace)))
     } else {
       super.cleanup(value, userAnswers)
     }
-
 }
 
 case object AddIndividualContactMethodsYesNoPage extends QuestionPage[Boolean] with IndividualJourney {

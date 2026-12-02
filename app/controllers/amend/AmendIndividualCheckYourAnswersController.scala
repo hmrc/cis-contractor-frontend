@@ -19,6 +19,7 @@ package controllers.amend
 import config.FrontendAppConfig
 import controllers.actions.*
 import controllers.routes
+import models.JourneyNamespace.AmendSubcontractor
 import models.add.ValidatedSubcontractor
 import models.amend.{AmendIndividualRemoveDetail, AmendJourneyType, OriginalIndividualAnswers}
 import models.requests.{CisIdDataRequest, DataRequest}
@@ -94,7 +95,7 @@ class AmendIndividualCheckYourAnswersController @Inject() (
   }
 
   def onPageLoadWithId(flowId: UUID, subbieResourceRef: Long = -1L): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)) { implicit request =>
       val subJourneyId = flowId.toString
       val ua           = request.userAnswers
 
@@ -353,7 +354,7 @@ class AmendIndividualCheckYourAnswersController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID, subbieResourceRef: Long = -1L): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
 
       ValidatedSubcontractor.build(request.userAnswers) match { // TODO DTR-9463: Does this need updated with id?
@@ -536,7 +537,7 @@ class AmendIndividualCheckYourAnswersController @Inject() (
     request: DataRequest[AnyContent]
   ): Future[Result] = {
     val subJourneyId     = flowId.toString
-    val cisId            = request.userAnswers.get(CisIdQuery(flowId.toString))
+    val cisId            = request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor))
     def recoveryRedirect = Redirect(routes.JourneyRecoveryController.onPageLoad())
 
     cisId match {
@@ -674,9 +675,9 @@ class AmendIndividualCheckYourAnswersController @Inject() (
     }
 
   def onCancelWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
-      val cisId        = request.userAnswers.get(CisIdQuery(flowId.toString))
+      val cisId        = request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor))
 
       def recoveryRedirect = Redirect(routes.JourneyRecoveryController.onPageLoad())
 

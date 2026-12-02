@@ -16,13 +16,18 @@
 
 package pages.add
 
+import models.JourneyNamespace
 import models.address.Address
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
-case class AddressOfSubcontractorPage(id: String) extends QuestionPage[Address] with IndividualJourney {
+case class AddressOfSubcontractorPage(
+  id: String,
+  namespace: JourneyNamespace
+) extends QuestionPage[Address]
+    with IndividualJourney {
 
-  override def path: JsPath = JsPath \ "amendSubcontractor" \ id \ toString
+  override def path: JsPath = JsPath \ namespace.key \ id \ toString
 
   override def toString: String = "addressOfSubcontractor"
 }

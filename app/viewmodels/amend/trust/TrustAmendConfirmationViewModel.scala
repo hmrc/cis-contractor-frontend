@@ -16,6 +16,7 @@
 
 package viewmodels.amend.trust
 
+import models.JourneyNamespace.AmendSubcontractor
 import models.UserAnswers
 import models.address.Address
 import models.amend.trust.OriginalTrustAnswers
@@ -69,7 +70,7 @@ object TrustAmendConfirmationViewModel {
   )(implicit messages: Messages): Seq[Seq[TableRow]] =
     Seq(
       fieldRow(
-        TrustNamePage(subJourneyId),
+        TrustNamePage(subJourneyId, AmendSubcontractor),
         messages("trustName.checkYourAnswersLabel"),
         original.trustName,
         current
@@ -110,7 +111,7 @@ object TrustAmendConfirmationViewModel {
 
     Seq(
       yesNoRow(
-        TrustAddressYesNoPage(subJourneyId),
+        TrustAddressYesNoPage(subJourneyId, AmendSubcontractor),
         messages("trustAddressYesNo.checkYourAnswersLabel"),
         original.addressYesNo,
         current
@@ -179,7 +180,7 @@ object TrustAmendConfirmationViewModel {
 
     Seq(
       yesNoRow(
-        AddTrustContactMethodsYesNoPage(subJourneyId),
+        AddTrustContactMethodsYesNoPage(subJourneyId, AmendSubcontractor),
         messages("addTrustContactMethodsYesNo.checkYourAnswersLabel"),
         original.trustContactMethodsYesNo,
         current
@@ -194,19 +195,19 @@ object TrustAmendConfirmationViewModel {
         )
       },
       fieldRow(
-        TrustEmailAddressPage(subJourneyId),
+        TrustEmailAddressPage(subJourneyId, AmendSubcontractor),
         messages("trustEmailAddress.checkYourAnswersLabel"),
         original.email,
         current
       ),
       fieldRow(
-        TrustPhoneNumberPage(subJourneyId),
+        TrustPhoneNumberPage(subJourneyId, AmendSubcontractor),
         messages("trustPhoneNumber.checkYourAnswersLabel"),
         original.phone,
         current
       ),
       fieldRow(
-        TrustMobileNumberPage(subJourneyId),
+        TrustMobileNumberPage(subJourneyId, AmendSubcontractor),
         messages("trustMobileNumber.checkYourAnswersLabel"),
         original.mobile,
         current
@@ -263,13 +264,13 @@ object TrustAmendConfirmationViewModel {
   ): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        TrustWorksReferenceYesNoPage(subJourneyId),
+        TrustWorksReferenceYesNoPage(subJourneyId, AmendSubcontractor),
         messages("trustWorksReferenceYesNo.checkYourAnswersLabel"),
         original.worksReferenceYesNo,
         current
       ),
       fieldRow(
-        TrustWorksReferencePage(subJourneyId),
+        TrustWorksReferencePage(subJourneyId, AmendSubcontractor),
         messages("trustWorksReference.checkYourAnswersLabel"),
         original.worksReference,
         current
@@ -299,13 +300,13 @@ object TrustAmendConfirmationViewModel {
   ): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        TrustUtrYesNoPage(subJourneyId),
+        TrustUtrYesNoPage(subJourneyId, AmendSubcontractor),
         messages("trustUtrYesNo.checkYourAnswersLabel"),
         original.utrYesNo,
         current
       ),
       fieldRow(
-        TrustUtrPage(subJourneyId),
+        TrustUtrPage(subJourneyId, AmendSubcontractor),
         messages("trustUtr.checkYourAnswersLabel"),
         original.utr,
         current

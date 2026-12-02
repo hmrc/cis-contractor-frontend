@@ -20,6 +20,7 @@ import config.FrontendAppConfig
 import controllers.actions.*
 import controllers.amend.AmendControllerUtils
 import controllers.routes
+import models.JourneyNamespace.AmendSubcontractor
 import queries.CisIdQuery
 import models.add.company.ValidatedCompany
 import models.amend.AmendJourneyType
@@ -95,7 +96,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
   }
 
   def onPageLoadWithId(flowId: UUID, subbieResourceRef: Long = -1L): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)) { implicit request =>
 
       val subJourneyId = flowId.toString
       val ua           = request.userAnswers
@@ -104,7 +105,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
         case Right(_) =>
           val isVerified  = AmendControllerUtils.isVerifiedForAmendJourney(ua, subJourneyId)
           val companyName = ua
-            .get(CompanyNamePage(subJourneyId))
+            .get(CompanyNamePage(subJourneyId, AmendSubcontractor))
             .getOrElse(Messages("verify.noName")) // TODO DTR-9463: add/amend conflict
 
           val subcontractorInformationList =
@@ -349,7 +350,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID, subbieResourceRef: Long = -1L): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
 
       ValidatedCompany.buildForAmend(request.userAnswers, Some(subJourneyId)) match {
@@ -424,7 +425,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
   private def handleNoChangesWithId(flowId: UUID)(implicit
     request: DataRequest[AnyContent]
   ): Future[Result] =
-    request.userAnswers.get(CisIdQuery(flowId.toString)) match {
+    request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor)) match {
       case Some(id: String) =>
         val redirectCall = noChangesRedirect(request.userAnswers, id)
 
@@ -657,8 +658,8 @@ class AmendCompanyCheckYourAnswersController @Inject() (
     }
 
   def onCancelWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      request.userAnswers.get(CisIdQuery(flowId.toString)) match {
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
+      request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor)) match {
         case Some(id: String) =>
           val redirectCall = noChangesRedirect(request.userAnswers, id)
 

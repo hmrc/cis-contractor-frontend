@@ -16,6 +16,7 @@
 
 package pages.amend.company
 
+import models.JourneyNamespace.AmendSubcontractor
 import models.UserAnswers
 import models.amend.company.AmendCompanyRemoveDetail
 import models.amend.company.AmendCompanyRemoveDetail.*
@@ -42,31 +43,31 @@ case class AmendCompanyRemoveDetailYesNoPage(
         subcontractorDetail match {
           case Address if value.contains(true) =>
             userAnswers
-              .remove(CompanyAddressPage(id))
-              .flatMap(_.set(CompanyAddressYesNoPage(id), false))
+              .remove(CompanyAddressPage(id, AmendSubcontractor))
+              .flatMap(_.set(CompanyAddressYesNoPage(id, AmendSubcontractor), false))
 
           case ContactDetails if value.contains(true) =>
             userAnswers
-              .remove(CompanyContactMethodOptionsPage(id))
-              .flatMap(_.remove(CompanyEmailAddressPage(id)))
-              .flatMap(_.remove(CompanyPhoneNumberPage(id)))
-              .flatMap(_.remove(CompanyMobileNumberPage(id)))
-              .flatMap(_.set(AddCompanyContactMethodsYesNoPage(id), false))
+              .remove(CompanyContactMethodOptionsPage(id, AmendSubcontractor))
+              .flatMap(_.remove(CompanyEmailAddressPage(id, AmendSubcontractor)))
+              .flatMap(_.remove(CompanyPhoneNumberPage(id, AmendSubcontractor)))
+              .flatMap(_.remove(CompanyMobileNumberPage(id, AmendSubcontractor)))
+              .flatMap(_.set(AddCompanyContactMethodsYesNoPage(id, AmendSubcontractor), false))
 
           case Utr if value.contains(true) =>
             userAnswers
-              .remove(CompanyUtrPage(id))
-              .flatMap(_.set(CompanyUtrYesNoPage(id), false))
+              .remove(CompanyUtrPage(id, AmendSubcontractor))
+              .flatMap(_.set(CompanyUtrYesNoPage(id, AmendSubcontractor), false))
 
           case CompanyRegistrationNumber if value.contains(true) =>
             userAnswers
-              .remove(CompanyCrnPage(id))
-              .flatMap(_.set(CompanyCrnYesNoPage(id), false))
+              .remove(CompanyCrnPage(id, AmendSubcontractor))
+              .flatMap(_.set(CompanyCrnYesNoPage(id, AmendSubcontractor), false))
 
           case WorksReferenceNumber if value.contains(true) =>
             userAnswers
-              .remove(CompanyWorksReferencePage(id))
-              .flatMap(_.set(CompanyWorksReferenceYesNoPage(id), false))
+              .remove(CompanyWorksReferencePage(id, AmendSubcontractor))
+              .flatMap(_.set(CompanyWorksReferenceYesNoPage(id, AmendSubcontractor), false))
 
           case _ =>
             super.cleanup(value, userAnswers)

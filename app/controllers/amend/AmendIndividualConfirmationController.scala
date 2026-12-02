@@ -19,6 +19,7 @@ package controllers.amend
 import config.FrontendAppConfig
 import controllers.actions.*
 import controllers.routes
+import models.JourneyNamespace.AmendSubcontractor
 import models.UserAnswers
 import models.amend.AmendJourneyType
 import pages.amend.{AmendCheckYourAnswersSubmittedPage, AmendJourneyTypePage}
@@ -76,7 +77,7 @@ class AmendIndividualConfirmationController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
 
       val subJourneyId = flowId.toString
 
@@ -193,7 +194,7 @@ class AmendIndividualConfirmationController @Inject() (
     val subJourneyId = flowId.toString
     (
       userAnswers.get(OriginalIndividualAnswersQuery), // TODO DTR-9463: Do I need to add id to query?
-      userAnswers.get(CisIdQuery(subJourneyId)),
+      userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)),
       userAnswers.get(AmendJourneyTypePage(subJourneyId))
     ) match {
 

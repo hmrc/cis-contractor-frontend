@@ -21,6 +21,7 @@ import controllers.actions.*
 import controllers.amend.AmendControllerUtils
 import controllers.helpers.SubcontractorNameDisplayHelper
 import controllers.routes
+import models.JourneyNamespace.AmendSubcontractor
 import models.amend.partnership.AmendPartnershipRemoveDetail
 import models.add.partnership.ValidatedPartnership
 import models.amend.AmendJourneyType
@@ -94,7 +95,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
   }
 
   def onPageLoadWithId(flowId: UUID, subbieResourceRef: Long = -1L): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)) { implicit request =>
       val subJourneyId = flowId.toString
       val ua           = request.userAnswers
 
@@ -368,7 +369,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
           AmendMode,
           Some(
             controllers.add.partnership.routes.PartnershipAddressController
-              .redirectToAddressLookupWithId(flowId)
+              .redirectToAddressLookupWithId(flowId, AmendSubcontractor)
               .url
           ),
           Some(subJourneyId)
@@ -538,7 +539,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
     flowId: UUID,
     subbieResourceRef: Long = -1L
   ): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
       ValidatedPartnership.buildForAmend(request.userAnswers, Some(subJourneyId)) match {
 
@@ -744,7 +745,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
     request: DataRequest[AnyContent]
   ): Future[Result] = {
     val subJourneyId = flowId.toString
-    request.userAnswers.get(CisIdQuery(subJourneyId)) match {
+    request.userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
       case Some(id) =>
         val redirectCall =
           noChangesRedirect(
@@ -872,8 +873,8 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
     }
 
   def onCancelWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      request.userAnswers.get(CisIdQuery(flowId.toString)) match {
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
+      request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor)) match {
         case Some(id) =>
           val redirectCall =
             noChangesRedirect(
