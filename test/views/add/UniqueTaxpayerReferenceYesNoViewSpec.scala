@@ -41,7 +41,12 @@ class UniqueTaxpayerReferenceYesNoViewSpec extends AnyWordSpec with Matchers wit
 
       val subcontractorName = "Test SubContractor"
 
-      val html: HtmlFormat.Appendable = view(form, NormalMode, subcontractorName)
+      val html: HtmlFormat.Appendable = view(
+        form,
+        NormalMode,
+        subcontractorName,
+        controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onSubmit(NormalMode)
+      )
       val doc: Document               = Jsoup.parse(html.toString())
 
       doc.select("title").text() must include(messages("uniqueTaxpayerReferenceYesNo.title"))
@@ -73,7 +78,12 @@ class UniqueTaxpayerReferenceYesNoViewSpec extends AnyWordSpec with Matchers wit
 
       val errorForm: Form[Boolean] = form.withError("value", "error.required")
 
-      val html: HtmlFormat.Appendable = view(errorForm, NormalMode, subcontractorName)
+      val html: HtmlFormat.Appendable = view(
+        errorForm,
+        NormalMode,
+        subcontractorName,
+        controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onSubmit(NormalMode)
+      )
       val doc: Document               = Jsoup.parse(html.toString())
 
       val summary: Elements = doc.select(".govuk-error-summary")

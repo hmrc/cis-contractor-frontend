@@ -42,6 +42,7 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
 
   private val formProvider = new UtrFormProvider()
   private val form         = formProvider()
+  private val submitAction = controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmit(NormalMode)
 
   lazy private val subcontractorsUniqueTaxpayerReferenceRoute                =
     controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoad(NormalMode).url
@@ -77,7 +78,10 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val view = application.injector.instanceOf[SubcontractorsUniqueTaxpayerReferenceView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode, name)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(form, NormalMode, name, submitAction)(
+          request,
+          messages(application)
+        ).toString
       }
     }
 
@@ -95,7 +99,7 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill("answer"), NormalMode, name)(
+        contentAsString(result) mustEqual view(form.fill("answer"), NormalMode, name, submitAction)(
           request,
           messages(application)
         ).toString
@@ -227,7 +231,10 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name, submitAction)(
+          request,
+          messages(application)
+        ).toString
       }
     }
 
@@ -262,7 +269,7 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(formWithDuplicateError, NormalMode, name)(
+        contentAsString(result) mustEqual view(formWithDuplicateError, NormalMode, name, submitAction)(
           request,
           messages(application)
         ).toString
@@ -303,7 +310,12 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(formWithDuplicateError, AmendMode, name)(
+        contentAsString(result) mustEqual view(
+          formWithDuplicateError,
+          AmendMode,
+          name,
+          controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmit(AmendMode)
+        )(
           request,
           messages(application)
         ).toString
@@ -329,7 +341,15 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(
+          boundForm,
+          NormalMode,
+          name,
+          controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmit(AmendMode)
+        )(
+          request,
+          messages(application)
+        ).toString
       }
     }
 
@@ -349,7 +369,10 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, AmendMode, name)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(boundForm, AmendMode, name, submitAction)(
+          request,
+          messages(application)
+        ).toString
       }
     }
 
@@ -508,7 +531,10 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val view = application.injector.instanceOf[SubcontractorsUniqueTaxpayerReferenceView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, AmendMode, name)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(form, AmendMode, name, submitAction)(
+          request,
+          messages(application)
+        ).toString
       }
     }
 

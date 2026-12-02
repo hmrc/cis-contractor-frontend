@@ -37,7 +37,12 @@ class AddIndividualContactMethodsYesNoViewSpec extends AnyWordSpec with Matchers
 
       val subcontractorName = "Test Subcontractor"
 
-      val html: HtmlFormat.Appendable = view(form, NormalMode, subcontractorName)
+      val html: HtmlFormat.Appendable = view(
+        form,
+        NormalMode,
+        subcontractorName,
+        controllers.add.routes.AddIndividualContactMethodsYesNoController.onSubmit(NormalMode)
+      )
       val doc: Document               = org.jsoup.Jsoup.parse(html.toString())
       doc.select("title").text() must include(messages("addIndividualContactMethodsYesNo.title"))
 
@@ -66,7 +71,12 @@ class AddIndividualContactMethodsYesNoViewSpec extends AnyWordSpec with Matchers
       val errorForm: Form[Boolean] =
         form.withError("value", "addIndividualContactMethodsYesNo.error.required")
 
-      val html: HtmlFormat.Appendable = view(errorForm, NormalMode, subcontractorName)
+      val html: HtmlFormat.Appendable = view(
+        errorForm,
+        NormalMode,
+        subcontractorName,
+        controllers.add.routes.AddIndividualContactMethodsYesNoController.onSubmit(NormalMode)
+      )
       val doc: Document               = org.jsoup.Jsoup.parse(html.toString())
 
       val summary: Elements = doc.select(".govuk-error-summary")

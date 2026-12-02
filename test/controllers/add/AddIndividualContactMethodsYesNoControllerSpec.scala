@@ -37,6 +37,7 @@ class AddIndividualContactMethodsYesNoControllerSpec extends SpecBase with Mocki
 
   private val formProvider = new AddIndividualContactMethodsYesNoFormProvider()
   private val form         = formProvider()
+  private val submitAction = controllers.add.routes.AddIndividualContactMethodsYesNoController.onSubmit(NormalMode)
 
   private lazy val addIndividualContactMethodsYesNoRoute =
     controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoad(NormalMode).url
@@ -62,7 +63,15 @@ class AddIndividualContactMethodsYesNoControllerSpec extends SpecBase with Mocki
         val view = application.injector.instanceOf[AddIndividualContactMethodsYesNoView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode, name)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(
+          form,
+          NormalMode,
+          name,
+          submitAction
+        )(
+          request,
+          messages(application)
+        ).toString
       }
     }
 
@@ -80,7 +89,12 @@ class AddIndividualContactMethodsYesNoControllerSpec extends SpecBase with Mocki
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(true), NormalMode, name)(
+        contentAsString(result) mustEqual view(
+          form.fill(true),
+          NormalMode,
+          name,
+          submitAction
+        )(
           request,
           messages(application)
         ).toString
@@ -157,7 +171,10 @@ class AddIndividualContactMethodsYesNoControllerSpec extends SpecBase with Mocki
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name, submitAction)(
+          request,
+          messages(application)
+        ).toString
       }
     }
 
@@ -208,7 +225,7 @@ class AddIndividualContactMethodsYesNoControllerSpec extends SpecBase with Mocki
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name, submitAction)(
           request,
           messages(application)
         ).toString

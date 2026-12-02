@@ -18,10 +18,10 @@ package controllers.add
 
 import controllers.actions.*
 import forms.mappings.Constants.MaxLength35
-import models.address.{Address, MandatoryFieldsConfigModel}
 import models.address.AddressLookupJourneyIdentifier.individualQuestionsAddress
+import models.address.{Address, MandatoryFieldsConfigModel}
 import models.{AmendMode, FinalValidationMode, Mode, NormalMode, UserAnswers}
-import pages.add.{AddressOfSubcontractorPage, SubcontractorNamePage, TradingNameOfSubcontractorPage}
+import pages.add.{AddressOfSubcontractorPage, TradingNameOfSubcontractorPage}
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
 import queries.{AddressLookupAmendReturnQuery, Settable}

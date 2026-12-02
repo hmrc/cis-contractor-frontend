@@ -62,8 +62,8 @@ class SubAddressYesNoController @Inject() (
 
   def onPageLoad(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData) { implicit request =>
-      SubcontractorNameDisplayHelper
-        .getSubcontractorDisplayName(request.userAnswers, mode)
+      subcontractorNameExtractor
+        .getSubcontractorName(request.userAnswers, mode)
         .fold {
           logger.error("[SubAddressYesNoController][onPageLoad] - subcontractor name missing or invalid")
           recoveryRedirect
@@ -74,8 +74,8 @@ class SubAddressYesNoController @Inject() (
 
   def onSubmit(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData).async { implicit request =>
-      SubcontractorNameDisplayHelper
-        .getSubcontractorDisplayName(request.userAnswers, mode)
+      subcontractorNameExtractor
+        .getSubcontractorName(request.userAnswers, mode)
         .fold {
           logger.error("[SubAddressYesNoController][onSubmit] - subcontractor name missing or invalid")
           Future.successful(recoveryRedirect)
