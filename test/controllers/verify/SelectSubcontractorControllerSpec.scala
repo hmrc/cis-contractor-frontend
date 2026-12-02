@@ -1291,7 +1291,8 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
         when(
           mockVerificationPreSelectionService.preSelectedSubcontractorIds(
             any[Seq[Subcontractor]],
-            any[UserAnswers]
+            any[UserAnswers],
+            any[Option[String]]
           )
         ).thenReturn(Set.empty[String])
 
@@ -1329,7 +1330,8 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
           verify(mockVerificationPreSelectionService)
             .preSelectedSubcontractorIds(
               any[Seq[Subcontractor]],
-              any[UserAnswers]
+              any[UserAnswers],
+              any[Option[String]]
             )
         }
       }
@@ -1376,7 +1378,8 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
         when(
           mockVerificationPreSelectionService.preSelectedSubcontractorIds(
             any[Seq[Subcontractor]],
-            any[UserAnswers]
+            any[UserAnswers],
+            any[Option[String]]
           )
         ).thenReturn(Set.empty[String])
 
@@ -1443,7 +1446,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            controllers.verify.routes.VerificationRequestInProgressController.onPageLoad().url
+            controllers.verify.routes.VerificationRequestInProgressController.onPageLoadWithId(flowId).url
         }
       }
 
@@ -1465,7 +1468,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            controllers.verify.routes.NoSubcontractorsAddedController.onPageLoad().url
+            controllers.verify.routes.NoSubcontractorsAddedController.onPageLoadWithId(flowId).url
         }
       }
 
@@ -1674,7 +1677,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            controllers.verify.routes.VerificationRequestInProgressController.onPageLoad().url
+            controllers.verify.routes.VerificationRequestInProgressController.onPageLoadWithId(flowId).url
         }
       }
 

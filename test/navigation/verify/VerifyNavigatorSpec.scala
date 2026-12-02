@@ -927,7 +927,7 @@ class VerifyNavigatorSpec extends SpecBase {
             val ua = emptyUserAnswers.setOrException(ReverifyExistingSubcontractorsYesNoPage(scopedId), false)
 
             navigator.nextPage(ReverifyExistingSubcontractorsYesNoPage(scopedId), NormalMode, ua) mustBe
-              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoad()
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadWithId(flowId)
           }
 
           "must not use legacy selections" in {
@@ -937,7 +937,7 @@ class VerifyNavigatorSpec extends SpecBase {
                 .setOrException(SelectSubcontractorPage, someSelectedSubcontractors)
 
             navigator.nextPage(ReverifyExistingSubcontractorsYesNoPage(scopedId), NormalMode, ua) mustBe
-              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoad()
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadWithId(flowId)
           }
         }
 
@@ -1019,14 +1019,14 @@ class VerifyNavigatorSpec extends SpecBase {
               SelectSubcontractorsToReverifyPage(scopedId),
               NormalMode,
               emptyUserAnswers
-            ) mustBe controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoad()
+            ) mustBe controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadWithId(flowId)
           }
 
           "must not use legacy selections" in {
             val ua = emptyUserAnswers.setOrException(SelectSubcontractorPage, someSelectedSubcontractors)
 
             navigator.nextPage(SelectSubcontractorsToReverifyPage(scopedId), NormalMode, ua) mustBe
-              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoad()
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadWithId(flowId)
           }
         }
 
@@ -1106,7 +1106,7 @@ class VerifyNavigatorSpec extends SpecBase {
 
           "must go to NoSubcontractorsSelectedWarningController in CheckMode when no scoped selections exist" in {
             navigator.nextPage(SelectSubcontractorPage(scopedId), CheckMode, emptyUserAnswers) mustBe
-              noSubcontractorsSelectedWarningCheckMode
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId)
           }
 
           "must go to the scoped ReverifyExistingSubcontractorsYesNoController in CheckMode when the scoped rebuild flag is true" in {
@@ -1150,7 +1150,7 @@ class VerifyNavigatorSpec extends SpecBase {
             val ua = emptyUserAnswers.setOrException(ReverifyExistingSubcontractorsYesNoPage(scopedId), false)
 
             navigator.nextPage(ReverifyExistingSubcontractorsYesNoPage(scopedId), CheckMode, ua) mustBe
-              noSubcontractorsSelectedWarningCheckMode
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId)
           }
 
           "must go to the scoped CurrentVerificationBatchController when answer is false and scoped selections exist" in {
@@ -1183,7 +1183,7 @@ class VerifyNavigatorSpec extends SpecBase {
             val ua = emptyUserAnswers.setOrException(VerifyYourSubcontractorsYesNoPage(scopedId), false)
 
             navigator.nextPage(VerifyYourSubcontractorsYesNoPage(scopedId), CheckMode, ua) mustBe
-              noSubcontractorsSelectedWarningCheckMode
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId)
           }
         }
 
@@ -1248,7 +1248,7 @@ class VerifyNavigatorSpec extends SpecBase {
               SelectSubcontractorsToReverifyPage(scopedId),
               CheckMode,
               emptyUserAnswers
-            ) mustBe noSubcontractorsSelectedWarningCheckMode
+            ) mustBe controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId)
           }
         }
       }

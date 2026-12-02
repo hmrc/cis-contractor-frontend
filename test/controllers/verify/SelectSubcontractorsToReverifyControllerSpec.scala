@@ -2003,7 +2003,7 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
 
           status(result) mustBe SEE_OTHER
           redirectLocation(result).value mustBe
-            controllers.verify.routes.VerificationRequestInProgressController.onPageLoad().url
+            controllers.verify.routes.VerificationRequestInProgressController.onPageLoadWithId(flowId).url
 
           verify(mockRepo, never()).set(any())
         }
@@ -2217,7 +2217,7 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
 
           status(result) mustBe SEE_OTHER
           redirectLocation(result).value mustBe
-            controllers.verify.routes.VerificationRequestInProgressController.onPageLoad().url
+            controllers.verify.routes.VerificationRequestInProgressController.onPageLoadWithId(flowId).url
 
           verify(mockRepo, never()).set(any())
         }
