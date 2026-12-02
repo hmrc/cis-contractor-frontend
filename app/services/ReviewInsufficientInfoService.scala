@@ -25,6 +25,7 @@ import play.api.Logging
 import play.api.i18n.Messages
 import viewmodels.verify.*
 
+import java.util.UUID
 import javax.inject.{Inject, Singleton}
 import scala.util.{Failure, Success, Try}
 
@@ -65,7 +66,7 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
         Success(
           ReviewInsufficientInfoViewModel(
             missing = missingSubs.map { case (sub, verification) =>
-              toMissingRow(sub, verification)
+              toMissingRow(sub, verification, subjourneyId)
             },
             ready = readySubs.map { case (sub, _) =>
               toReadyRow(sub)
@@ -77,41 +78,57 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
 
   private def toMissingRow(
     sub: SubcontractorCurrentVerification,
-    verification: VerificationCurrentVerification
+    verification: VerificationCurrentVerification,
+    subjourneyId: Option[String]
   )(implicit messages: Messages): MissingSubcontractorRow = {
 
-    val name      = displayName(sub)
+    val flowId = subjourneyId.map(UUID.fromString)
+
+    val name = displayName(sub)
+
     val removeUrl =
       verification.verificationResourceRef
         .map { ref =>
-          controllers.insufficient.routes.RemoveInsufficientSubcontractorNameYesNoController.onPageLoad(ref).url
+          flowId
+            .map(id =>
+              controllers.insufficient.routes.RemoveInsufficientSubcontractorNameYesNoController
+                .onPageLoadWithId(id, ref)
+            )
+            .getOrElse(
+              controllers.insufficient.routes.RemoveInsufficientSubcontractorNameYesNoController.onPageLoad(ref)
+            )
+            .url
         }
         .getOrElse("#")
 
+    val proceedUrl =
+      flowId
+        .map(id =>
+          controllers.insufficient.routes.ProceedInsufficientSubcontractorNameYesNoController
+            .onPageLoadWithId(id, sub.subcontractorId)
+        )
+        .getOrElse(
+          controllers.insufficient.routes.ProceedInsufficientSubcontractorNameYesNoController
+            .onPageLoad(sub.subcontractorId)
+        )
+        .url
+
     MissingSubcontractorRow(
       name = name,
+      // TODO: nameLink and editLink stay on the legacy routes until SubcontractorController
+      // and AmendSubcontractorController have flow-scoped overloads
       nameLink = LinkViewModel(
         controllers.info.routes.SubcontractorController
-          .onPageLoad(
-            sub.subbieResourceRef.get,
-            AmendJourneyType.InsufficientInfo.routeValue
-          )
+          .onPageLoad(sub.subbieResourceRef.get, AmendJourneyType.InsufficientInfo.routeValue)
           .url
       ),
       utr = utrDisplay(sub),
       editLink = LinkViewModel(
         controllers.amend.routes.AmendSubcontractorController
-          .onPageLoad(
-            sub.subbieResourceRef.get,
-            AmendJourneyType.InsufficientInfo.routeValue
-          )
+          .onPageLoad(sub.subbieResourceRef.get, AmendJourneyType.InsufficientInfo.routeValue)
           .url
       ),
-      proceedLink = LinkViewModel(
-        controllers.insufficient.routes.ProceedInsufficientSubcontractorNameYesNoController
-          .onPageLoad(sub.subcontractorId)
-          .url
-      ),
+      proceedLink = LinkViewModel(proceedUrl),
       removeLink = LinkViewModel(removeUrl)
     )
   }

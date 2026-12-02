@@ -386,7 +386,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with W
 
         val service   = application.injector.instanceOf[ReviewInsufficientInfoService]
         val view      = application.injector.instanceOf[ReviewInsufficientInfoSubcontractorsView]
-        val viewModel = service.buildViewModel(batchOf(missingSub, readySub))(messages(application)).get
+        val viewModel = service.buildViewModel(batchOf(missingSub, readySub), Some(scopedId))(messages(application)).get
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual
@@ -599,12 +599,8 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with W
         val result = route(application, FakeRequest(POST, scopedSubmitUrl)).value
 
         status(result) mustBe SEE_OTHER
-
-        // TODO: replace with ContinueVerificationSubmissionController.onSubmitWithId(flowId) once it exists
         redirectLocation(result).value mustBe
-          controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController
-            .onPageLoadWithId(flowId)
-            .url
+          controllers.verify.routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId).url
 
         val savedAnswers = savedAnswersCaptor.getValue
 
