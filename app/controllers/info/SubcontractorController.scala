@@ -116,7 +116,7 @@ class SubcontractorController @Inject() (
     journeyType: String,
     flowId: UUID
   ): Action[AnyContent] =
-    (identify andThen getData andThen requireData).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
       val id          = flowId.toString
       val userAnswers = request.userAnswers
 
