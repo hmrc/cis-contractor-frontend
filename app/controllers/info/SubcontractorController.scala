@@ -117,7 +117,7 @@ class SubcontractorController @Inject() (
     flowId: UUID
   ): Action[AnyContent] =
     (identify andThen getData andThen requireData).async { implicit request =>
-      val id = flowId.toString
+      val id          = flowId.toString
       val userAnswers = request.userAnswers
 
       userAnswers.get(CisIdQuery(id)) match {
@@ -179,14 +179,13 @@ class SubcontractorController @Inject() (
       }
     }
 
-
   private def handleSubcontractor(
-   subcontractorType: TypeOfSubcontractor,
-   userAnswers: UserAnswers,
-   subcontractor: SubcontractorResponse,
-   journeyType: String
+    subcontractorType: TypeOfSubcontractor,
+    userAnswers: UserAnswers,
+    subcontractor: SubcontractorResponse,
+    journeyType: String
   ): Future[Result] = handleSubcontractor(subcontractorType, userAnswers, subcontractor, journeyType, None)
-  
+
   private def handleSubcontractor(
     subcontractorType: TypeOfSubcontractor,
     userAnswers: UserAnswers,
@@ -243,10 +242,10 @@ class SubcontractorController @Inject() (
     )
 
   private def onwardRoute(
-   subcontractorType: TypeOfSubcontractor,
-   journeyType: String,
+    subcontractorType: TypeOfSubcontractor,
+    journeyType: String
   ): Call = onwardRoute(subcontractorType, journeyType, None)
-  
+
   private def onwardRoute(
     subcontractorType: TypeOfSubcontractor,
     journeyType: String,
@@ -255,26 +254,34 @@ class SubcontractorController @Inject() (
     val flowId = subjourneyId.map(UUID.fromString)
     subcontractorType match {
 
-//      TODO Uncomment onPageLoadWithId methods once UUID CYA pages implemented 
+//      TODO Uncomment onPageLoadWithId methods once UUID CYA pages implemented
       case Individualorsoletrader =>
-        flowId.map(id => ???
+        flowId
+          .map(id => ???
 //          controllers.info.routes.IndividualCheckYourAnswersController.onPageLoadWithId(journeyType, id)
-        ).getOrElse(controllers.info.routes.IndividualCheckYourAnswersController.onPageLoad(journeyType))
+          )
+          .getOrElse(controllers.info.routes.IndividualCheckYourAnswersController.onPageLoad(journeyType))
 
       case Limitedcompany =>
-        flowId.map(id => ???
+        flowId
+          .map(id => ???
 //          controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoadWithId(journeyType, id)
-        ).getOrElse(controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoad(journeyType))
+          )
+          .getOrElse(controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoad(journeyType))
 
       case Partnership =>
-        flowId.map(id => ???
+        flowId
+          .map(id => ???
 //          controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoadWithId(journeyType, id)
-        ).getOrElse(controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoad(journeyType))
+          )
+          .getOrElse(controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoad(journeyType))
 
       case Trust =>
-        flowId.map(id => ???
+        flowId
+          .map(id => ???
 //          controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoadWithId(journeyType, id)
-        ).getOrElse(controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoad(journeyType))
+          )
+          .getOrElse(controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoad(journeyType))
     }
 
   private def recovery: Result =
