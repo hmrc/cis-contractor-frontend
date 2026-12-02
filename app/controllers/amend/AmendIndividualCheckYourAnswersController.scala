@@ -100,7 +100,7 @@ class AmendIndividualCheckYourAnswersController @Inject() (
         val subJourneyId = flowId.toString
         val ua           = request.userAnswers
 
-        ValidatedSubcontractor.build(ua) match { // TODO DTR-9463: Does ValidatedSubcontractor need updated to use id?
+        ValidatedSubcontractor.build(ua, subJourneyId, AmendSubcontractor) match {
           case Right(_) =>
             val originalAnswers = ua.get(
               OriginalIndividualAnswersQuery
