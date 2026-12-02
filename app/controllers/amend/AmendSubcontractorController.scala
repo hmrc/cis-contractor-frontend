@@ -136,6 +136,7 @@ class AmendSubcontractorController @Inject() (
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
       implicit request =>
         val subJourneyId = flowId.toString
+        val ua           = request.userAnswers
 
         AmendJourneyType.fromString(journeyType) match {
           case None =>
@@ -147,9 +148,7 @@ class AmendSubcontractorController @Inject() (
 
           case Some(amendJourneyType) =>
             val userAnswers =
-              request.userAnswers.getOrElse(
-                UserAnswers(request.userId)
-              )
+              ua.getOrElse(UserAnswers(request.userId))
 
             withAgentClientChecks(
               request.userId,

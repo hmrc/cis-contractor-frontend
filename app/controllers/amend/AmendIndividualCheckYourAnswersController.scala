@@ -120,9 +120,7 @@ class AmendIndividualCheckYourAnswersController @Inject() (
               view(
                 subcontractorInformationList,
                 detailsList,
-                subcontractorNameExtractor.displaySubcontractorName(
-                  ua
-                ), // TODO DTR-9463: Does this need updated to use id?
+                subcontractorNameExtractor.displaySubcontractorName(ua, subJourneyId, AmendSubcontractor),
                 controllers.amend.routes.AmendIndividualCheckYourAnswersController
                   .onSubmitWithId(flowId, subbieResourceRef),
                 controllers.amend.routes.AmendIndividualCheckYourAnswersController.onCancelWithId(flowId)
