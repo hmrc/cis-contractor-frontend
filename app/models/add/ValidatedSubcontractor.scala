@@ -18,7 +18,7 @@ package models.add
 
 import models.address.Address
 import models.contact.ContactMethodOptions
-import models.{InvalidAnswer, MissingAnswer, TypeOfSubcontractor, UserAnswers, Validation, ValidationError}
+import models.{InvalidAnswer, JourneyNamespace, MissingAnswer, TypeOfSubcontractor, UserAnswers, Validation, ValidationError}
 import pages.QuestionPage
 import pages.add.*
 import play.api.libs.json.*
@@ -94,10 +94,99 @@ object ValidatedSubcontractor extends Validation {
       workReference
     )
 
+  def build(
+    answers: UserAnswers,
+    id: String,
+    namespace: JourneyNamespace
+  ): Either[ValidationError, ValidatedSubcontractor] =
+    for {
+      typeOfSubcontractor            <- validateType(answers, id, namespace)
+      tradingName                    <- getNamesPageValue(
+                                          answers,
+                                          TradingNameOfSubcontractorPage(id, namespace),
+                                          IndividualNamesOptions.TradingName
+                                        )
+      subcontractorName              <-
+        getNamesPageValue(answers, SubcontractorNamePage(id, namespace), IndividualNamesOptions.SubcontractorName)
+      address                        <-
+        getOptionalPageValue(answers, AddressOfSubcontractorPage(id, namespace), SubAddressYesNoPage(id, namespace))
+      individualContactMethodOptions <-
+        getOptionalPageValue(
+          answers,
+          IndividualContactMethodOptionsPage(id, namespace),
+          AddIndividualContactMethodsYesNoPage(id, namespace)
+        )
+          .flatMap {
+            case Some(methods) if methods.nonEmpty =>
+              Right(Some(methods))
+
+            case Some(_) =>
+              Left(InvalidAnswer(IndividualContactMethodOptionsPage(id, namespace)))
+
+            case None =>
+              Right(None)
+          }
+
+      individualEmail  <- getContactPageValue(
+                            answers,
+                            individualContactMethodOptions,
+                            IndividualEmailAddressPage(id, namespace),
+                            ContactMethodOptions.Email
+                          )
+      individualPhone  <- getContactPageValue(
+                            answers,
+                            individualContactMethodOptions,
+                            IndividualPhoneNumberPage(id, namespace),
+                            ContactMethodOptions.Phone
+                          )
+      individualMobile <- getContactPageValue(
+                            answers,
+                            individualContactMethodOptions,
+                            IndividualMobileNumberPage(id, namespace),
+                            ContactMethodOptions.Mobile
+                          )
+      utr              <- getOptionalPageValue(
+                            answers,
+                            SubcontractorsUniqueTaxpayerReferencePage(id, namespace),
+                            UniqueTaxpayerReferenceYesNoPage(id, namespace)
+                          )
+      nino             <- getOptionalPageValue(
+                            answers,
+                            SubNationalInsuranceNumberPage(id, namespace),
+                            NationalInsuranceNumberYesNoPage(id, namespace)
+                          )
+      workReference    <- getOptionalPageValue(
+                            answers,
+                            WorksReferenceNumberPage(id, namespace),
+                            WorksReferenceNumberYesNoPage(id, namespace)
+                          )
+    } yield ValidatedSubcontractor(
+      tradingName,
+      subcontractorName,
+      address,
+      individualContactMethodOptions,
+      individualEmail,
+      individualPhone,
+      individualMobile,
+      utr,
+      nino,
+      workReference
+    )
+
   private def validateType(answers: UserAnswers): Either[ValidationError, Unit] =
     getPageValue(answers, TypeOfSubcontractorPage).flatMap {
       case TypeOfSubcontractor.Individualorsoletrader => Right(())
       case _                                          => Left(InvalidAnswer(TypeOfSubcontractorPage))
+    }
+
+  private def validateType(
+    answers: UserAnswers,
+    id: String,
+    namespace: JourneyNamespace
+  ): Either[ValidationError, Unit] =
+    getPageValue(answers, TypeOfSubcontractorPage(id, namespace)).flatMap {
+      case TypeOfSubcontractor.Individualorsoletrader => Right(())
+      case _                                          => Left(InvalidAnswer(TypeOfSubcontractorPage(id, namespace)))
     }
 
   private def getNamesPageValue[A](
@@ -113,6 +202,29 @@ object ValidatedSubcontractor extends Validation {
     ) match {
       case (_, None)                                                                                           =>
         Left(MissingAnswer(IndividualNamesOptionsPage))
+      case (Some(value), Some(individualNamesOptions)) if individualNamesOptions.contains(expectedNamesOption) =>
+        Right(Some(value))
+      case (None, Some(individualNamesOptions)) if !individualNamesOptions.contains(expectedNamesOption)       =>
+        Right(None)
+      case _                                                                                                   =>
+        Left(InvalidAnswer(questionPage))
+    }
+
+  private def getNamesPageValue[A](
+    userAnswers: UserAnswers,
+    questionPage: QuestionPage[A],
+    expectedNamesOption: IndividualNamesOptions,
+    id: String,
+    namespace: JourneyNamespace
+  )(implicit
+    reads: Reads[A]
+  ): Either[ValidationError, Option[A]] =
+    (
+      userAnswers.get(questionPage),
+      userAnswers.get(IndividualNamesOptionsPage(id, namespace))
+    ) match {
+      case (_, None)                                                                                           =>
+        Left(MissingAnswer(IndividualNamesOptionsPage(id, namespace)))
       case (Some(value), Some(individualNamesOptions)) if individualNamesOptions.contains(expectedNamesOption) =>
         Right(Some(value))
       case (None, Some(individualNamesOptions)) if !individualNamesOptions.contains(expectedNamesOption)       =>

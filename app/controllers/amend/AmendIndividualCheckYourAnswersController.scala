@@ -386,7 +386,9 @@ class AmendIndividualCheckYourAnswersController @Inject() (
 
           case Right(_)
               if !AmendmentHelper.individualHasChanges(
-                request.userAnswers
+                request.userAnswers,
+                subJourneyId,
+                AmendSubcontractor
               ) =>
             handleNoChangesWithId(flowId)
 
