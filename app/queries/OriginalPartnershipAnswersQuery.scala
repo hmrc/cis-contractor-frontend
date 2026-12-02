@@ -16,11 +16,18 @@
 
 package queries
 
+import models.JourneyNamespace
 import models.amend.partnership.OriginalPartnershipAnswers
 import play.api.libs.json.JsPath
 
-case object OriginalPartnershipAnswersQuery
+case class OriginalPartnershipAnswersQuery(id: String, namespace: JourneyNamespace)
     extends Gettable[OriginalPartnershipAnswers]
     with Settable[OriginalPartnershipAnswers] {
+  override def path: JsPath = JsPath \ namespace.key \ id \ "originalPartnershipAnswers"
+}
+
+case object OriginalPartnershipAnswersQuery
+extends Gettable[OriginalPartnershipAnswers]
+with Settable[OriginalPartnershipAnswers] {
   override def path: JsPath = JsPath \ "originalPartnershipAnswers"
 }

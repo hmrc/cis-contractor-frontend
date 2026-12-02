@@ -55,12 +55,12 @@ class DefaultSubcontractorCleanupService extends SubcontractorCleanupService {
   override def cleanAmend(
     ua: UserAnswers,
     subJourneyId: String
-  ): Try[UserAnswers] = // TODO DTR-9463: Do we need to update queries with id?
+  ): Try[UserAnswers] =
     removeAllSubcontractor(ua, subJourneyId, AmendSubcontractor)
-      .flatMap(_.remove(OriginalIndividualAnswersQuery))
-      .flatMap(_.remove(OriginalCompanyAnswersQuery))
-      .flatMap(_.remove(OriginalPartnershipAnswersQuery))
-      .flatMap(_.remove(OriginalTrustAnswersQuery))
+      .flatMap(_.remove(OriginalIndividualAnswersQuery(subJourneyId, AmendSubcontractor)))
+      .flatMap(_.remove(OriginalCompanyAnswersQuery(subJourneyId, AmendSubcontractor)))
+      .flatMap(_.remove(OriginalPartnershipAnswersQuery(subJourneyId, AmendSubcontractor)))
+      .flatMap(_.remove(OriginalTrustAnswersQuery(subJourneyId, AmendSubcontractor)))
       .flatMap(_.remove(ShowVerificationDetailsPage(subJourneyId, AmendSubcontractor)))
       .flatMap(_.set(AmendCheckYourAnswersSubmittedPage(subJourneyId, AmendSubcontractor), false))
 }
