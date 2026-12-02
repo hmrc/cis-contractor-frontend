@@ -70,7 +70,7 @@ object AmendControllerUtils {
     userAnswers: UserAnswers,
     subJourneyId: String
   ): Boolean =
-    userAnswers.get(AmendJourneyTypePage(subJourneyId)) match {
+    userAnswers.get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor)) match {
 
       case Some(AmendJourneyType.Standard) =>
         userAnswers.get(ShowVerificationDetailsPage(subJourneyId, AmendSubcontractor)).contains(true)

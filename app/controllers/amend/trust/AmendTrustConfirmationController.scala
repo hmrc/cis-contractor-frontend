@@ -148,7 +148,7 @@ class AmendTrustConfirmationController @Inject() (
 
         val ua = request.userAnswers
 
-        if (!ua.get(AmendCheckYourAnswersSubmittedPage(subJourneyId)).contains(true)) {
+        if (!ua.get(AmendCheckYourAnswersSubmittedPage(subJourneyId, AmendSubcontractor)).contains(true)) {
           logger.error("[AmendTrustConfirmationController] Accessed without prior CYA submission")
           Future.successful(recoveryRedirect)
         } else {
@@ -163,7 +163,7 @@ class AmendTrustConfirmationController @Inject() (
                   Future.successful(recoveryRedirect)
 
                 case Some(cisId) =>
-                  ua.get(AmendJourneyTypePage(subJourneyId)) match {
+                  ua.get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor)) match {
 
                     case Some(journeyType) =>
                       val tableRows =

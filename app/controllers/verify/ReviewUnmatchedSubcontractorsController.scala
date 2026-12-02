@@ -78,7 +78,7 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
       implicit request =>
         val subJourneyId = flowId.toString
 
-        request.userAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId)) match {
+        request.userAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId, AmendSubcontractor)) match {
           case Some(currentBatch) =>
             reviewUnmatchedSubcontractorsService
               .buildViewModel(currentBatch) match { // TODO DTR-9463: Ivestigate if need to update with id

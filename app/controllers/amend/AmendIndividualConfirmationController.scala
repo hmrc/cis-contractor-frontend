@@ -87,7 +87,7 @@ class AmendIndividualConfirmationController @Inject() (
 
         if (
           !userAnswers
-            .get(AmendCheckYourAnswersSubmittedPage(subJourneyId))
+            .get(AmendCheckYourAnswersSubmittedPage(subJourneyId, AmendSubcontractor))
             .contains(true)
         ) {
           logger.error(
@@ -196,7 +196,7 @@ class AmendIndividualConfirmationController @Inject() (
     (
       userAnswers.get(OriginalIndividualAnswersQuery), // TODO DTR-9463: Do I need to add id to query?
       userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)),
-      userAnswers.get(AmendJourneyTypePage(subJourneyId))
+      userAnswers.get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor))
     ) match {
 
       case (

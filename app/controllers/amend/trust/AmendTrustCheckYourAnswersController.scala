@@ -411,7 +411,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
 
           case Right(_)
               if request.userAnswers
-                .get(AmendCheckYourAnswersSubmittedPage(subJourneyId))
+                .get(AmendCheckYourAnswersSubmittedPage(subJourneyId, AmendSubcontractor))
                 .contains(true) =>
             logger.error(
               "[AmendTrustCheckYourAnswersController.onSubmitWithId] AmendCheckYourAnswersSubmittedPage already submitted"
@@ -494,7 +494,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
     val subJourneyId = flowId.toString
 
     userAnswers
-      .get(AmendJourneyTypePage(subJourneyId))
+      .get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor))
       .fold {
         logger.error(
           "[AmendTrustCheckYourAnswersController.onSubmit] Missing AmendJourneyTypePageWithId"
@@ -507,7 +507,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
         Future
           .fromTry(
             userAnswers.set(
-              AmendCheckYourAnswersSubmittedPage(subJourneyId),
+              AmendCheckYourAnswersSubmittedPage(subJourneyId, AmendSubcontractor),
               true
             )
           )
@@ -648,7 +648,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
   ): Call = {
     val subJourneyId = flowId.toString
 
-    userAnswers.get(AmendJourneyTypePage(subJourneyId)) match {
+    userAnswers.get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor)) match {
 
       case Some(AmendJourneyType.InsufficientInfo) =>
         controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController

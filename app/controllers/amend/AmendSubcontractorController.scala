@@ -379,7 +379,7 @@ class AmendSubcontractorController @Inject() (
           },
           updatedAnswers =>
             updatedAnswers
-              .set(AmendJourneyTypePage(subJourneyId), amendJourneyType)
+              .set(AmendJourneyTypePage(subJourneyId, AmendSubcontractor), amendJourneyType)
               .fold(
                 error => {
                   logger.error(

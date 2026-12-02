@@ -560,7 +560,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
 
           case Right(_)
               if request.userAnswers
-                .get(AmendCheckYourAnswersSubmittedPage(subJourneyId))
+                .get(AmendCheckYourAnswersSubmittedPage(subJourneyId, AmendSubcontractor))
                 .contains(true) =>
             logger.error(
               "[AmendPartnershipCheckYourAnswersController.onSubmitWithId] AmendCheckYourAnswersSubmittedPage already submitted"
@@ -658,7 +658,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
     val subJourneyId = flowId.toString
 
     userAnswers
-      .get(AmendJourneyTypePage(subJourneyId))
+      .get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor))
       .fold {
         logger.error(
           "[AmendPartnershipCheckYourAnswersController.onSubmitWithId] " +
@@ -674,7 +674,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
         Future
           .fromTry(
             userAnswers.set(
-              AmendCheckYourAnswersSubmittedPage(subJourneyId),
+              AmendCheckYourAnswersSubmittedPage(subJourneyId, AmendSubcontractor),
               true
             )
           )
@@ -816,7 +816,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
     cisId: String
   ): Call = {
     val subJourneyId = flowId.toString
-    userAnswers.get(AmendJourneyTypePage(subJourneyId)) match {
+    userAnswers.get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor)) match {
 
       case Some(AmendJourneyType.Standard) =>
         Call(

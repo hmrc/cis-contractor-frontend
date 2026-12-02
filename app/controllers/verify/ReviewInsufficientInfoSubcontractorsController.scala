@@ -137,7 +137,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
                 ) // TODO DTR-9463: Final validation out of scope
               )
             } else {
-              validatedAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId)) match {
+              validatedAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId, AmendSubcontractor)) match {
 
                 case Some(batch) =>
                   reviewInsufficientInfoService.buildViewModel(batch) match {
@@ -148,7 +148,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
                           updatedAnswers <-
                             Future.fromTry(
                               validatedAnswers.set(
-                                VerificationBatchReadinessPage(subJourneyId),
+                                VerificationBatchReadinessPage(subJourneyId, AmendSubcontractor),
                                 viewModel.allReady
                               )
                             )

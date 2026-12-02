@@ -62,5 +62,5 @@ class DefaultSubcontractorCleanupService extends SubcontractorCleanupService {
       .flatMap(_.remove(OriginalPartnershipAnswersQuery))
       .flatMap(_.remove(OriginalTrustAnswersQuery))
       .flatMap(_.remove(ShowVerificationDetailsPage(subJourneyId, AmendSubcontractor)))
-      .flatMap(_.set(AmendCheckYourAnswersSubmittedPage(subJourneyId), false))
+      .flatMap(_.set(AmendCheckYourAnswersSubmittedPage(subJourneyId, AmendSubcontractor), false))
 }

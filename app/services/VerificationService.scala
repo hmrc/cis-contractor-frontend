@@ -132,18 +132,18 @@ class VerificationService @Inject() (
     hc: HeaderCarrier
   ): Future[UserAnswers] =
     (subJourneyId, namespace) match {
-      case (Some(id), Some(journeyNamespace)) =>
+      case (Some(id), Some(namespace)) =>
         for {
           instanceId <- userAnswers
-                          .get(CisIdQuery(id, journeyNamespace))
+                          .get(CisIdQuery(id, namespace))
                           .map(Future.successful)
                           .getOrElse(Future.failed(new RuntimeException("InstanceIdQuery not found in session data")))
 
           response <- cisConnector.getCurrentVerificationBatch(instanceId)
-          updated  <- Future.fromTry(userAnswers.set(CurrentVerificationBatchResponsePage(id), response))
+          updated  <- Future.fromTry(userAnswers.set(CurrentVerificationBatchResponsePage(id, namespace), response))
           _        <- sessionRepository.set(updated)
         } yield updated
-      case _                                  =>
+      case _                           =>
         for {
           instanceId <- userAnswers
                           .get(CisIdQuery)
@@ -534,17 +534,18 @@ class VerificationService @Inject() (
   def recreateCurrentBatchFromUnmatchedVerifications(
     cisId: String,
     userAnswers: UserAnswers,
-    subJourneyId: Option[String] = None
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
   )(implicit hc: HeaderCarrier): Future[UserAnswers] =
-    subJourneyId match {
-      case Some(id) =>
-        userAnswers.get(CurrentVerificationBatchResponsePage(id)) match {
+    (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) =>
+        userAnswers.get(CurrentVerificationBatchResponsePage(id, namespace)) match {
           case Some(_) =>
             Future.successful(userAnswers)
           case None    =>
             initialiseCurrentBatchFromUnmatchedVerifications(cisId, userAnswers, Some(id))
         }
-      case None     =>
+      case _                           =>
         userAnswers.get(CurrentVerificationBatchResponsePage) match {
           case Some(_) =>
             Future.successful(userAnswers)
@@ -556,17 +557,18 @@ class VerificationService @Inject() (
   private def initialiseCurrentBatchFromUnmatchedVerifications(
     cisId: String,
     userAnswers: UserAnswers,
-    subJourneyId: Option[String] = None
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
   )(implicit hc: HeaderCarrier): Future[UserAnswers] = {
 
-    val lastSubmittedVerificationBatchResponsePage = subJourneyId match {
-      case Some(id) => LastSubmittedVerificationBatchResponsePage(id)
-      case None     => LastSubmittedVerificationBatchResponsePage
+    val lastSubmittedVerificationBatchResponsePage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => LastSubmittedVerificationBatchResponsePage(id, namespace)
+      case _                           => LastSubmittedVerificationBatchResponsePage
     }
 
-    val currentVerificationBatchResponsePage = subJourneyId match {
-      case Some(id) => CurrentVerificationBatchResponsePage(id)
-      case None     => CurrentVerificationBatchResponsePage
+    val currentVerificationBatchResponsePage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => CurrentVerificationBatchResponsePage(id, namespace)
+      case _                           => CurrentVerificationBatchResponsePage
     }
 
     for {
@@ -598,7 +600,7 @@ class VerificationService @Inject() (
       _ <-
         if (latestBatchCanBeModified(latestUa)) {
           for {
-            refreshedUa <- getCurrentVerificationBatch(latestUa, subJourneyId)
+            refreshedUa <- getCurrentVerificationBatch(latestUa, subJourneyId, namespace)
 
             current <- refreshedUa
                          .get(currentVerificationBatchResponsePage)

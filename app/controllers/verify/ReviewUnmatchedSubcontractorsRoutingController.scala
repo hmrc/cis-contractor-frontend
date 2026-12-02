@@ -155,7 +155,7 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
                 ) // TODO DTR-9463: Final validation out of scope
               )
             } else {
-              updatedAnswers.get(LastSubmittedVerificationBatchResponsePage(subJourneyId)) match {
+              updatedAnswers.get(LastSubmittedVerificationBatchResponsePage(subJourneyId, AmendSubcontractor)) match {
                 case Some(response) =>
                   val hasUnmatched = response.verifications.exists(CheckUnmatchedSubcontractorsService.isUnmatched)
 
@@ -183,7 +183,8 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
                                 .recreateCurrentBatchFromUnmatchedVerifications(
                                   cisId,
                                   updatedAnswers,
-                                  Some(subJourneyId)
+                                  Some(subJourneyId),
+                                  Some(AmendSubcontractor)
                                 )
                                 .map { _ =>
                                   Redirect(

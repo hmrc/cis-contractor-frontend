@@ -160,7 +160,7 @@ class AmendPartnershipConfirmationController @Inject() (
 
         val ua = request.userAnswers
 
-        if (!ua.get(AmendCheckYourAnswersSubmittedPage(subJourneyId)).contains(true)) {
+        if (!ua.get(AmendCheckYourAnswersSubmittedPage(subJourneyId, AmendSubcontractor)).contains(true)) {
           logger.error(
             s"[AmendPartnershipConfirmationController][onPageLoadWithId] " +
               "Accessed confirmation page without prior submission"
@@ -182,7 +182,7 @@ class AmendPartnershipConfirmationController @Inject() (
                   Future.successful(recoveryRedirect)
 
                 case Some(cisId) =>
-                  ua.get(AmendJourneyTypePage(subJourneyId)) match {
+                  ua.get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor)) match {
 
                     case Some(journeyType) =>
                       val tableRows =
