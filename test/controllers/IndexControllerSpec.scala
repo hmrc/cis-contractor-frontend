@@ -340,17 +340,27 @@ class IndexControllerSpec extends SpecBase {
             "unrelatedJourney"  -> Json.obj("answer" -> "preserved")
           )
         )
-        .set(CisIdQuery, "existing-cis-id").success.value
-        .set(TypeOfSubcontractorPage, Individualorsoletrader).success.value
-        .set(CheckYourAnswersSubmittedPage, true).success.value
-        .set(VerificationBatchReadinessPage, true).success.value
-        .set(CompanyNamePage(addFlowId, JourneyNamespace.AddSubcontractor), "Add Company").success.value
-        .set(CompanyNamePage(fvFlowId, JourneyNamespace.SubcontractorFinalValidation), "FV Company").success.value
+        .set(CisIdQuery, "existing-cis-id")
+        .success
+        .value
+        .set(TypeOfSubcontractorPage, Individualorsoletrader)
+        .success
+        .value
+        .set(CheckYourAnswersSubmittedPage, true)
+        .success
+        .value
+        .set(VerificationBatchReadinessPage, true)
+        .success
+        .value
+        .set(CompanyNamePage(addFlowId, JourneyNamespace.AddSubcontractor), "Add Company")
+        .success
+        .value
+        .set(CompanyNamePage(fvFlowId, JourneyNamespace.SubcontractorFinalValidation), "FV Company")
+        .success
+        .value
 
       when(mockCisManagerService.ensureCisIdInUserAnswers(any[UserAnswers])(any[HeaderCarrier]))
-        .thenAnswer((invocation: InvocationOnMock) =>
-          Future.successful(invocation.getArgument[UserAnswers](0))
-        )
+        .thenAnswer((invocation: InvocationOnMock) => Future.successful(invocation.getArgument[UserAnswers](0)))
 
       when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
 
@@ -415,12 +425,24 @@ class IndexControllerSpec extends SpecBase {
             "unrelatedJourney"  -> Json.obj("answer" -> "preserved")
           )
         )
-        .set(CisIdQuery, uniqueId).success.value
-        .set(TypeOfSubcontractorPage, Individualorsoletrader).success.value
-        .set(CheckYourAnswersSubmittedPage, true).success.value
-        .set(VerificationBatchReadinessPage, true).success.value
-        .set(CompanyNamePage(addFlowId, JourneyNamespace.AddSubcontractor), "Add Company").success.value
-        .set(CompanyNamePage(fvFlowId, JourneyNamespace.SubcontractorFinalValidation), "FV Company").success.value
+        .set(CisIdQuery, uniqueId)
+        .success
+        .value
+        .set(TypeOfSubcontractorPage, Individualorsoletrader)
+        .success
+        .value
+        .set(CheckYourAnswersSubmittedPage, true)
+        .success
+        .value
+        .set(VerificationBatchReadinessPage, true)
+        .success
+        .value
+        .set(CompanyNamePage(addFlowId, JourneyNamespace.AddSubcontractor), "Add Company")
+        .success
+        .value
+        .set(CompanyNamePage(fvFlowId, JourneyNamespace.SubcontractorFinalValidation), "FV Company")
+        .success
+        .value
 
       when(mockCisManagerService.getAgentClient(any[String])(any[HeaderCarrier]))
         .thenReturn(
