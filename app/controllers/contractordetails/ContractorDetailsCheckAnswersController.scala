@@ -24,6 +24,7 @@ import pages.contractordetails.{AddEmailAddressYesNoPage, AddSchemeNameYesNoPage
 import pages.CisIdPage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
+import queries.ContractorDetailsCisIdQuery
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import services.ContractorDetailsService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -118,7 +119,7 @@ class ContractorDetailsCheckAnswersController @Inject() (
           if (!request.isAgent) {
             appConfig.constructionIndustryOrgAccountUrl
           } else {
-            ua.get(CisIdPage)
+            ua.get(ContractorDetailsCisIdQuery(id))
               .fold(appConfig.constructionIndustryAgentAccountUrl)(cisId =>
                 s"${appConfig.constructionIndustryAgentAccountUrl}$cisId"
               )

@@ -36,8 +36,6 @@ case object ContractorSchemePage extends QuestionPage[Scheme] with ContractorDet
   override def path: JsPath =
     JsPath \ "contractordetails" \ toString
 
-  override def toString: String = "contractorScheme"
-
   def hasExistingUtr(answers: UserAnswers): Boolean =
     answers.get(this).flatMap(_.utr).exists(_.trim.nonEmpty)
 }

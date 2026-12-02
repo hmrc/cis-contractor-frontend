@@ -158,6 +158,7 @@ class ContractorDetailsFinalValidationService @Inject() (
            )
     } yield ()
 
+  // TODO: Migrate Contractor Final Validation to ID-scoped pages when that journey is delivered.
   private def populate(
     userAnswers: UserAnswers,
     target: ContractorDetailsValidationTarget,

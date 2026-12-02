@@ -20,6 +20,7 @@ import config.FrontendAppConfig
 import controllers.actions.*
 import pages.CisIdPage
 import pages.contractordetails.ContractorSchemePage
+import queries.ContractorDetailsCisIdQuery
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -103,7 +104,7 @@ class ContractorDetailsUpdatedController @Inject() (
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
       implicit request =>
-        request.userAnswers.get(CisIdPage) match {
+        request.userAnswers.get(ContractorDetailsCisIdQuery(flowId.toString)) match {
 
           case None =>
             logger.error(
@@ -126,7 +127,7 @@ class ContractorDetailsUpdatedController @Inject() (
               .flatMap { latestScheme =>
                 Future.fromTry(
                   request.userAnswers.set(
-                    ContractorSchemePage,
+                    ContractorSchemePage(flowId.toString),
                     latestScheme
                   )
                 )

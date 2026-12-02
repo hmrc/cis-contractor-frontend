@@ -128,69 +128,47 @@ class ManageContractorDetailsController @Inject() (
 
         val userAnswers = request.userAnswers
 
-        withAgentClientChecks(
-          request.userId,
-          request.isAgent,
-          userAnswers
-        ).flatMap {
-
-          case Left(redirect) =>
-            Future.successful(redirect)
-
-          case Right(checkedAnswers) =>
-            Future
-              .fromTry(checkedAnswers.remove(ContractorDetailsValidationTargetPage))
-              .flatMap { cleanedAnswers =>
-                getCisId(cleanedAnswers, Some(flowId)).flatMap { cisId =>
-                  contractorDetailsService
-                    .getScheme(cisId)
-                    .flatMap { scheme =>
-                      cleanedAnswers
-                        .set(ContractorSchemePage, scheme) match {
-
-                        case Failure(error) =>
-                          Future.failed(error)
-
-                        case Success(answersWithScheme) =>
-                          if (shouldRedirectToCheckAnswers(scheme)) {
-
-                            ContractorDetailsPopulator
-                              .populate(
-                                answersWithScheme,
-                                scheme
-                              )
-                              .fold(
-                                Future.failed,
-                                updatedAnswers =>
-                                  sessionRepository
-                                    .set(updatedAnswers)
-                                    .map(_ =>
-                                      Redirect(
-                                        routes.ContractorDetailsCheckAnswersController.onPageLoadWithId(flowId, target)
-                                      )
-                                    )
-                              )
-                          } else {
-                            sessionRepository
-                              .set(answersWithScheme)
-                              .map(_ =>
+        Future
+          .fromTry(userAnswers.remove(ContractorDetailsValidationTargetPage))
+          .flatMap { cleanedAnswers =>
+            getCisId(cleanedAnswers, Some(flowId)).flatMap { cisId =>
+              contractorDetailsService
+                .getScheme(cisId)
+                .flatMap { scheme =>
+                  cleanedAnswers.set(ContractorSchemePage(flowId.toString), scheme) match {
+                    case Failure(error) => Future.failed(error)
+                    case Success(answersWithScheme) =>
+                      if (shouldRedirectToCheckAnswers(scheme)) {
+                        ContractorDetailsPopulator
+                          .populate(answersWithScheme, scheme, flowId.toString)
+                          .fold(
+                            Future.failed,
+                            updatedAnswers =>
+                              sessionRepository.set(updatedAnswers).map(_ =>
                                 Redirect(
-                                  routes.ContractorDetailsController.onPageLoadWithId(flowId)
+                                  routes.ContractorDetailsCheckAnswersController
+                                    .onPageLoadWithId(flowId, target)
                                 )
                               )
-                          }
+                          )
+                      } else {
+                        sessionRepository.set(answersWithScheme).map(_ =>
+                          Redirect(
+                            routes.ContractorDetailsController.onPageLoadWithId(flowId)
+                          )
+                        )
                       }
-                    }
+                  }
                 }
-              }
-        }.recover { case error =>
-          logger.error(
-            "[ManageContractorDetailsController][onPageLoadWithId] Failed to retrieve contractor details",
-            error
-          )
-
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-        }
+            }
+          }
+          .recover { case error =>
+            logger.error(
+              "[ManageContractorDetailsController][onPageLoadWithId] Failed to retrieve contractor details",
+              error
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
     }
 
   private def getCisId(

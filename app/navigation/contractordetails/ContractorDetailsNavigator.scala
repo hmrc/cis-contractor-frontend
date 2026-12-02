@@ -61,6 +61,7 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
     contractorDetailsRoutes.ContractorDetailsCheckAnswersController
       .onPageLoadWithId(flowId)
 
+  // TODO: Pass flowId to the Contractor Details Final Validation controller when that journey supports ID-scoped navigation.
   private def finalValidationWithId(flowId: UUID): Call =
     controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
 

@@ -237,7 +237,7 @@ class ContractorDetailsUpdatedControllerSpec extends SpecBase with MockitoSugar 
             verify(repo).set(captor.capture())
 
             captor.getValue
-              .get(ContractorSchemePage) mustBe Some(latestScheme)
+              .get(ContractorSchemePage(flowId.toString)) mustBe Some(latestScheme)
           }
         }
       }
