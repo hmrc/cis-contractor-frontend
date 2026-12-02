@@ -19,6 +19,7 @@ package controllers.amend.company
 import config.FrontendAppConfig
 import controllers.actions.{DataRequiredAction, DataRetrievalAction, IdentifierAction, MultiTabAction}
 import controllers.routes
+import models.JourneyNamespace.AmendSubcontractor
 import models.amend.AmendJourneyType
 import pages.add.company.CompanyNamePage
 import pages.amend.{AmendCheckYourAnswersSubmittedPage, AmendJourneyTypePage}
@@ -150,7 +151,7 @@ class AmendCompanyConfirmationController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
 
       val recoveryRedirect =
@@ -173,7 +174,7 @@ class AmendCompanyConfirmationController @Inject() (
             Future.successful(recoveryRedirect)
 
           case Some(originalCompanyAnswers) =>
-            ua.get(CisIdQuery(subJourneyId)) match {
+            ua.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
 
               case None =>
                 logger.error(
@@ -192,7 +193,7 @@ class AmendCompanyConfirmationController @Inject() (
                       )
 
                     val companyName =
-                      ua.get(CompanyNamePage(subJourneyId)).getOrElse(Messages("verify.noName"))
+                      ua.get(CompanyNamePage(subJourneyId, AmendSubcontractor)).getOrElse(Messages("verify.noName"))
 
                     val confirmationLink =
                       AmendConfirmationLinks.build(

@@ -19,6 +19,7 @@ package models.add.company
 import models.address.Address
 import models.contact.ContactMethodOptions
 import models.*
+import models.JourneyNamespace.AmendSubcontractor
 import pages.add.TypeOfSubcontractorPage
 import pages.add.company.*
 import play.api.libs.json.Reads
@@ -120,7 +121,7 @@ object ValidatedCompany extends Validation {
   ): Either[ValidationError, ValidatedCompany] =
     subJourneyId match {
       case Some(id) =>
-        buildCompany(answers, getAmendPageValue(answers, CompanyNamePage(id)))
+        buildCompany(answers, getAmendPageValue(answers, CompanyNamePage(id, AmendSubcontractor)))
       case None     =>
         buildCompany(answers, getAmendPageValue(answers, CompanyNamePage))
     }

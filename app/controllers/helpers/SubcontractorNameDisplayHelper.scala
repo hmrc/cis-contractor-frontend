@@ -16,6 +16,7 @@
 
 package controllers.helpers
 
+import models.JourneyNamespace.AmendSubcontractor
 import models.{AmendMode, FinalValidationMode, JourneyNamespace, Mode, UserAnswers}
 import pages.QuestionPage
 import pages.add.company.CompanyNamePage
@@ -50,7 +51,7 @@ object SubcontractorNameDisplayHelper {
     messages: Messages
   ): String =
     userAnswers
-      .get(TrustNamePage(subJourneyId))
+      .get(TrustNamePage(subJourneyId, AmendSubcontractor))
       .map(_.trim)
       .filter(_.nonEmpty)
       .getOrElse {
@@ -98,10 +99,10 @@ object SubcontractorNameDisplayHelper {
     subJourneyId match {
       case Some(id) =>
         userAnswers
-          .get(PartnershipNamePage(id))
+          .get(PartnershipNamePage(id, AmendSubcontractor))
           .map(_.trim)
           .filter(_.nonEmpty)
-          .orElse(userAnswers.get(PartnershipNominatedPartnerNamePage(id)).map(_.trim).filter(_.nonEmpty))
+          .orElse(userAnswers.get(PartnershipNominatedPartnerNamePage(id, AmendSubcontractor)).map(_.trim).filter(_.nonEmpty))
           .getOrElse {
             if (mode == AmendMode || mode == FinalValidationMode) messages("verify.noName") else ""
           }

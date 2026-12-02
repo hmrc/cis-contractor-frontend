@@ -19,6 +19,7 @@ package models.add.partnership
 import models.address.Address
 import models.contact.ContactMethodOptions
 import models.*
+import models.JourneyNamespace.AmendSubcontractor
 import pages.add.TypeOfSubcontractorPage
 import pages.add.partnership.*
 import play.api.libs.json.*
@@ -146,8 +147,8 @@ object ValidatedPartnership extends Validation {
       case Some(id) =>
         buildPartnership(
           answers,
-          getAmendPageValue(answers, PartnershipNamePage(id)),
-          getAmendPageValue(answers, PartnershipNominatedPartnerNamePage(id))
+          getAmendPageValue(answers, PartnershipNamePage(id, AmendSubcontractor)),
+          getAmendPageValue(answers, PartnershipNominatedPartnerNamePage(id, AmendSubcontractor))
         )
       case None     =>
         buildPartnership(

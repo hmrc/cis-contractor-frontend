@@ -17,6 +17,7 @@
 package utils
 
 import jakarta.inject.Singleton
+import models.JourneyNamespace.AmendSubcontractor
 import models.UserAnswers
 import pages.add.CheckYourAnswersSubmittedPage
 import pages.amend.{AmendCheckYourAnswersSubmittedPage, ShowVerificationDetailsPage}
@@ -38,7 +39,7 @@ class DefaultSubcontractorCleanupService extends SubcontractorCleanupService {
     removeAllSubcontractor(ua).flatMap(_.set(CheckYourAnswersSubmittedPage, false))
 
   override def clean(ua: UserAnswers, subJourneyId: String): Try[UserAnswers] =
-    removeAllSubcontractor(ua, subJourneyId).flatMap(_.set(CheckYourAnswersSubmittedPage, false))
+    removeAllSubcontractor(ua, subJourneyId, AmendSubcontractor).flatMap(_.set(CheckYourAnswersSubmittedPage(subJourneyId), false))
 
   override def cleanAmend(ua: UserAnswers): Try[UserAnswers] =
     removeAllSubcontractor(ua)
@@ -53,11 +54,11 @@ class DefaultSubcontractorCleanupService extends SubcontractorCleanupService {
     ua: UserAnswers,
     subJourneyId: String
   ): Try[UserAnswers] = // TODO DTR-9463: Do we need to update queries with id?
-    removeAllSubcontractor(ua, subJourneyId)
+    removeAllSubcontractor(ua, subJourneyId, AmendSubcontractor)
       .flatMap(_.remove(OriginalIndividualAnswersQuery))
       .flatMap(_.remove(OriginalCompanyAnswersQuery))
       .flatMap(_.remove(OriginalPartnershipAnswersQuery))
       .flatMap(_.remove(OriginalTrustAnswersQuery))
-      .flatMap(_.remove(ShowVerificationDetailsPage(subJourneyId)))
+      .flatMap(_.remove(ShowVerificationDetailsPage(subJourneyId, AmendSubcontractor)))
       .flatMap(_.set(AmendCheckYourAnswersSubmittedPage(subJourneyId), false))
 }

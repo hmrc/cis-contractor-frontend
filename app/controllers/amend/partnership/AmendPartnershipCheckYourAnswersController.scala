@@ -369,7 +369,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
           AmendMode,
           Some(
             controllers.add.partnership.routes.PartnershipAddressController
-              .redirectToAddressLookupWithId(flowId, AmendSubcontractor)
+              .redirectToAmendAddressLookupWithId(flowId)
               .url
           ),
           Some(subJourneyId)

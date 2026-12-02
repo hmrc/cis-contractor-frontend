@@ -16,10 +16,12 @@
 
 package pages.amend.partnership
 
+import models.JourneyNamespace.AmendSubcontractor
 import models.UserAnswers
 import models.amend.partnership.AmendPartnershipRemoveDetail
 import models.amend.partnership.AmendPartnershipRemoveDetail.*
 import pages.QuestionPage
+
 import scala.util.Try
 import pages.add.partnership.*
 import play.api.libs.json.JsPath
@@ -47,41 +49,41 @@ case class AmendPartnershipRemoveDetailYesNoPage(
         AmendPartnershipRemoveDetail.fromKey(detail) match {
           case Some(Address) if value.contains(true) =>
             userAnswers
-              .remove(PartnershipAddressPage(id))
-              .flatMap(_.set(PartnershipAddressYesNoPage(id), false))
+              .remove(PartnershipAddressPage(id, AmendSubcontractor))
+              .flatMap(_.set(PartnershipAddressYesNoPage(id, AmendSubcontractor), false))
 
           case Some(ContactDetails) if value.contains(true) =>
             userAnswers
-              .remove(PartnershipContactMethodOptionsPage(id))
-              .flatMap(_.remove(PartnershipEmailAddressPage(id)))
-              .flatMap(_.remove(PartnershipPhoneNumberPage(id)))
-              .flatMap(_.remove(PartnershipMobileNumberPage(id)))
-              .flatMap(_.set(AddPartnershipContactMethodsYesNoPage(id), false))
+              .remove(PartnershipContactMethodOptionsPage(id, AmendSubcontractor))
+              .flatMap(_.remove(PartnershipEmailAddressPage(id, AmendSubcontractor)))
+              .flatMap(_.remove(PartnershipPhoneNumberPage(id, AmendSubcontractor)))
+              .flatMap(_.remove(PartnershipMobileNumberPage(id, AmendSubcontractor)))
+              .flatMap(_.set(AddPartnershipContactMethodsYesNoPage(id, AmendSubcontractor), false))
 
           case Some(Utr) if value.contains(true) =>
             userAnswers
-              .remove(PartnershipUniqueTaxpayerReferencePage(id))
-              .flatMap(_.set(PartnershipHasUtrYesNoPage(id), false))
+              .remove(PartnershipUniqueTaxpayerReferencePage(id, AmendSubcontractor))
+              .flatMap(_.set(PartnershipHasUtrYesNoPage(id, AmendSubcontractor), false))
 
           case Some(WorksReferenceNumber) if value.contains(true) =>
             userAnswers
-              .remove(PartnershipWorksReferenceNumberPage(id))
-              .flatMap(_.set(PartnershipWorksReferenceNumberYesNoPage(id), false))
+              .remove(PartnershipWorksReferenceNumberPage(id, AmendSubcontractor))
+              .flatMap(_.set(PartnershipWorksReferenceNumberYesNoPage(id, AmendSubcontractor), false))
 
           case Some(NominatedPartnerUtr) if value.contains(true) =>
             userAnswers
-              .remove(PartnershipNominatedPartnerUtrPage(id))
-              .flatMap(_.set(PartnershipNominatedPartnerUtrYesNoPage(id), false))
+              .remove(PartnershipNominatedPartnerUtrPage(id, AmendSubcontractor))
+              .flatMap(_.set(PartnershipNominatedPartnerUtrYesNoPage(id, AmendSubcontractor), false))
 
           case Some(NominatedPartnerNino) if value.contains(true) =>
             userAnswers
-              .remove(PartnershipNominatedPartnerNinoPage(id))
-              .flatMap(_.set(PartnershipNominatedPartnerNinoYesNoPage(id), false))
+              .remove(PartnershipNominatedPartnerNinoPage(id, AmendSubcontractor))
+              .flatMap(_.set(PartnershipNominatedPartnerNinoYesNoPage(id, AmendSubcontractor), false))
 
           case Some(NominatedPartnerCompanyRegistrationNumber) if value.contains(true) =>
             userAnswers
-              .remove(PartnershipNominatedPartnerCrnPage(id))
-              .flatMap(_.set(PartnershipNominatedPartnerCrnYesNoPage(id), false))
+              .remove(PartnershipNominatedPartnerCrnPage(id, AmendSubcontractor))
+              .flatMap(_.set(PartnershipNominatedPartnerCrnYesNoPage(id, AmendSubcontractor), false))
 
           case _ =>
             super.cleanup(value, userAnswers)

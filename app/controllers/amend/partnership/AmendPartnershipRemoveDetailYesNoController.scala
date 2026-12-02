@@ -20,6 +20,7 @@ import controllers.actions.*
 import controllers.amend.AmendControllerUtils
 import controllers.helpers.SubcontractorNameDisplayHelper
 import forms.amend.partnership.AmendPartnershipRemoveDetailYesNoFormProvider
+import models.JourneyNamespace.AmendSubcontractor
 import models.amend.partnership.AmendPartnershipRemoveDetail
 import models.requests.DataRequest
 import models.{AmendMode, UserAnswers}
@@ -78,7 +79,7 @@ class AmendPartnershipRemoveDetailYesNoController @Inject() (
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[String] =
     subJourneyId match {
-      case Some(id) => SubcontractorNameDisplayHelper.getPartnershipDisplayName(userAnswers, AmendMode, id)
+      case Some(id) => SubcontractorNameDisplayHelper.getPartnershipDisplayName(userAnswers, AmendMode, id, AmendSubcontractor)
       case None     => SubcontractorNameDisplayHelper.getPartnershipDisplayName(userAnswers, AmendMode)
     }
 
@@ -87,7 +88,7 @@ class AmendPartnershipRemoveDetailYesNoController @Inject() (
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[String] =
     subJourneyId match {
-      case Some(id) => SubcontractorNameDisplayHelper.getPartnerDisplayName(userAnswers, AmendMode, id)
+      case Some(id) => SubcontractorNameDisplayHelper.getPartnerDisplayName(userAnswers, AmendMode, id, AmendSubcontractor)
       case None     => SubcontractorNameDisplayHelper.getPartnerDisplayName(userAnswers, AmendMode)
     }
 
@@ -165,39 +166,39 @@ class AmendPartnershipRemoveDetailYesNoController @Inject() (
     subcontractorDetail match {
       case AmendPartnershipRemoveDetail.Address =>
         userAnswers
-          .get(PartnershipAddressYesNoPage(subJourneyId))
+          .get(PartnershipAddressYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true)
 
       case AmendPartnershipRemoveDetail.ContactDetails =>
         userAnswers
-          .get(AddPartnershipContactMethodsYesNoPage(subJourneyId))
+          .get(AddPartnershipContactMethodsYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true)
 
       case AmendPartnershipRemoveDetail.Utr =>
         userAnswers
-          .get(PartnershipHasUtrYesNoPage(subJourneyId))
+          .get(PartnershipHasUtrYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true) &&
         !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
 
       case AmendPartnershipRemoveDetail.WorksReferenceNumber =>
         userAnswers
-          .get(PartnershipWorksReferenceNumberYesNoPage(subJourneyId))
+          .get(PartnershipWorksReferenceNumberYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true)
 
       case AmendPartnershipRemoveDetail.NominatedPartnerUtr =>
         userAnswers
-          .get(PartnershipNominatedPartnerUtrYesNoPage(subJourneyId))
+          .get(PartnershipNominatedPartnerUtrYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true) &&
         !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
 
       case AmendPartnershipRemoveDetail.NominatedPartnerNino =>
         userAnswers
-          .get(PartnershipNominatedPartnerNinoYesNoPage(subJourneyId))
+          .get(PartnershipNominatedPartnerNinoYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true)
 
       case AmendPartnershipRemoveDetail.NominatedPartnerCompanyRegistrationNumber =>
         userAnswers
-          .get(PartnershipNominatedPartnerCrnYesNoPage(subJourneyId))
+          .get(PartnershipNominatedPartnerCrnYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true)
     }
   }
@@ -255,7 +256,7 @@ class AmendPartnershipRemoveDetailYesNoController @Inject() (
     flowId: UUID,
     subcontractorDetail: String
   ): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
       val formAction   = Some(
         controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
@@ -329,7 +330,7 @@ class AmendPartnershipRemoveDetailYesNoController @Inject() (
     flowId: UUID,
     subcontractorDetail: String
   ): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       withDetailContext(subcontractorDetail) { (detailTitle, detailName) =>
         val subJourneyId = flowId.toString
         val formAction   = Some(

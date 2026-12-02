@@ -17,6 +17,7 @@
 package controllers.verify
 
 import controllers.actions.*
+import models.JourneyNamespace.AmendSubcontractor
 import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSource}
 import pages.finalvalidation.{FinalValidationContextPage, VerifyFinalValidationSourcePage}
 import pages.verify.CurrentVerificationBatchResponsePage
@@ -73,7 +74,7 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)) { implicit request =>
       val subJourneyId = flowId.toString
 
       request.userAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId)) match {
@@ -121,7 +122,7 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
       for {
         withContext <- Future.fromTry(

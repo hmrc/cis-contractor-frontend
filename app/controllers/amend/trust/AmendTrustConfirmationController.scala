@@ -20,6 +20,7 @@ import config.FrontendAppConfig
 import controllers.actions.{DataRequiredAction, DataRetrievalAction, IdentifierAction, MultiTabAction}
 import controllers.helpers.SubcontractorNameDisplayHelper
 import controllers.routes
+import models.JourneyNamespace.AmendSubcontractor
 import models.{AmendMode, UserAnswers}
 import models.amend.AmendJourneyType
 import pages.amend.{AmendCheckYourAnswersSubmittedPage, AmendJourneyTypePage}
@@ -140,7 +141,7 @@ class AmendTrustConfirmationController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId     = flowId.toString
       val recoveryRedirect = Redirect(routes.JourneyRecoveryController.onPageLoad())
 
@@ -155,7 +156,7 @@ class AmendTrustConfirmationController @Inject() (
             logger.error("[AmendTrustConfirmationController] Missing OriginalTrustAnswersQuery")
             Future.successful(recoveryRedirect)
           case Some(originalTrustAnswers) =>
-            ua.get(CisIdQuery(subJourneyId)) match {
+            ua.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
               case None =>
                 logger.error("[AmendTrustConfirmationController] Missing CisIdQuery")
                 Future.successful(recoveryRedirect)

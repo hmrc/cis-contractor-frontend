@@ -16,6 +16,7 @@
 
 package pages.amend.trust
 
+import models.JourneyNamespace.AmendSubcontractor
 import models.UserAnswers
 import models.amend.trust.AmendTrustRemoveDetail
 import models.amend.trust.AmendTrustRemoveDetail.*
@@ -43,26 +44,26 @@ case class AmendTrustRemoveDetailYesNoPage(
         subcontractorDetail match {
           case Address if value.contains(true) =>
             userAnswers
-              .remove(TrustAddressPage(id))
-              .flatMap(_.set(TrustAddressYesNoPage(id), false))
+              .remove(TrustAddressPage(id, AmendSubcontractor))
+              .flatMap(_.set(TrustAddressYesNoPage(id, AmendSubcontractor), false))
 
           case ContactDetails if value.contains(true) =>
             userAnswers
-              .remove(TrustContactMethodOptionsPage(id))
-              .flatMap(_.remove(TrustEmailAddressPage(id)))
-              .flatMap(_.remove(TrustPhoneNumberPage(id)))
-              .flatMap(_.remove(TrustMobileNumberPage(id)))
-              .flatMap(_.set(AddTrustContactMethodsYesNoPage(id), false))
+              .remove(TrustContactMethodOptionsPage(id, AmendSubcontractor))
+              .flatMap(_.remove(TrustEmailAddressPage(id, AmendSubcontractor)))
+              .flatMap(_.remove(TrustPhoneNumberPage(id, AmendSubcontractor)))
+              .flatMap(_.remove(TrustMobileNumberPage(id, AmendSubcontractor)))
+              .flatMap(_.set(AddTrustContactMethodsYesNoPage(id, AmendSubcontractor), false))
 
           case Utr if value.contains(true) =>
             userAnswers
-              .remove(TrustUtrPage(id))
-              .flatMap(_.set(TrustUtrYesNoPage(id), false))
+              .remove(TrustUtrPage(id, AmendSubcontractor))
+              .flatMap(_.set(TrustUtrYesNoPage(id, AmendSubcontractor), false))
 
           case WorksReferenceNumber if value.contains(true) =>
             userAnswers
-              .remove(TrustWorksReferencePage(id))
-              .flatMap(_.set(TrustWorksReferenceYesNoPage(id), false))
+              .remove(TrustWorksReferencePage(id, AmendSubcontractor))
+              .flatMap(_.set(TrustWorksReferenceYesNoPage(id, AmendSubcontractor), false))
 
           case _ =>
             super.cleanup(value, userAnswers)

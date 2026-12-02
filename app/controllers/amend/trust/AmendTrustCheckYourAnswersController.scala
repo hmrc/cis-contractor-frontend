@@ -21,6 +21,7 @@ import controllers.actions.*
 import controllers.amend.AmendControllerUtils
 import controllers.helpers.SubcontractorNameDisplayHelper
 import controllers.routes
+import models.JourneyNamespace.AmendSubcontractor
 import models.add.trust.ValidatedTrust
 import models.amend.AmendJourneyType
 import models.requests.{CisIdDataRequest, DataRequest}
@@ -93,7 +94,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
   }
 
   def onPageLoadWithId(flowId: UUID, subbieResourceRef: Long = -1L): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)) { implicit request =>
       val subJourneyId = flowId.toString
       val ua           = request.userAnswers
 
@@ -392,7 +393,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID, subbieResourceRef: Long = -1L): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
 
       ValidatedTrust.buildForAmend(request.userAnswers, subJourneyId) match {
@@ -574,7 +575,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
   private def handleNoChangesWithId(flowId: UUID)(implicit
     request: DataRequest[AnyContent]
   ): Future[Result] =
-    request.userAnswers.get(CisIdQuery(flowId.toString)) match {
+    request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor)) match {
       case Some(id) =>
         val redirectCall =
           noChangesRedirect(
@@ -705,11 +706,11 @@ class AmendTrustCheckYourAnswersController @Inject() (
     }
 
   def onCancelWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
 
       val subJourneyId = flowId.toString
 
-      request.userAnswers.get(CisIdQuery(subJourneyId)) match {
+      request.userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
         case Some(id) =>
           val redirectCall =
             noChangesRedirect(

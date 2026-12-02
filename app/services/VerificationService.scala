@@ -17,12 +17,13 @@
 package services
 
 import connectors.ConstructionIndustrySchemeConnector
+import models.JourneyNamespace.AmendSubcontractor
 import models.agent.AgentClientData
 import models.requests.*
 import models.response.*
 import models.verify.*
 import models.verify.VerificationBatchStatus.*
-import models.{EmployerReference, Subcontractor, UserAnswers}
+import models.{EmployerReference, JourneyNamespace, Subcontractor, UserAnswers}
 import pages.verify.*
 import play.api.Logging
 import play.api.i18n.Messages
@@ -123,14 +124,18 @@ class VerificationService @Inject() (
       }
     }
 
-  def getCurrentVerificationBatch(userAnswers: UserAnswers, subJourneyId: Option[String] = None)(implicit
-    hc: HeaderCarrier
+  def getCurrentVerificationBatch(
+                                   userAnswers: UserAnswers,
+                                   subJourneyId: Option[String] = None,
+                                   namespace: Option[JourneyNamespace] = None
+                                 )(implicit
+                                                                                                                              hc: HeaderCarrier
   ): Future[UserAnswers] =
-    subJourneyId match {
-      case Some(id) =>
+    (subJourneyId, namespace) match {
+      case (Some(id), Some(journeyNamespace)) =>
         for {
           instanceId <- userAnswers
-                          .get(CisIdQuery(id))
+                          .get(CisIdQuery(id, journeyNamespace))
                           .map(Future.successful)
                           .getOrElse(Future.failed(new RuntimeException("InstanceIdQuery not found in session data")))
 
@@ -138,7 +143,7 @@ class VerificationService @Inject() (
           updated  <- Future.fromTry(userAnswers.set(CurrentVerificationBatchResponsePage(id), response))
           _        <- sessionRepository.set(updated)
         } yield updated
-      case None     =>
+      case _     =>
         for {
           instanceId <- userAnswers
                           .get(CisIdQuery)

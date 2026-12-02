@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AmendSubcontractor
 import models.amend.AmendIndividualRemoveDetail
 import models.info.IndividualAnswers
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
@@ -24,6 +25,7 @@ import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+
 import java.util.UUID
 
 object AddIndividualContactMethodsYesNoSummary {
@@ -35,7 +37,7 @@ object AddIndividualContactMethodsYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(AddIndividualContactMethodsYesNoPage(id)))
+      .map(id => answers.get(AddIndividualContactMethodsYesNoPage(id, AmendSubcontractor)))
       .getOrElse(answers.get(AddIndividualContactMethodsYesNoPage))
       .map { answer =>
         val value = if (answer) "site.yes" else "site.no"

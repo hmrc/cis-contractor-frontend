@@ -21,6 +21,7 @@ import controllers.actions.{DataRequiredAction, DataRetrievalAction, IdentifierA
 import controllers.helpers.SubcontractorNameDisplayHelper
 import controllers.routes
 import models.AmendMode
+import models.JourneyNamespace.AmendSubcontractor
 import models.amend.AmendJourneyType
 import pages.amend.{AmendCheckYourAnswersSubmittedPage, AmendJourneyTypePage}
 import play.api.Logging
@@ -150,7 +151,7 @@ class AmendPartnershipConfirmationController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
 
       val recoveryRedirect =
@@ -173,7 +174,7 @@ class AmendPartnershipConfirmationController @Inject() (
             Future.successful(recoveryRedirect)
 
           case Some(originalPartnershipAnswers) =>
-            ua.get(CisIdQuery(subJourneyId)) match {
+            ua.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
 
               case None =>
                 logger.error("[AmendPartnershipConfirmationController] Missing CisIdQuery")

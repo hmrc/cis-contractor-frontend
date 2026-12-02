@@ -30,6 +30,7 @@ GET   /subcontractor/add/partnership/address/:flowId                  controller
 GET   /subcontractor/add/partnership/address-return/change/:flowId    controllers.add.partnership.PartnershipAddressController.addressLookupCallbackChangeWithId(flowId: java.util.UUID, id: String ?= "", mode: Mode = NormalMode)
 GET   /subcontractor/add/partnership/address-return/change            controllers.add.partnership.PartnershipAddressController.addressLookupCallbackChange(id: String ?= "", mode: Mode = NormalMode)
 GET   /subcontractor/add/partnership/address-return/:flowId           controllers.add.partnership.PartnershipAddressController.addressLookupCallbackWithId(flowId: java.util.UUID, id: String ?= "", mode: Mode = NormalMode)
+GET   /subcontractor/amend/partnership/address-change         controllers.add.partnership.PartnershipAddressController.redirectToAmendAddressLookupWithId(flowId: java.util.UUID)
 GET   /subcontractor/add/partnership/nominated-partner/:flowId         controllers.add.partnership.PartnershipNominatedPartnerNameController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 POST  /subcontractor/add/partnership/nominated-partner/:flowId         controllers.add.partnership.PartnershipNominatedPartnerNameController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
 GET   /subcontractor/add/partnership/change-nominated-partner/:flowId  controllers.add.partnership.PartnershipNominatedPartnerNameController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)

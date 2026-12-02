@@ -19,6 +19,7 @@ package models.add.trust
 import models.address.Address
 import models.contact.ContactMethodOptions
 import models.*
+import models.JourneyNamespace.AmendSubcontractor
 import pages.add.TypeOfSubcontractorPage
 import pages.add.trust.*
 import play.api.libs.json.Reads
@@ -105,7 +106,7 @@ object ValidatedTrust extends Validation {
     buildTrust(answers, getAmendPageValue(answers, TrustNamePage))
 
   def buildForAmend(answers: UserAnswers, subJourneyId: String): Either[ValidationError, ValidatedTrust] =
-    buildTrust(answers, getAmendPageValue(answers, TrustNamePage(subJourneyId)), subJourneyId)
+    buildTrust(answers, getAmendPageValue(answers, TrustNamePage(subJourneyId, AmendSubcontractor)), subJourneyId)
 
   private def buildTrust(
     answers: UserAnswers,
@@ -158,23 +159,23 @@ object ValidatedTrust extends Validation {
     subJourneyId: String
   ): Either[ValidationError, ValidatedTrust] =
     for {
-      _ <- validateType(answers, subJourneyId)
+      _ <- validateType(answers, subJourneyId, AmendSubcontractor)
 
       trustName <- trustName
 
-      trustAddress <- getOptionalPageValue(answers, TrustAddressPage(subJourneyId), TrustAddressYesNoPage(subJourneyId))
+      trustAddress <- getOptionalPageValue(answers, TrustAddressPage(subJourneyId, AmendSubcontractor), TrustAddressYesNoPage(subJourneyId, AmendSubcontractor))
 
       trustContactMethodOptions <-
         getOptionalPageValue(
           answers,
-          TrustContactMethodOptionsPage(subJourneyId),
-          AddTrustContactMethodsYesNoPage(subJourneyId)
+          TrustContactMethodOptionsPage(subJourneyId, AmendSubcontractor),
+          AddTrustContactMethodsYesNoPage(subJourneyId, AmendSubcontractor)
         ).flatMap {
           case Some(methods) if methods.nonEmpty =>
             Right(Some(methods))
 
           case Some(_) =>
-            Left(InvalidAnswer(TrustContactMethodOptionsPage(subJourneyId)))
+            Left(InvalidAnswer(TrustContactMethodOptionsPage(subJourneyId, AmendSubcontractor)))
 
           case None =>
             Right(None)
@@ -184,28 +185,28 @@ object ValidatedTrust extends Validation {
         getContactPageValue(
           answers,
           trustContactMethodOptions,
-          TrustEmailAddressPage(subJourneyId),
+          TrustEmailAddressPage(subJourneyId, AmendSubcontractor),
           ContactMethodOptions.Email
         )
       trustPhone  <-
         getContactPageValue(
           answers,
           trustContactMethodOptions,
-          TrustPhoneNumberPage(subJourneyId),
+          TrustPhoneNumberPage(subJourneyId, AmendSubcontractor),
           ContactMethodOptions.Phone
         )
       trustMobile <-
         getContactPageValue(
           answers,
           trustContactMethodOptions,
-          TrustMobileNumberPage(subJourneyId),
+          TrustMobileNumberPage(subJourneyId, AmendSubcontractor),
           ContactMethodOptions.Mobile
         )
 
-      trustUtr <- getOptionalPageValue(answers, TrustUtrPage(subJourneyId), TrustUtrYesNoPage(subJourneyId))
+      trustUtr <- getOptionalPageValue(answers, TrustUtrPage(subJourneyId, AmendSubcontractor), TrustUtrYesNoPage(subJourneyId, AmendSubcontractor))
 
       trustWorkRefNumber <-
-        getOptionalPageValue(answers, TrustWorksReferencePage(subJourneyId), TrustWorksReferenceYesNoPage(subJourneyId))
+        getOptionalPageValue(answers, TrustWorksReferencePage(subJourneyId, AmendSubcontractor), TrustWorksReferenceYesNoPage(subJourneyId, AmendSubcontractor))
 
     } yield ValidatedTrust(
       trustName = trustName,

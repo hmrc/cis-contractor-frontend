@@ -20,6 +20,7 @@ import controllers.actions.*
 import controllers.amend.AmendControllerUtils
 import controllers.helpers.SubcontractorNameDisplayHelper
 import forms.amend.trust.AmendTrustRemoveDetailYesNoFormProvider
+import models.JourneyNamespace.AmendSubcontractor
 import models.amend.trust.AmendTrustRemoveDetail
 import models.{AmendMode, UserAnswers}
 import pages.add.trust.*
@@ -106,23 +107,23 @@ class AmendTrustRemoveDetailYesNoController @Inject() (
 
       case AmendTrustRemoveDetail.Address =>
         userAnswers
-          .get(TrustAddressYesNoPage(subJourneyId))
+          .get(TrustAddressYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true)
 
       case AmendTrustRemoveDetail.ContactDetails =>
         userAnswers
-          .get(AddTrustContactMethodsYesNoPage(subJourneyId))
+          .get(AddTrustContactMethodsYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true)
 
       case AmendTrustRemoveDetail.Utr =>
         userAnswers
-          .get(TrustUtrYesNoPage(subJourneyId))
+          .get(TrustUtrYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true) &&
         !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers)
 
       case AmendTrustRemoveDetail.WorksReferenceNumber =>
         userAnswers
-          .get(TrustWorksReferenceYesNoPage(subJourneyId))
+          .get(TrustWorksReferenceYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true)
     }
 
@@ -164,7 +165,7 @@ class AmendTrustRemoveDetailYesNoController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, subcontractorDetail: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
       val formAction   =
         Some(
@@ -173,7 +174,7 @@ class AmendTrustRemoveDetailYesNoController @Inject() (
         )
 
       SubcontractorNameDisplayHelper
-        .getTrustDisplayName(request.userAnswers, AmendMode, subJourneyId)
+        .getTrustDisplayName(request.userAnswers, AmendMode, subJourneyId, AmendSubcontractor)
         .map { trustName =>
           withValidDetail(subcontractorDetail) { detailType =>
             if (!detailIsPresent(detailType, request.userAnswers)) {
@@ -261,11 +262,11 @@ class AmendTrustRemoveDetailYesNoController @Inject() (
   }
 
   def onSubmitWithId(flowId: UUID, subcontractorDetail: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
 
       SubcontractorNameDisplayHelper
-        .getTrustDisplayName(request.userAnswers, AmendMode, subJourneyId)
+        .getTrustDisplayName(request.userAnswers, AmendMode, subJourneyId, AmendSubcontractor)
         .map { trustName =>
           withValidDetail(subcontractorDetail) { detailType =>
             if (!detailIsPresent(detailType, request.userAnswers)) {

@@ -17,6 +17,7 @@
 package controllers.verify
 
 import controllers.actions.*
+import models.JourneyNamespace.AmendSubcontractor
 import models.contractordetails.ContractorDetailsValidationTarget
 import pages.verify.LastSubmittedVerificationBatchResponsePage
 import play.api.Logging
@@ -137,7 +138,7 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
       val subJourneyId = flowId.toString
 
       contractorDetailsFinalValidationService
@@ -162,7 +163,7 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
                     Redirect(controllers.verify.routes.VerificationResultsController.onPageLoad())
                   ) // TODO DTR-9463: Final validation out of scope
                 } else {
-                  request.userAnswers.get(CisIdQuery(subJourneyId)) match {
+                  request.userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
                     case Some(cisId: String) =>
                       verificationService
                         .anyUnmatchedResourceRefsStillPresent(cisId, response)
