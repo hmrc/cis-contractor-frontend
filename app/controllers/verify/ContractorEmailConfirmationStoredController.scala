@@ -245,7 +245,7 @@ class ContractorEmailConfirmationStoredController @Inject() (
                 Future.successful(recoveryRedirect)
               case Some(cisId) =>
                 for {
-                  validation <- verifyFinalValidationService.validate(cisId, request.userAnswers)
+                  validation <- verifyFinalValidationService.validate(cisId, request.userAnswers, Some(id))
                   result     <-
                     if (validation.hasErrors) {
                       for {

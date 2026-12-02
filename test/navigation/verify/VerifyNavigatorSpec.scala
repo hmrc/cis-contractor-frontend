@@ -269,6 +269,12 @@ class VerifyNavigatorSpec extends SpecBase {
           navigator.nextPage(SelectSubcontractorPage, CheckMode, emptyUserAnswers) mustBe
             noSubcontractorsSelectedWarningCheckMode
         }
+
+        "must go to NoSubcontractorsSelectedWarningController with the uuid in CheckMode when no selections exist" in {
+          val flowId = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+          navigator.nextPage(SelectSubcontractorPage(flowId.toString), CheckMode, emptyUserAnswers) mustBe
+            controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId)
+        }
       }
 
       "ReverifyExistingSubcontractorsYesNoPage" - {

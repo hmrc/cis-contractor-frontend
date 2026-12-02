@@ -264,7 +264,8 @@ class SelectSubcontractorsToReverifyController @Inject() (
                 val selectedIds =
                   verificationPreSelectionService.preSelectedSubcontractorIds(
                     displayedSubcontractors,
-                    request.userAnswers
+                    request.userAnswers,
+                    id
                   )
 
                 sortedRows

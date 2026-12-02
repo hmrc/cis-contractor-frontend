@@ -36,7 +36,14 @@ trait PendingVerificationRequestGuard extends Results {
       .flatMap(VerificationBatchStatus.from)
       .map(status => CheckLatestSubmissionStatusService.check(Some(status)))
       .collect { case SubmissionStatusCheckResult.ShowPendingVerificationWarning =>
-        Redirect(controllers.verify.routes.VerificationRequestInProgressController.onPageLoad())
+        Redirect(
+          subJourneyId
+            .map(id =>
+              controllers.verify.routes.VerificationRequestInProgressController
+                .onPageLoadWithId(java.util.UUID.fromString(id))
+            )
+            .getOrElse(controllers.verify.routes.VerificationRequestInProgressController.onPageLoad())
+        )
       }
   }
 }

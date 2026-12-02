@@ -2,8 +2,7 @@
 
 # Infrastructure
 ->    /subcontractor/hmrc-frontend  hmrcfrontend.Routes
-
-->    /  addPartnership.Routes
+->    /                             addPartnership.Routes
 
 GET   /subcontractor  controllers.IndexController.onPageLoad()
 
@@ -625,6 +624,7 @@ GET   /subcontractor/verify/polling/:flowId                          controllers
 GET   /subcontractor/verify/submitting-verification-request          controllers.verify.SubmissionSendingController.onPageLoad()
 GET   /subcontractor/verify/polling                                  controllers.verify.SubmissionSendingController.onPollAndRedirect
 
+GET   /subcontractor/verify/no-subcontractors-added/:flowId  controllers.verify.NoSubcontractorsAddedController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/no-subcontractors-added  controllers.verify.NoSubcontractorsAddedController.onPageLoad()
 
 GET   /subcontractor/verify/check-verification-batch-readiness                 controllers.verify.CheckVerificationBatchReadinessController.checkVerificationBatchReadiness(mode: Mode = NormalMode)
@@ -637,6 +637,7 @@ GET   /subcontractor/verify/newest               controllers.verify.NewestVerifi
 
 GET   /subcontractor/verify/check-results  controllers.verify.CheckVerificationResultsController.onPageLoad()
 
+GET   /subcontractor/verify/inactive-scheme-warning/continue/:flowId  controllers.verify.NewestVerificationBatchController.onContinueWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/inactive-scheme-warning/continue  controllers.verify.NewestVerificationBatchController.onContinue
 
 GET   /subcontractor/verify/current/:flowId         controllers.verify.CurrentVerificationBatchController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
@@ -644,6 +645,7 @@ GET   /subcontractor/verify/change-current/:flowId  controllers.verify.CurrentVe
 GET   /subcontractor/verify/current                 controllers.verify.CurrentVerificationBatchController.onPageLoad(mode: Mode = NormalMode)
 GET   /subcontractor/verify/change-current          controllers.verify.CurrentVerificationBatchController.onPageLoad(mode: Mode = CheckMode)
 
+GET   /subcontractor/verify/verification-request-in-progress/:flowId  controllers.verify.VerificationRequestInProgressController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/verification-request-in-progress  controllers.verify.VerificationRequestInProgressController.onPageLoad()
 
 GET   /subcontractor/verify/confirmation-email-stored/final-validation-complete         controllers.verify.ContractorEmailConfirmationStoredController.onPageLoadAfterFinalValidation(mode: Mode = NormalMode)
@@ -707,13 +709,17 @@ GET   /subcontractor/verify/problem-with-verification-warning  controllers.verif
 
 GET   /subcontractor/verify/problem-with-verification-warning-submit-again  controllers.verify.VerifyDepartmentalErrorSubmitAgainController.onPageLoad()
 
+GET   /subcontractor/verify/inactive-scheme-warning/:flowId  controllers.verify.InactiveSchemeWarningController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/inactive-scheme-warning  controllers.verify.InactiveSchemeWarningController.onPageLoad()
 
 GET   /subcontractor/verify/verification-not-submitted-warning  controllers.verify.VerificationNotSubmittedWarningController.onPageLoad()
 
+GET   /subcontractor/verify/no-subcontractors-selected-warning/check-mode/:flowId  controllers.verify.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/no-subcontractors-selected-warning/check-mode  controllers.verify.NoSubcontractorsSelectedWarningController.onPageLoadCheckMode()
-GET   /subcontractor/verify/no-subcontractors-selected-warning             controllers.verify.NoSubcontractorsSelectedWarningController.onPageLoad()
+GET   /subcontractor/verify/no-subcontractors-selected-warning/cancel/:flowId      controllers.verify.NoSubcontractorsSelectedWarningController.onCancelWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/no-subcontractors-selected-warning/cancel      controllers.verify.NoSubcontractorsSelectedWarningController.onCancel()
+GET   /subcontractor/verify/no-subcontractors-selected-warning/:flowId             controllers.verify.NoSubcontractorsSelectedWarningController.onPageLoadWithId(flowId: java.util.UUID)
+GET   /subcontractor/verify/no-subcontractors-selected-warning             controllers.verify.NoSubcontractorsSelectedWarningController.onPageLoad()
 
 GET   /subcontractor/verify/verification-request-submitted/:flowId  controllers.verify.VerificationRequestSubmittedController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/verification-request-submitted          controllers.verify.VerificationRequestSubmittedController.onPageLoad()
@@ -747,6 +753,7 @@ POST  /subcontractor/verify/subcontractors-have-missing-information          con
 GET   /subcontractor/verify/subcontractors-have-missing-information/:flowId  controllers.verify.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(flowId: java.util.UUID)
 POST  /subcontractor/verify/subcontractors-have-missing-information/:flowId  controllers.verify.ReviewInsufficientInfoSubcontractorsController.onSubmitWithId(flowId: java.util.UUID)
 
+GET   /subcontractor/verify/unmatched-subcontractors-exist/:flowId  controllers.UnmatchedSubcontractorsController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/unmatched-subcontractors-exist  controllers.UnmatchedSubcontractorsController.onPageLoad()
 
 GET   /subcontractor/verify/no-unmatched-subcontractors  controllers.NoUnmatchedSubcontractorsController.onPageLoad()

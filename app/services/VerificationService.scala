@@ -17,7 +17,6 @@
 package services
 
 import connectors.ConstructionIndustrySchemeConnector
-import models.agent.AgentClientData
 import models.requests.*
 import models.response.*
 import models.verify.*
@@ -28,10 +27,10 @@ import play.api.Logging
 import play.api.i18n.Messages
 import play.api.libs.json.*
 import play.api.mvc.AnyContent
-import queries.{CisIdQuery, VerifyCisIdQuery}
+import queries.{CisIdQuery, VerifyCisIdQuery, VerifyEmployerReferenceQuery}
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
-import utils.SubmissionUtils
+import utils.{SubcontractorCleanup, SubmissionUtils}
 
 import java.time.{Clock, LocalDateTime, ZoneId}
 import javax.inject.{Inject, Singleton}
@@ -45,7 +44,8 @@ class VerificationService @Inject() (
   chrisVerificationRequestBuilder: ChrisVerificationRequestBuilder,
   sessionRepository: SessionRepository,
   submissionUtils: SubmissionUtils,
-  clock: Clock
+  clock: Clock,
+  cisTaxpayerService: CisTaxpayerService
 )(implicit ec: ExecutionContext)
     extends Logging {
 
@@ -496,7 +496,7 @@ class VerificationService @Inject() (
     messages: Messages
   ): Future[ChrisVerificationRequest] =
     for {
-      employerReference <- resolveEmployerReference(request.userId, request.isAgent, request.employerReference)
+      employerReference <- resolveEmployerReference(ua, request, subJourneyId)
       chrisRequest      <- chrisVerificationRequestBuilder.build(ua, request.isAgent, employerReference, subJourneyId)
     } yield chrisRequest
 
@@ -536,20 +536,36 @@ class VerificationService @Inject() (
   }
 
   private def resolveEmployerReference(
-    userId: String,
-    isAgent: Boolean,
-    employerReference: Option[EmployerReference]
+    userAnswers: UserAnswers,
+    request: DataRequest[?],
+    subJourneyId: Option[String]
   )(implicit hc: HeaderCarrier): Future[EmployerReference] =
-    if (isAgent) {
-      cisManageService.getAgentClient(userId).flatMap {
-        case Some(data) => Future.successful(EmployerReference(data.taxOfficeNumber, data.taxOfficeReference))
-        case None       => Future.failed(new RuntimeException("Employer reference missing for agent user"))
-      }
-    } else {
-      employerReference match {
-        case Some(er) => Future.successful(er)
-        case None     => Future.failed(new RuntimeException("Employer reference missing for non-agent user"))
-      }
+    subJourneyId.flatMap(id => userAnswers.get(VerifyEmployerReferenceQuery(id))) match {
+      case Some(ref)                                         =>
+        Future.successful(ref)
+      case None if request.isAgent && subJourneyId.isDefined =>
+        subJourneyId.flatMap(id => userAnswers.get(VerifyCisIdQuery(id))) match {
+          case Some(cisId) =>
+            given IdentifierRequest[?] = request.toIdentifierRequest
+            cisTaxpayerService.findForAgent(cisId).flatMap {
+              case Some(taxpayer) =>
+                Future.successful(EmployerReference(taxpayer.taxOfficeNumber, taxpayer.taxOfficeRef))
+              case None           =>
+                Future.failed(new RuntimeException("Employer reference missing for agent user"))
+            }
+          case None        =>
+            Future.failed(new RuntimeException("Employer reference missing for agent user"))
+        }
+      case None if request.isAgent                           =>
+        cisManageService.getAgentClient(request.userId).flatMap {
+          case Some(data) => Future.successful(EmployerReference(data.taxOfficeNumber, data.taxOfficeReference))
+          case None       => Future.failed(new RuntimeException("Employer reference missing for agent user"))
+        }
+      case None                                              =>
+        request.employerReference match {
+          case Some(er) => Future.successful(er)
+          case None     => Future.failed(new RuntimeException("Employer reference missing for non-agent user"))
+        }
     }
 
   private def saveVerificationSubmissionDetailsToSession(
@@ -585,29 +601,50 @@ class VerificationService @Inject() (
   }
 
   def resetUserAnswers(userAnswers: UserAnswers): Future[Unit] =
-    userAnswers.get(CisIdQuery) match {
-      case None =>
-        logger.warn("CisId not found in session data, skipping UserAnswers reset")
-        Future.successful(())
+    resetUserAnswers(userAnswers, None)
 
-      case Some(cisId) =>
-        UserAnswers(userAnswers.id)
-          .set(CisIdQuery, cisId)
+  def resetUserAnswers(userAnswers: UserAnswers, subJourneyId: Option[String]): Future[Unit] =
+    subJourneyId match {
+      case Some(id) =>
+        SubcontractorCleanup
+          .removeVerifyJourney(userAnswers, id)
           .fold(
-            _ => {
-              logger.error("[VerificationService][resetUserAnswers] - failed to set CisIdQuery on reset userAnswers")
+            ex => {
+              logger.error("[VerificationService][resetUserAnswers] - failed to remove nested verify journey", ex)
               Future.successful(())
             },
-            resetUserAnswers =>
-              sessionRepository
-                .set(resetUserAnswers)
-                .map(_ => ())
-                .recover { case ex =>
-                  logger.error("[VerificationService][resetUserAnswers] - failed to persist reset userAnswers", ex)
-                  ()
-                }
+            persistResetAnswers
           )
+      case None     =>
+        userAnswers.get(CisIdQuery) match {
+          case None =>
+            logger.warn("CisId not found in session data, skipping UserAnswers reset")
+            Future.successful(())
+
+          case Some(cisId) =>
+            UserAnswers(userAnswers.id)
+              .set(CisIdQuery, cisId)
+              .fold(
+                ex => {
+                  logger.error(
+                    "[VerificationService][resetUserAnswers] - failed to set CisIdQuery on reset userAnswers",
+                    ex
+                  )
+                  Future.successful(())
+                },
+                persistResetAnswers
+              )
+        }
     }
+
+  private def persistResetAnswers(resetAnswers: UserAnswers): Future[Unit] =
+    sessionRepository
+      .set(resetAnswers)
+      .map(_ => ())
+      .recover { case ex =>
+        logger.error("[VerificationService][resetUserAnswers] - failed to persist reset userAnswers", ex)
+        ()
+      }
 
   private def required[A](value: Option[A], errorMsg: String): Future[A] =
     value match {
