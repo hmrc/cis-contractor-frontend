@@ -102,7 +102,9 @@ object SubcontractorNameDisplayHelper {
           .get(PartnershipNamePage(id, AmendSubcontractor))
           .map(_.trim)
           .filter(_.nonEmpty)
-          .orElse(userAnswers.get(PartnershipNominatedPartnerNamePage(id, AmendSubcontractor)).map(_.trim).filter(_.nonEmpty))
+          .orElse(
+            userAnswers.get(PartnershipNominatedPartnerNamePage(id, AmendSubcontractor)).map(_.trim).filter(_.nonEmpty)
+          )
           .getOrElse {
             if (mode == AmendMode || mode == FinalValidationMode) messages("verify.noName") else ""
           }

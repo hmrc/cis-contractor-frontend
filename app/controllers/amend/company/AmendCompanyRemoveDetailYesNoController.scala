@@ -179,41 +179,46 @@ class AmendCompanyRemoveDetailYesNoController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, subcontractorDetail: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId = flowId.toString
-      val formAction   = Some(
-        controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
-          .onSubmitWithId(flowId, subcontractorDetail)
-      )
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
+        val formAction   = Some(
+          controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
+            .onSubmitWithId(flowId, subcontractorDetail)
+        )
 
-      subcontractorNameExtractor
-        .getCompanyName(request.userAnswers, AmendMode)
-        .map { companyName =>
-          withValidDetail(subcontractorDetail) { detailType =>
-            if (!detailIsPresent(detailType, request.userAnswers)) {
-              logger.error(
-                s"[AmendCompanyRemoveDetailYesNoController][onPageLoadWithId] - detail missing, detail=$subcontractorDetail"
-              )
+        subcontractorNameExtractor
+          .getCompanyName(request.userAnswers, AmendMode)
+          .map { companyName =>
+            withValidDetail(subcontractorDetail) { detailType =>
+              if (!detailIsPresent(detailType, request.userAnswers)) {
+                logger.error(
+                  s"[AmendCompanyRemoveDetailYesNoController][onPageLoadWithId] - detail missing, detail=$subcontractorDetail"
+                )
 
-              Future.successful(journeyRecovery)
+                Future.successful(journeyRecovery)
 
-            } else {
-              val form = formProvider()
+              } else {
+                val form = formProvider()
 
-              val messages =
-                messagesApi.preferred(request)
+                val messages =
+                  messagesApi.preferred(request)
 
-              val subcontractorDetailTitle =
-                messages(detailType.messageKey)
+                val subcontractorDetailTitle =
+                  messages(detailType.messageKey)
 
-              Future.successful(Ok(view(companyName, subcontractorDetail, subcontractorDetailTitle, form, formAction)))
+                Future.successful(
+                  Ok(view(companyName, subcontractorDetail, subcontractorDetailTitle, form, formAction))
+                )
+              }
             }
           }
-        }
-        .getOrElse {
-          logger.error("[AmendCompanyRemoveDetailYesNoController][onPageLoad] - company name missing from userAnswers")
-          Future.successful(journeyRecovery)
-        }
+          .getOrElse {
+            logger.error(
+              "[AmendCompanyRemoveDetailYesNoController][onPageLoad] - company name missing from userAnswers"
+            )
+            Future.successful(journeyRecovery)
+          }
     }
 
   def onSubmit(subcontractorDetail: String): Action[AnyContent] = (identify andThen getData andThen requireData).async {
@@ -272,69 +277,70 @@ class AmendCompanyRemoveDetailYesNoController @Inject() (
   }
 
   def onSubmitWithId(flowId: UUID, subcontractorDetail: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId = flowId.toString
-      val formAction   = Some(
-        controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
-          .onSubmitWithId(flowId, subcontractorDetail)
-      )
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
+        val formAction   = Some(
+          controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
+            .onSubmitWithId(flowId, subcontractorDetail)
+        )
 
-      subcontractorNameExtractor
-        .getCompanyName(request.userAnswers, AmendMode)
-        .map { companyName =>
-          withValidDetail(subcontractorDetail) { detailType =>
-            if (!detailIsPresent(detailType, request.userAnswers)) {
-              logger.error(
-                s"[AmendCompanyRemoveDetailYesNoController][onSubmitWithId] - detail missing, detail=$subcontractorDetail"
-              )
-
-              Future.successful(journeyRecovery)
-
-            } else {
-              formProvider()
-                .bindFromRequest()
-                .fold(
-                  formWithErrors =>
-
-                    val messages = messagesApi.preferred(request)
-
-                    val subcontractorDetailTitle = messages(detailType.messageKey)
-
-                    Future.successful(
-                      BadRequest(
-                        view(companyName, subcontractorDetail, subcontractorDetailTitle, formWithErrors, formAction)
-                      )
-                    )
-                  ,
-                  value =>
-                    (for {
-                      updatedAnswers <-
-                        Future.fromTry(
-                          request.userAnswers
-                            .set(AmendCompanyRemoveDetailYesNoPage(detailType, Some(subJourneyId)), value)
-                            .flatMap(
-                              _.remove(AmendCompanyRemoveDetailYesNoPage(detailType, Some(subJourneyId)))
-                            )
-                        )
-                      _              <- sessionRepository.set(updatedAnswers)
-                    } yield Redirect(
-                      controllers.amend.company.routes.AmendCompanyCheckYourAnswersController.onPageLoadWithId(flowId)
-                    )).recover { case ex =>
-                      logger.error(
-                        s"Failed to save remove detail answer for '$subcontractorDetail'",
-                        ex
-                      )
-                      journeyRecovery
-                    }
+        subcontractorNameExtractor
+          .getCompanyName(request.userAnswers, AmendMode)
+          .map { companyName =>
+            withValidDetail(subcontractorDetail) { detailType =>
+              if (!detailIsPresent(detailType, request.userAnswers)) {
+                logger.error(
+                  s"[AmendCompanyRemoveDetailYesNoController][onSubmitWithId] - detail missing, detail=$subcontractorDetail"
                 )
+
+                Future.successful(journeyRecovery)
+
+              } else {
+                formProvider()
+                  .bindFromRequest()
+                  .fold(
+                    formWithErrors =>
+
+                      val messages = messagesApi.preferred(request)
+
+                      val subcontractorDetailTitle = messages(detailType.messageKey)
+
+                      Future.successful(
+                        BadRequest(
+                          view(companyName, subcontractorDetail, subcontractorDetailTitle, formWithErrors, formAction)
+                        )
+                      )
+                    ,
+                    value =>
+                      (for {
+                        updatedAnswers <-
+                          Future.fromTry(
+                            request.userAnswers
+                              .set(AmendCompanyRemoveDetailYesNoPage(detailType, Some(subJourneyId)), value)
+                              .flatMap(
+                                _.remove(AmendCompanyRemoveDetailYesNoPage(detailType, Some(subJourneyId)))
+                              )
+                          )
+                        _              <- sessionRepository.set(updatedAnswers)
+                      } yield Redirect(
+                        controllers.amend.company.routes.AmendCompanyCheckYourAnswersController.onPageLoadWithId(flowId)
+                      )).recover { case ex =>
+                        logger.error(
+                          s"Failed to save remove detail answer for '$subcontractorDetail'",
+                          ex
+                        )
+                        journeyRecovery
+                      }
+                  )
+              }
             }
           }
-        }
-        .getOrElse {
-          logger.error(
-            "[AmendCompanyRemoveDetailYesNoController][onSubmitWithId] - company name missing from userAnswers"
-          )
-          Future.successful(journeyRecovery)
-        }
+          .getOrElse {
+            logger.error(
+              "[AmendCompanyRemoveDetailYesNoController][onSubmitWithId] - company name missing from userAnswers"
+            )
+            Future.successful(journeyRecovery)
+          }
     }
 }

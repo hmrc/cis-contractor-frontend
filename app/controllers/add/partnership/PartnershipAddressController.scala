@@ -96,18 +96,19 @@ class PartnershipAddressController @Inject() (
     }
 
   def redirectToAmendAddressLookupWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      (for {
-        ua <- Future.fromTry(request.userAnswers.set(AddressLookupAmendReturnQuery, true))
-        _ <- sessionRepository.set(ua)
-      } yield Redirect(routes.PartnershipAddressController.redirectToAddressLookup(AmendMode, Some("change"))))
-        .recover { case ex =>
-          logger.error(
-            "[PartnershipAddressController][redirectToAmendAddressLookupWithId] - failed to set session data for amend",
-            ex
-          )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-        }
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        (for {
+          ua <- Future.fromTry(request.userAnswers.set(AddressLookupAmendReturnQuery, true))
+          _  <- sessionRepository.set(ua)
+        } yield Redirect(routes.PartnershipAddressController.redirectToAddressLookup(AmendMode, Some("change"))))
+          .recover { case ex =>
+            logger.error(
+              "[PartnershipAddressController][redirectToAmendAddressLookupWithId] - failed to set session data for amend",
+              ex
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
     }
 
   // Multi-tab

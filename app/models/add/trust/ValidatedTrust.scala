@@ -163,7 +163,11 @@ object ValidatedTrust extends Validation {
 
       trustName <- trustName
 
-      trustAddress <- getOptionalPageValue(answers, TrustAddressPage(subJourneyId, AmendSubcontractor), TrustAddressYesNoPage(subJourneyId, AmendSubcontractor))
+      trustAddress <- getOptionalPageValue(
+                        answers,
+                        TrustAddressPage(subJourneyId, AmendSubcontractor),
+                        TrustAddressYesNoPage(subJourneyId, AmendSubcontractor)
+                      )
 
       trustContactMethodOptions <-
         getOptionalPageValue(
@@ -203,10 +207,18 @@ object ValidatedTrust extends Validation {
           ContactMethodOptions.Mobile
         )
 
-      trustUtr <- getOptionalPageValue(answers, TrustUtrPage(subJourneyId, AmendSubcontractor), TrustUtrYesNoPage(subJourneyId, AmendSubcontractor))
+      trustUtr <- getOptionalPageValue(
+                    answers,
+                    TrustUtrPage(subJourneyId, AmendSubcontractor),
+                    TrustUtrYesNoPage(subJourneyId, AmendSubcontractor)
+                  )
 
       trustWorkRefNumber <-
-        getOptionalPageValue(answers, TrustWorksReferencePage(subJourneyId, AmendSubcontractor), TrustWorksReferenceYesNoPage(subJourneyId, AmendSubcontractor))
+        getOptionalPageValue(
+          answers,
+          TrustWorksReferencePage(subJourneyId, AmendSubcontractor),
+          TrustWorksReferenceYesNoPage(subJourneyId, AmendSubcontractor)
+        )
 
     } yield ValidatedTrust(
       trustName = trustName,

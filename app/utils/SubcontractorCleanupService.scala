@@ -39,7 +39,9 @@ class DefaultSubcontractorCleanupService extends SubcontractorCleanupService {
     removeAllSubcontractor(ua).flatMap(_.set(CheckYourAnswersSubmittedPage, false))
 
   override def clean(ua: UserAnswers, subJourneyId: String): Try[UserAnswers] =
-    removeAllSubcontractor(ua, subJourneyId, AmendSubcontractor).flatMap(_.set(CheckYourAnswersSubmittedPage(subJourneyId), false))
+    removeAllSubcontractor(ua, subJourneyId, AmendSubcontractor).flatMap(
+      _.set(CheckYourAnswersSubmittedPage(subJourneyId), false)
+    )
 
   override def cleanAmend(ua: UserAnswers): Try[UserAnswers] =
     removeAllSubcontractor(ua)

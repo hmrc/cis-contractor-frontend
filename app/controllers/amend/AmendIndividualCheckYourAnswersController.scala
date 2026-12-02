@@ -95,43 +95,46 @@ class AmendIndividualCheckYourAnswersController @Inject() (
   }
 
   def onPageLoadWithId(flowId: UUID, subbieResourceRef: Long = -1L): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)) { implicit request =>
-      val subJourneyId = flowId.toString
-      val ua           = request.userAnswers
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)) {
+      implicit request =>
+        val subJourneyId = flowId.toString
+        val ua           = request.userAnswers
 
-      ValidatedSubcontractor.build(ua) match { // TODO DTR-9463: Does ValidatedSubcontractor need updated to use id?
-        case Right(_) =>
-          val originalAnswers = ua.get(
-            OriginalIndividualAnswersQuery
-          ) // TODO DTR-9463: Does OriginalIndividualAnswersQuery need updated to use id?
+        ValidatedSubcontractor.build(ua) match { // TODO DTR-9463: Does ValidatedSubcontractor need updated to use id?
+          case Right(_) =>
+            val originalAnswers = ua.get(
+              OriginalIndividualAnswersQuery
+            ) // TODO DTR-9463: Does OriginalIndividualAnswersQuery need updated to use id?
 
-          val isVerified = AmendControllerUtils.isVerifiedForAmendJourney(ua, subJourneyId)
+            val isVerified = AmendControllerUtils.isVerifiedForAmendJourney(ua, subJourneyId)
 
-          val subcontractorInformationList =
-            SummaryListViewModel(rows =
-              subcontractorInformationRowsWithId(flowId, ua, isVerified, originalAnswers).flatten
+            val subcontractorInformationList =
+              SummaryListViewModel(rows =
+                subcontractorInformationRowsWithId(flowId, ua, isVerified, originalAnswers).flatten
+              )
+
+            val detailsList =
+              SummaryListViewModel(rows = detailsRowsWithId(flowId, ua, isVerified).flatten)
+
+            Ok(
+              view(
+                subcontractorInformationList,
+                detailsList,
+                subcontractorNameExtractor.displaySubcontractorName(
+                  ua
+                ), // TODO DTR-9463: Does this need updated to use id?
+                controllers.amend.routes.AmendIndividualCheckYourAnswersController
+                  .onSubmitWithId(flowId, subbieResourceRef),
+                controllers.amend.routes.AmendIndividualCheckYourAnswersController.onCancelWithId(flowId)
+              )
             )
 
-          val detailsList =
-            SummaryListViewModel(rows = detailsRowsWithId(flowId, ua, isVerified).flatten)
-
-          Ok(
-            view(
-              subcontractorInformationList,
-              detailsList,
-              subcontractorNameExtractor.displaySubcontractorName(
-                ua
-              ), // TODO DTR-9463: Does this need updated to use id?
-              controllers.amend.routes.AmendIndividualCheckYourAnswersController
-                .onSubmitWithId(flowId, subbieResourceRef),
-              controllers.amend.routes.AmendIndividualCheckYourAnswersController.onCancelWithId(flowId)
+          case Left(error) =>
+            logger.error(
+              s"[AmendIndividualCheckYourAnswersController.onPageLoadWithId] Failed to load the page: $error"
             )
-          )
-
-        case Left(error) =>
-          logger.error(s"[AmendIndividualCheckYourAnswersController.onPageLoadWithId] Failed to load the page: $error")
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 
   private def subcontractorInformationRows(
@@ -354,45 +357,46 @@ class AmendIndividualCheckYourAnswersController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID, subbieResourceRef: Long = -1L): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId = flowId.toString
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
 
-      ValidatedSubcontractor.build(request.userAnswers) match { // TODO DTR-9463: Does this need updated with id?
+        ValidatedSubcontractor.build(request.userAnswers) match { // TODO DTR-9463: Does this need updated with id?
 
-        case Left(error) =>
-          logger.error(
-            s"[AmendIndividualCheckYourAnswersController.onSubmitWithId] Validation failed: $error"
-          )
+          case Left(error) =>
+            logger.error(
+              s"[AmendIndividualCheckYourAnswersController.onSubmitWithId] Validation failed: $error"
+            )
 
-          Future.successful(
-            Redirect(routes.JourneyRecoveryController.onPageLoad())
-          )
+            Future.successful(
+              Redirect(routes.JourneyRecoveryController.onPageLoad())
+            )
 
-        case Right(_)
-            if request.userAnswers
-              .get(AmendCheckYourAnswersSubmittedPage(subJourneyId))
-              .contains(true) =>
-          logger.error(
-            "[AmendIndividualCheckYourAnswersController.onSubmitWithId] AmendCheckYourAnswersSubmittedPage already submitted"
-          )
+          case Right(_)
+              if request.userAnswers
+                .get(AmendCheckYourAnswersSubmittedPage(subJourneyId))
+                .contains(true) =>
+            logger.error(
+              "[AmendIndividualCheckYourAnswersController.onSubmitWithId] AmendCheckYourAnswersSubmittedPage already submitted"
+            )
 
-          Future.successful(
-            Redirect(routes.JourneyRecoveryController.onPageLoad())
-          )
+            Future.successful(
+              Redirect(routes.JourneyRecoveryController.onPageLoad())
+            )
 
-        case Right(_)
-            if !AmendmentHelper.individualHasChanges(
-              request.userAnswers
-            ) =>
-          handleNoChangesWithId(flowId)
+          case Right(_)
+              if !AmendmentHelper.individualHasChanges(
+                request.userAnswers
+              ) =>
+            handleNoChangesWithId(flowId)
 
-        case Right(_) =>
-          submitAmendJourneyWithId(
-            flowId,
-            request.userAnswers,
-            subbieResourceRef
-          )
-      }
+          case Right(_) =>
+            submitAmendJourneyWithId(
+              flowId,
+              request.userAnswers,
+              subbieResourceRef
+            )
+        }
     }
 
   private def submitAmendJourney(
@@ -675,43 +679,44 @@ class AmendIndividualCheckYourAnswersController @Inject() (
     }
 
   def onCancelWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId = flowId.toString
-      val cisId        = request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor))
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
+        val cisId        = request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor))
 
-      def recoveryRedirect = Redirect(routes.JourneyRecoveryController.onPageLoad())
+        def recoveryRedirect = Redirect(routes.JourneyRecoveryController.onPageLoad())
 
-      cisId match {
-        case Some(cisId) =>
-          val redirectCall =
-            amendJourneyExitRedirectWithId(
-              flowId,
-              request.userAnswers,
-              cisId
-            )
-
-          Future
-            .fromTry(
-              cleanupService.cleanAmend(request.userAnswers, subJourneyId)
-            )
-            .flatMap(sessionRepository.set)
-            .map { _ =>
-              Redirect(redirectCall)
-            }
-            .recover { case t =>
-              logger.error(
-                s"[AmendIndividualCheckYourAnswersController.onCancelWithId] " +
-                  s"Failed to clean amend user answers for session ${request.userAnswers.id}",
-                t
+        cisId match {
+          case Some(cisId) =>
+            val redirectCall =
+              amendJourneyExitRedirectWithId(
+                flowId,
+                request.userAnswers,
+                cisId
               )
-              recoveryRedirect
-            }
 
-        case None =>
-          logger.error(
-            "[AmendIndividualCheckYourAnswersController][onCancelWithId] - cisId missing from userAnswers"
-          )
-          Future.successful(recoveryRedirect)
-      }
+            Future
+              .fromTry(
+                cleanupService.cleanAmend(request.userAnswers, subJourneyId)
+              )
+              .flatMap(sessionRepository.set)
+              .map { _ =>
+                Redirect(redirectCall)
+              }
+              .recover { case t =>
+                logger.error(
+                  s"[AmendIndividualCheckYourAnswersController.onCancelWithId] " +
+                    s"Failed to clean amend user answers for session ${request.userAnswers.id}",
+                  t
+                )
+                recoveryRedirect
+              }
+
+          case None =>
+            logger.error(
+              "[AmendIndividualCheckYourAnswersController][onCancelWithId] - cisId missing from userAnswers"
+            )
+            Future.successful(recoveryRedirect)
+        }
     }
 }

@@ -151,101 +151,102 @@ class AmendCompanyConfirmationController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId = flowId.toString
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
 
-      val recoveryRedirect =
-        Redirect(routes.JourneyRecoveryController.onPageLoad())
+        val recoveryRedirect =
+          Redirect(routes.JourneyRecoveryController.onPageLoad())
 
-      val ua = request.userAnswers
+        val ua = request.userAnswers
 
-      if (!ua.get(AmendCheckYourAnswersSubmittedPage(subJourneyId)).contains(true)) {
-        logger.error(
-          "[AmendCompanyConfirmationController] Accessed without prior CYA submission"
-        )
-        Future.successful(recoveryRedirect)
-      } else {
-        ua.get(OriginalCompanyAnswersQuery) match { // TODO DTR-9463: Do I need to update query with id?
+        if (!ua.get(AmendCheckYourAnswersSubmittedPage(subJourneyId)).contains(true)) {
+          logger.error(
+            "[AmendCompanyConfirmationController] Accessed without prior CYA submission"
+          )
+          Future.successful(recoveryRedirect)
+        } else {
+          ua.get(OriginalCompanyAnswersQuery) match { // TODO DTR-9463: Do I need to update query with id?
 
-          case None =>
-            logger.error(
-              "[AmendCompanyConfirmationController] Missing OriginalCompanyAnswersQuery"
-            )
-            Future.successful(recoveryRedirect)
+            case None =>
+              logger.error(
+                "[AmendCompanyConfirmationController] Missing OriginalCompanyAnswersQuery"
+              )
+              Future.successful(recoveryRedirect)
 
-          case Some(originalCompanyAnswers) =>
-            ua.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
+            case Some(originalCompanyAnswers) =>
+              ua.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
 
-              case None =>
-                logger.error(
-                  "[AmendCompanyConfirmationController] Missing CisIdQuery"
-                )
-                Future.successful(recoveryRedirect)
+                case None =>
+                  logger.error(
+                    "[AmendCompanyConfirmationController] Missing CisIdQuery"
+                  )
+                  Future.successful(recoveryRedirect)
 
-              case Some(cisId) =>
-                ua.get(AmendJourneyTypePage(subJourneyId)) match {
+                case Some(cisId) =>
+                  ua.get(AmendJourneyTypePage(subJourneyId)) match {
 
-                  case Some(journeyType) =>
-                    val tableRows =
-                      CompanyAmendConfirmationViewModel.rows(
-                        originalCompanyAnswers,
-                        ua
-                      )
-
-                    val companyName =
-                      ua.get(CompanyNamePage(subJourneyId, AmendSubcontractor)).getOrElse(Messages("verify.noName"))
-
-                    val confirmationLink =
-                      AmendConfirmationLinks.build(
-                        journeyType,
-                        cisId,
-                        appConfig,
-                        Some(flowId)
-                      )
-
-                    val persistFinalUserAnswers =
-                      journeyType match {
-
-                        case AmendJourneyType.Standard =>
-                          sessionRepository
-                            .set(ua)
-                            .map(_ => ua)
-
-                        case AmendJourneyType.InsufficientInfo | AmendJourneyType.UnmatchedInfo =>
-                          verificationService.refreshVerificationBatches(
-                            ua
-                          )
-                      }
-
-                    persistFinalUserAnswers
-                      .map { _ =>
-                        Ok(
-                          view(
-                            tableRows,
-                            companyName,
-                            confirmationLink
-                          )
-                        )
-                      }
-                      .recover { case exception =>
-                        logger.error(
-                          "[AmendCompanyConfirmationController.onPageLoadWithId] " +
-                            "Failed to persist confirmation session data",
-                          exception
+                    case Some(journeyType) =>
+                      val tableRows =
+                        CompanyAmendConfirmationViewModel.rows(
+                          originalCompanyAnswers,
+                          ua
                         )
 
-                        recoveryRedirect
-                      }
+                      val companyName =
+                        ua.get(CompanyNamePage(subJourneyId, AmendSubcontractor)).getOrElse(Messages("verify.noName"))
 
-                  case None =>
-                    logger.error(
-                      "[AmendCompanyConfirmationController] Missing AmendJourneyTypePage"
-                    )
+                      val confirmationLink =
+                        AmendConfirmationLinks.build(
+                          journeyType,
+                          cisId,
+                          appConfig,
+                          Some(flowId)
+                        )
 
-                    Future.successful(recoveryRedirect)
-                }
-            }
+                      val persistFinalUserAnswers =
+                        journeyType match {
+
+                          case AmendJourneyType.Standard =>
+                            sessionRepository
+                              .set(ua)
+                              .map(_ => ua)
+
+                          case AmendJourneyType.InsufficientInfo | AmendJourneyType.UnmatchedInfo =>
+                            verificationService.refreshVerificationBatches(
+                              ua
+                            )
+                        }
+
+                      persistFinalUserAnswers
+                        .map { _ =>
+                          Ok(
+                            view(
+                              tableRows,
+                              companyName,
+                              confirmationLink
+                            )
+                          )
+                        }
+                        .recover { case exception =>
+                          logger.error(
+                            "[AmendCompanyConfirmationController.onPageLoadWithId] " +
+                              "Failed to persist confirmation session data",
+                            exception
+                          )
+
+                          recoveryRedirect
+                        }
+
+                    case None =>
+                      logger.error(
+                        "[AmendCompanyConfirmationController] Missing AmendJourneyTypePage"
+                      )
+
+                      Future.successful(recoveryRedirect)
+                  }
+              }
+          }
         }
-      }
     }
 }

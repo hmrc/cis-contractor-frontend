@@ -123,79 +123,80 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId = flowId.toString
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
 
-      contractorDetailsFinalValidationService
-        .refreshAndValidate(request.userAnswers, ContractorDetailsValidationTarget.VerifySubcontractors)
-        .flatMap { case (validatedAnswers, validation) =>
-          if (!validation.allComplete) {
-            Future.successful(
-              Redirect(
-                controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
-              ) // TODO DTR-9463: Final validation out of scope
-            )
-          } else {
-            validatedAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId)) match {
+        contractorDetailsFinalValidationService
+          .refreshAndValidate(request.userAnswers, ContractorDetailsValidationTarget.VerifySubcontractors)
+          .flatMap { case (validatedAnswers, validation) =>
+            if (!validation.allComplete) {
+              Future.successful(
+                Redirect(
+                  controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
+                ) // TODO DTR-9463: Final validation out of scope
+              )
+            } else {
+              validatedAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId)) match {
 
-              case Some(batch) =>
-                reviewInsufficientInfoService.buildViewModel(batch) match {
+                case Some(batch) =>
+                  reviewInsufficientInfoService.buildViewModel(batch) match {
 
-                  case Success(viewModel) =>
-                    if (viewModel.hasMissing || viewModel.hasReady) {
-                      for {
-                        updatedAnswers <-
-                          Future.fromTry(
-                            validatedAnswers.set(
-                              VerificationBatchReadinessPage(subJourneyId),
-                              viewModel.allReady
+                    case Success(viewModel) =>
+                      if (viewModel.hasMissing || viewModel.hasReady) {
+                        for {
+                          updatedAnswers <-
+                            Future.fromTry(
+                              validatedAnswers.set(
+                                VerificationBatchReadinessPage(subJourneyId),
+                                viewModel.allReady
+                              )
                             )
+                          _              <- sessionRepository.set(updatedAnswers)
+                        } yield Ok(view(viewModel))
+                      } else {
+                        logger.error(
+                          "[ReviewInsufficientInfoSubcontractorsController][onPageLoadWithId] - no missing or ready subcontractors in view model"
+                        )
+                        Future.successful(
+                          Redirect(
+                            controllers.routes.JourneyRecoveryController.onPageLoad()
                           )
-                        _              <- sessionRepository.set(updatedAnswers)
-                      } yield Ok(view(viewModel))
-                    } else {
+                        )
+                      }
+
+                    case Failure(error) =>
                       logger.error(
-                        "[ReviewInsufficientInfoSubcontractorsController][onPageLoadWithId] - no missing or ready subcontractors in view model"
+                        "[ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId] Failed to build view model",
+                        error
                       )
+
                       Future.successful(
                         Redirect(
                           controllers.routes.JourneyRecoveryController.onPageLoad()
                         )
                       )
-                    }
+                  }
 
-                  case Failure(error) =>
-                    logger.error(
-                      "[ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId] Failed to build view model",
-                      error
-                    )
-
-                    Future.successful(
-                      Redirect(
-                        controllers.routes.JourneyRecoveryController.onPageLoad()
-                      )
-                    )
-                }
-
-              case None =>
-                logger.error(
-                  "[ReviewInsufficientInfoSubcontractorsController][onPageLoadWithId] - CurrentVerificationBatchResponsePage missing from userAnswers"
-                )
-                Future.successful(
-                  Redirect(
-                    controllers.routes.JourneyRecoveryController.onPageLoad()
+                case None =>
+                  logger.error(
+                    "[ReviewInsufficientInfoSubcontractorsController][onPageLoadWithId] - CurrentVerificationBatchResponsePage missing from userAnswers"
                   )
-                )
+                  Future.successful(
+                    Redirect(
+                      controllers.routes.JourneyRecoveryController.onPageLoad()
+                    )
+                  )
+              }
             }
           }
-        }
-        .recover { case t =>
-          logger.error(
-            "[ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId] Failed final contractor validation",
-            t
-          )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-        }
+          .recover { case t =>
+            logger.error(
+              "[ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId] Failed final contractor validation",
+              t
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
     }
 
   def onSubmit(): Action[AnyContent] =
@@ -220,25 +221,26 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId = flowId.toString
-      for {
-        withContext <- Future.fromTry(
-                         request.userAnswers.set(
-                           FinalValidationContextPage, // TODO DTR-9463: Final validation out of scope of ticket
-                           FinalValidationContext.VerifySubcontractor
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
+        for {
+          withContext <- Future.fromTry(
+                           request.userAnswers.set(
+                             FinalValidationContextPage, // TODO DTR-9463: Final validation out of scope of ticket
+                             FinalValidationContext.VerifySubcontractor
+                           )
                          )
-                       )
-        withSource  <- Future.fromTry(
-                         withContext.set(
-                           VerifyFinalValidationSourcePage, // TODO DTR-9463: Final validation out of scope of ticket
-                           VerifyFinalValidationSource.ReviewInsufficientInfoSubcontractors
+          withSource  <- Future.fromTry(
+                           withContext.set(
+                             VerifyFinalValidationSourcePage, // TODO DTR-9463: Final validation out of scope of ticket
+                             VerifyFinalValidationSource.ReviewInsufficientInfoSubcontractors
+                           )
                          )
-                       )
-        _           <- sessionRepository.set(withSource)
-      } yield Redirect(
-        controllers.verify.routes.ContinueVerificationSubmissionController
-          .onSubmit() // TODO DTR-9463: Final validation out of scope of ticket
-      )
+          _           <- sessionRepository.set(withSource)
+        } yield Redirect(
+          controllers.verify.routes.ContinueVerificationSubmissionController
+            .onSubmit() // TODO DTR-9463: Final validation out of scope of ticket
+        )
     }
 }

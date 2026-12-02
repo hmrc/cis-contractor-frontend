@@ -94,32 +94,33 @@ class AmendTrustCheckYourAnswersController @Inject() (
   }
 
   def onPageLoadWithId(flowId: UUID, subbieResourceRef: Long = -1L): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)) { implicit request =>
-      val subJourneyId = flowId.toString
-      val ua           = request.userAnswers
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)) {
+      implicit request =>
+        val subJourneyId = flowId.toString
+        val ua           = request.userAnswers
 
-      ValidatedTrust.buildForAmend(ua) match {
-        case Right(_) =>
-          val isVerified = AmendControllerUtils.isVerifiedForAmendJourney(ua, subJourneyId)
-          val trustName  = SubcontractorNameDisplayHelper.trustDisplayName(ua, AmendMode, subJourneyId)
+        ValidatedTrust.buildForAmend(ua) match {
+          case Right(_) =>
+            val isVerified = AmendControllerUtils.isVerifiedForAmendJourney(ua, subJourneyId)
+            val trustName  = SubcontractorNameDisplayHelper.trustDisplayName(ua, AmendMode, subJourneyId)
 
-          val subcontractorInformationList =
-            SummaryListViewModel(rows = subcontractorInformationRowsWithId(flowId, ua, isVerified).flatten)
+            val subcontractorInformationList =
+              SummaryListViewModel(rows = subcontractorInformationRowsWithId(flowId, ua, isVerified).flatten)
 
-          val detailsList =
-            SummaryListViewModel(rows = detailsRowsWithId(flowId, ua, isVerified).flatten)
+            val detailsList =
+              SummaryListViewModel(rows = detailsRowsWithId(flowId, ua, isVerified).flatten)
 
-          val submitUrl =
-            controllers.amend.trust.routes.AmendTrustCheckYourAnswersController
-              .onSubmitWithId(flowId, subbieResourceRef)
-          val cancelUrl = controllers.amend.trust.routes.AmendTrustCheckYourAnswersController.onCancelWithId(flowId)
+            val submitUrl =
+              controllers.amend.trust.routes.AmendTrustCheckYourAnswersController
+                .onSubmitWithId(flowId, subbieResourceRef)
+            val cancelUrl = controllers.amend.trust.routes.AmendTrustCheckYourAnswersController.onCancelWithId(flowId)
 
-          Ok(view(subcontractorInformationList, detailsList, trustName, submitUrl, cancelUrl))
+            Ok(view(subcontractorInformationList, detailsList, trustName, submitUrl, cancelUrl))
 
-        case Left(error) =>
-          logger.error(s"[AmendTrustCheckYourAnswersController.onPageLoad] Failed to load the page: $error")
-          Redirect(routes.JourneyRecoveryController.onPageLoad())
-      }
+          case Left(error) =>
+            logger.error(s"[AmendTrustCheckYourAnswersController.onPageLoad] Failed to load the page: $error")
+            Redirect(routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 
   private def subcontractorInformationRows(
@@ -393,42 +394,43 @@ class AmendTrustCheckYourAnswersController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID, subbieResourceRef: Long = -1L): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId = flowId.toString
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
 
-      ValidatedTrust.buildForAmend(request.userAnswers, subJourneyId) match {
+        ValidatedTrust.buildForAmend(request.userAnswers, subJourneyId) match {
 
-        case Left(error) =>
-          logger.error(
-            s"[AmendTrustCheckYourAnswersController.onSubmitWithId] Validation failed: $error"
-          )
+          case Left(error) =>
+            logger.error(
+              s"[AmendTrustCheckYourAnswersController.onSubmitWithId] Validation failed: $error"
+            )
 
-          Future.successful(
-            Redirect(routes.JourneyRecoveryController.onPageLoad())
-          )
+            Future.successful(
+              Redirect(routes.JourneyRecoveryController.onPageLoad())
+            )
 
-        case Right(_)
-            if request.userAnswers
-              .get(AmendCheckYourAnswersSubmittedPage(subJourneyId))
-              .contains(true) =>
-          logger.error(
-            "[AmendTrustCheckYourAnswersController.onSubmitWithId] AmendCheckYourAnswersSubmittedPage already submitted"
-          )
+          case Right(_)
+              if request.userAnswers
+                .get(AmendCheckYourAnswersSubmittedPage(subJourneyId))
+                .contains(true) =>
+            logger.error(
+              "[AmendTrustCheckYourAnswersController.onSubmitWithId] AmendCheckYourAnswersSubmittedPage already submitted"
+            )
 
-          Future.successful(
-            Redirect(routes.JourneyRecoveryController.onPageLoad())
-          )
+            Future.successful(
+              Redirect(routes.JourneyRecoveryController.onPageLoad())
+            )
 
-        case Right(_) if !AmendmentHelper.trustHasChanges(request.userAnswers) =>
-          handleNoChangesWithId(flowId)
+          case Right(_) if !AmendmentHelper.trustHasChanges(request.userAnswers) =>
+            handleNoChangesWithId(flowId)
 
-        case Right(_) =>
-          submitAmendJourneyWithId(
-            flowId,
-            request.userAnswers,
-            subbieResourceRef
-          )
-      }
+          case Right(_) =>
+            submitAmendJourneyWithId(
+              flowId,
+              request.userAnswers,
+              subbieResourceRef
+            )
+        }
     }
 
   private def submitAmendJourney(
@@ -706,42 +708,43 @@ class AmendTrustCheckYourAnswersController @Inject() (
     }
 
   def onCancelWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
 
-      val subJourneyId = flowId.toString
+        val subJourneyId = flowId.toString
 
-      request.userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
-        case Some(id) =>
-          val redirectCall =
-            noChangesRedirect(
-              request.userAnswers,
-              id
-            )
-
-          Future
-            .fromTry(
-              cleanupService.cleanAmend(request.userAnswers)
-            )
-            .flatMap(sessionRepository.set)
-            .map { _ =>
-              Redirect(redirectCall)
-            }
-            .recover { case t =>
-              logger.error(
-                s"[AmendTrustCheckYourAnswersController.onCancel] " +
-                  s"Failed to clean amend user answers for session ${request.userAnswers.id}",
-                t
+        request.userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
+          case Some(id) =>
+            val redirectCall =
+              noChangesRedirect(
+                request.userAnswers,
+                id
               )
 
-              Redirect(
-                routes.JourneyRecoveryController.onPageLoad()
+            Future
+              .fromTry(
+                cleanupService.cleanAmend(request.userAnswers)
               )
-            }
-        case _        =>
-          logger.error(
-            s"[AmendTrustCheckYourAnswersController.onCancel] - no cisId"
-          )
-          Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
-      }
+              .flatMap(sessionRepository.set)
+              .map { _ =>
+                Redirect(redirectCall)
+              }
+              .recover { case t =>
+                logger.error(
+                  s"[AmendTrustCheckYourAnswersController.onCancel] " +
+                    s"Failed to clean amend user answers for session ${request.userAnswers.id}",
+                  t
+                )
+
+                Redirect(
+                  routes.JourneyRecoveryController.onPageLoad()
+                )
+              }
+          case _        =>
+            logger.error(
+              s"[AmendTrustCheckYourAnswersController.onCancel] - no cisId"
+            )
+            Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+        }
     }
 }

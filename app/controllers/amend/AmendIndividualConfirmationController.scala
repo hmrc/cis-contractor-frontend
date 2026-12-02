@@ -77,27 +77,28 @@ class AmendIndividualConfirmationController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
 
-      val subJourneyId = flowId.toString
+        val subJourneyId = flowId.toString
 
-      val userAnswers =
-        request.userAnswers
+        val userAnswers =
+          request.userAnswers
 
-      if (
-        !userAnswers
-          .get(AmendCheckYourAnswersSubmittedPage(subJourneyId))
-          .contains(true)
-      ) {
-        logger.error(
-          "[AmendIndividualConfirmationController.onPageLoadWithId] " +
-            "Accessed without prior CYA submission"
-        )
+        if (
+          !userAnswers
+            .get(AmendCheckYourAnswersSubmittedPage(subJourneyId))
+            .contains(true)
+        ) {
+          logger.error(
+            "[AmendIndividualConfirmationController.onPageLoadWithId] " +
+              "Accessed without prior CYA submission"
+          )
 
-        Future.successful(journeyRecoveryRedirect)
-      } else {
-        renderConfirmation(userAnswers)
-      }
+          Future.successful(journeyRecoveryRedirect)
+        } else {
+          renderConfirmation(userAnswers)
+        }
     }
 
   private def renderConfirmation(

@@ -146,7 +146,7 @@ object AmendPartnershipConfirmationViewModel {
 
     Seq(
       yesNoRow(
-        PartnershipAddressYesNoPage(subJourneyId,AmendSubcontractor),
+        PartnershipAddressYesNoPage(subJourneyId, AmendSubcontractor),
         messages("partnershipAddressYesNo.checkYourAnswersLabel"),
         original.addressYesNo,
         current
@@ -211,7 +211,8 @@ object AmendPartnershipConfirmationViewModel {
     current: UserAnswers,
     subJourneyId: String
   )(implicit messages: Messages): Seq[Seq[TableRow]] = {
-    val currentMethods = current.get(PartnershipContactMethodOptionsPage(subJourneyId, AmendSubcontractor)).getOrElse(Set.empty)
+    val currentMethods =
+      current.get(PartnershipContactMethodOptionsPage(subJourneyId, AmendSubcontractor)).getOrElse(Set.empty)
 
     Seq(
       yesNoRow(
@@ -236,13 +237,13 @@ object AmendPartnershipConfirmationViewModel {
         current
       ),
       fieldRow(
-        PartnershipPhoneNumberPage(subJourneyId,AmendSubcontractor),
+        PartnershipPhoneNumberPage(subJourneyId, AmendSubcontractor),
         messages("partnershipPhoneNumber.checkYourAnswersLabel"),
         original.phone,
         current
       ),
       fieldRow(
-        PartnershipMobileNumberPage(subJourneyId,AmendSubcontractor),
+        PartnershipMobileNumberPage(subJourneyId, AmendSubcontractor),
         messages("partnershipMobileNumber.checkYourAnswersLabel"),
         original.mobile,
         current
@@ -299,13 +300,13 @@ object AmendPartnershipConfirmationViewModel {
   ): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        PartnershipWorksReferenceNumberYesNoPage(subJourneyId,AmendSubcontractor),
+        PartnershipWorksReferenceNumberYesNoPage(subJourneyId, AmendSubcontractor),
         messages("partnershipWorksReferenceNumberYesNo.checkYourAnswersLabel"),
         original.nominatedPartnerWorksReferenceYesNo,
         current
       ),
       fieldRow(
-        PartnershipWorksReferenceNumberPage(subJourneyId,AmendSubcontractor),
+        PartnershipWorksReferenceNumberPage(subJourneyId, AmendSubcontractor),
         messages("partnershipWorksReferenceNumber.checkYourAnswersLabel"),
         original.nominatedPartnerWorksReference,
         current
@@ -335,13 +336,13 @@ object AmendPartnershipConfirmationViewModel {
   ): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        PartnershipHasUtrYesNoPage(subJourneyId,AmendSubcontractor),
+        PartnershipHasUtrYesNoPage(subJourneyId, AmendSubcontractor),
         messages("partnershipHasUtrYesNo.checkYourAnswersLabel"),
         original.hasUtrYesNo,
         current
       ),
       fieldRow(
-        PartnershipUniqueTaxpayerReferencePage(subJourneyId,AmendSubcontractor),
+        PartnershipUniqueTaxpayerReferencePage(subJourneyId, AmendSubcontractor),
         messages("partnershipUniqueTaxpayerReference.checkYourAnswersLabel"),
         original.utr,
         current
@@ -371,13 +372,13 @@ object AmendPartnershipConfirmationViewModel {
   ): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        PartnershipNominatedPartnerUtrYesNoPage(subJourneyId,AmendSubcontractor),
+        PartnershipNominatedPartnerUtrYesNoPage(subJourneyId, AmendSubcontractor),
         messages("partnershipNominatedPartnerUtrYesNo.checkYourAnswersLabel"),
         original.nominatedPartnerUtrYesNo,
         current
       ),
       fieldRow(
-        PartnershipNominatedPartnerUtrPage(subJourneyId,AmendSubcontractor),
+        PartnershipNominatedPartnerUtrPage(subJourneyId, AmendSubcontractor),
         messages("partnershipNominatedPartnerUtr.checkYourAnswersLabel"),
         original.nominatedPartnerUtr,
         current
@@ -407,13 +408,13 @@ object AmendPartnershipConfirmationViewModel {
   ): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        PartnershipNominatedPartnerCrnYesNoPage(subJourneyId,AmendSubcontractor),
+        PartnershipNominatedPartnerCrnYesNoPage(subJourneyId, AmendSubcontractor),
         messages("partnershipNominatedPartnerCrnYesNo.checkYourAnswersLabel"),
         original.nominatedPartnerCrnYesNo,
         current
       ),
       fieldRow(
-        PartnershipNominatedPartnerCrnPage(subJourneyId,AmendSubcontractor),
+        PartnershipNominatedPartnerCrnPage(subJourneyId, AmendSubcontractor),
         messages("partnershipNominatedPartnerCrn.checkYourAnswersLabel"),
         original.nominatedPartnerCrn,
         current
@@ -447,13 +448,13 @@ object AmendPartnershipConfirmationViewModel {
   ): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        PartnershipNominatedPartnerNinoYesNoPage(subJourneyId,AmendSubcontractor),
+        PartnershipNominatedPartnerNinoYesNoPage(subJourneyId, AmendSubcontractor),
         messages("partnershipNominatedPartnerNinoYesNo.checkYourAnswersLabel"),
         original.nominatedPartnerNinoYesNo,
         current
       ),
       fieldRow(
-        PartnershipNominatedPartnerNinoPage(subJourneyId,AmendSubcontractor),
+        PartnershipNominatedPartnerNinoPage(subJourneyId, AmendSubcontractor),
         messages("partnershipNominatedPartnerNino.checkYourAnswersLabel"),
         original.nominatedPartnerNino,
         current

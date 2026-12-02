@@ -209,7 +209,11 @@ object SubcontractorCleanup {
       .flatMap(removeTrustSubcontractor)
       .flatMap(_.remove(TypeOfSubcontractorPage))
 
-  def removeAllSubcontractor(userAnswers: UserAnswers, subJourneyId: String, namespace: JourneyNamespace): Try[UserAnswers] =
+  def removeAllSubcontractor(
+    userAnswers: UserAnswers,
+    subJourneyId: String,
+    namespace: JourneyNamespace
+  ): Try[UserAnswers] =
     removeIndividualSoleTraderSubcontractor(userAnswers, subJourneyId, namespace)
       .flatMap(removeLimitedCompanySubcontractor(_, subJourneyId, namespace))
       .flatMap(removePartnershipSubcontractor(_, subJourneyId, namespace))

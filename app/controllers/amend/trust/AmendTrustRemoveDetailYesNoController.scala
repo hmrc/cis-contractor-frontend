@@ -165,44 +165,45 @@ class AmendTrustRemoveDetailYesNoController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, subcontractorDetail: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId = flowId.toString
-      val formAction   =
-        Some(
-          controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
-            .onSubmitWithId(flowId, subcontractorDetail)
-        )
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
+        val formAction   =
+          Some(
+            controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
+              .onSubmitWithId(flowId, subcontractorDetail)
+          )
 
-      SubcontractorNameDisplayHelper
-        .getTrustDisplayName(request.userAnswers, AmendMode, subJourneyId, AmendSubcontractor)
-        .map { trustName =>
-          withValidDetail(subcontractorDetail) { detailType =>
-            if (!detailIsPresent(detailType, request.userAnswers)) {
-              logger.error(
-                s"[AmendTrustRemoveDetailYesNoController][onPageLoadWithId] - detail missing, detail=$subcontractorDetail"
-              )
+        SubcontractorNameDisplayHelper
+          .getTrustDisplayName(request.userAnswers, AmendMode, subJourneyId, AmendSubcontractor)
+          .map { trustName =>
+            withValidDetail(subcontractorDetail) { detailType =>
+              if (!detailIsPresent(detailType, request.userAnswers)) {
+                logger.error(
+                  s"[AmendTrustRemoveDetailYesNoController][onPageLoadWithId] - detail missing, detail=$subcontractorDetail"
+                )
 
-              Future.successful(journeyRecovery)
+                Future.successful(journeyRecovery)
 
-            } else {
-              val form = formProvider()
+              } else {
+                val form = formProvider()
 
-              val messages =
-                messagesApi.preferred(request)
+                val messages =
+                  messagesApi.preferred(request)
 
-              val subcontractorDetailTitle =
-                messages(detailType.messageKey)
+                val subcontractorDetailTitle =
+                  messages(detailType.messageKey)
 
-              Future.successful(Ok(view(trustName, subcontractorDetail, subcontractorDetailTitle, form, formAction)))
+                Future.successful(Ok(view(trustName, subcontractorDetail, subcontractorDetailTitle, form, formAction)))
+              }
             }
           }
-        }
-        .getOrElse {
-          logger.error(
-            "[AmendTrustRemoveDetailYesNoController][onPageLoadWithId] - trust name missing from userAnswers"
-          )
-          Future.successful(journeyRecovery)
-        }
+          .getOrElse {
+            logger.error(
+              "[AmendTrustRemoveDetailYesNoController][onPageLoadWithId] - trust name missing from userAnswers"
+            )
+            Future.successful(journeyRecovery)
+          }
     }
 
   def onSubmit(subcontractorDetail: String): Action[AnyContent] = (identify andThen getData andThen requireData).async {
@@ -262,75 +263,76 @@ class AmendTrustRemoveDetailYesNoController @Inject() (
   }
 
   def onSubmitWithId(flowId: UUID, subcontractorDetail: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId = flowId.toString
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
 
-      SubcontractorNameDisplayHelper
-        .getTrustDisplayName(request.userAnswers, AmendMode, subJourneyId, AmendSubcontractor)
-        .map { trustName =>
-          withValidDetail(subcontractorDetail) { detailType =>
-            if (!detailIsPresent(detailType, request.userAnswers)) {
-              logger.error(
-                s"[AmendTrustRemoveDetailYesNoController][onSubmitWithId] - detail missing, detail=$subcontractorDetail"
-              )
+        SubcontractorNameDisplayHelper
+          .getTrustDisplayName(request.userAnswers, AmendMode, subJourneyId, AmendSubcontractor)
+          .map { trustName =>
+            withValidDetail(subcontractorDetail) { detailType =>
+              if (!detailIsPresent(detailType, request.userAnswers)) {
+                logger.error(
+                  s"[AmendTrustRemoveDetailYesNoController][onSubmitWithId] - detail missing, detail=$subcontractorDetail"
+                )
 
-              Future.successful(journeyRecovery)
+                Future.successful(journeyRecovery)
 
-            } else {
-              formProvider()
-                .bindFromRequest()
-                .fold(
-                  formWithErrors =>
-                    val messages =
-                      messagesApi.preferred(request)
+              } else {
+                formProvider()
+                  .bindFromRequest()
+                  .fold(
+                    formWithErrors =>
+                      val messages =
+                        messagesApi.preferred(request)
 
-                    val subcontractorDetailTitle =
-                      messages(detailType.messageKey)
+                      val subcontractorDetailTitle =
+                        messages(detailType.messageKey)
 
-                    Future.successful(
-                      BadRequest(
-                        view(
-                          trustName,
-                          subcontractorDetail,
-                          subcontractorDetailTitle,
-                          formWithErrors,
-                          Some(
-                            controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
-                              .onSubmitWithId(flowId, subcontractorDetail)
+                      Future.successful(
+                        BadRequest(
+                          view(
+                            trustName,
+                            subcontractorDetail,
+                            subcontractorDetailTitle,
+                            formWithErrors,
+                            Some(
+                              controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
+                                .onSubmitWithId(flowId, subcontractorDetail)
+                            )
                           )
                         )
                       )
-                    )
-                  ,
-                  value =>
-                    (for {
-                      updatedAnswers <-
-                        Future.fromTry(
-                          request.userAnswers
-                            .set(AmendTrustRemoveDetailYesNoPage(detailType, Some(subJourneyId)), value)
-                            .flatMap(
-                              _.remove(AmendTrustRemoveDetailYesNoPage(detailType, Some(subJourneyId)))
-                            )
+                    ,
+                    value =>
+                      (for {
+                        updatedAnswers <-
+                          Future.fromTry(
+                            request.userAnswers
+                              .set(AmendTrustRemoveDetailYesNoPage(detailType, Some(subJourneyId)), value)
+                              .flatMap(
+                                _.remove(AmendTrustRemoveDetailYesNoPage(detailType, Some(subJourneyId)))
+                              )
+                          )
+                        _              <- sessionRepository.set(updatedAnswers)
+                      } yield Redirect(
+                        controllers.amend.trust.routes.AmendTrustCheckYourAnswersController.onPageLoadWithId(flowId).url
+                      )).recover { case ex =>
+                        logger.error(
+                          s"Failed to save remove detail answer for '$subcontractorDetail'",
+                          ex
                         )
-                      _              <- sessionRepository.set(updatedAnswers)
-                    } yield Redirect(
-                      controllers.amend.trust.routes.AmendTrustCheckYourAnswersController.onPageLoadWithId(flowId).url
-                    )).recover { case ex =>
-                      logger.error(
-                        s"Failed to save remove detail answer for '$subcontractorDetail'",
-                        ex
-                      )
-                      journeyRecovery
-                    }
-                )
+                        journeyRecovery
+                      }
+                  )
+              }
             }
           }
-        }
-        .getOrElse {
-          logger.error(
-            "[AmendTrustRemoveDetailYesNoController][onSubmitWithId] - trust name missing from userAnswers"
-          )
-          Future.successful(journeyRecovery)
-        }
+          .getOrElse {
+            logger.error(
+              "[AmendTrustRemoveDetailYesNoController][onSubmitWithId] - trust name missing from userAnswers"
+            )
+            Future.successful(journeyRecovery)
+          }
     }
 }

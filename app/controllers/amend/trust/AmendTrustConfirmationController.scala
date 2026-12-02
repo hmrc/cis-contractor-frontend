@@ -141,90 +141,91 @@ class AmendTrustConfirmationController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId     = flowId.toString
-      val recoveryRedirect = Redirect(routes.JourneyRecoveryController.onPageLoad())
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId     = flowId.toString
+        val recoveryRedirect = Redirect(routes.JourneyRecoveryController.onPageLoad())
 
-      val ua = request.userAnswers
+        val ua = request.userAnswers
 
-      if (!ua.get(AmendCheckYourAnswersSubmittedPage(subJourneyId)).contains(true)) {
-        logger.error("[AmendTrustConfirmationController] Accessed without prior CYA submission")
-        Future.successful(recoveryRedirect)
-      } else {
-        ua.get(OriginalTrustAnswersQuery) match { // TODO DTR-9463: Do we need to update queries with id?
-          case None                       =>
-            logger.error("[AmendTrustConfirmationController] Missing OriginalTrustAnswersQuery")
-            Future.successful(recoveryRedirect)
-          case Some(originalTrustAnswers) =>
-            ua.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
-              case None =>
-                logger.error("[AmendTrustConfirmationController] Missing CisIdQuery")
-                Future.successful(recoveryRedirect)
+        if (!ua.get(AmendCheckYourAnswersSubmittedPage(subJourneyId)).contains(true)) {
+          logger.error("[AmendTrustConfirmationController] Accessed without prior CYA submission")
+          Future.successful(recoveryRedirect)
+        } else {
+          ua.get(OriginalTrustAnswersQuery) match { // TODO DTR-9463: Do we need to update queries with id?
+            case None                       =>
+              logger.error("[AmendTrustConfirmationController] Missing OriginalTrustAnswersQuery")
+              Future.successful(recoveryRedirect)
+            case Some(originalTrustAnswers) =>
+              ua.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
+                case None =>
+                  logger.error("[AmendTrustConfirmationController] Missing CisIdQuery")
+                  Future.successful(recoveryRedirect)
 
-              case Some(cisId) =>
-                ua.get(AmendJourneyTypePage(subJourneyId)) match {
+                case Some(cisId) =>
+                  ua.get(AmendJourneyTypePage(subJourneyId)) match {
 
-                  case Some(journeyType) =>
-                    val tableRows =
-                      TrustAmendConfirmationViewModel.rows(
-                        originalTrustAnswers,
-                        ua,
-                        Some(subJourneyId)
-                      )
+                    case Some(journeyType) =>
+                      val tableRows =
+                        TrustAmendConfirmationViewModel.rows(
+                          originalTrustAnswers,
+                          ua,
+                          Some(subJourneyId)
+                        )
 
-                    val trustName =
-                      trustDisplayName(ua, Some(subJourneyId))
+                      val trustName =
+                        trustDisplayName(ua, Some(subJourneyId))
 
-                    val confirmationLink =
-                      AmendConfirmationLinks.build(
-                        journeyType,
-                        cisId,
-                        appConfig,
-                        Some(flowId)
-                      )
+                      val confirmationLink =
+                        AmendConfirmationLinks.build(
+                          journeyType,
+                          cisId,
+                          appConfig,
+                          Some(flowId)
+                        )
 
-                    val persistFinalUserAnswers =
-                      journeyType match {
+                      val persistFinalUserAnswers =
+                        journeyType match {
 
-                        case AmendJourneyType.Standard =>
-                          sessionRepository
-                            .set(ua)
-                            .map(_ => ua)
+                          case AmendJourneyType.Standard =>
+                            sessionRepository
+                              .set(ua)
+                              .map(_ => ua)
 
-                        case AmendJourneyType.InsufficientInfo | AmendJourneyType.UnmatchedInfo =>
-                          verificationService.refreshVerificationBatches(ua)
-                      }
+                          case AmendJourneyType.InsufficientInfo | AmendJourneyType.UnmatchedInfo =>
+                            verificationService.refreshVerificationBatches(ua)
+                        }
 
-                    persistFinalUserAnswers
-                      .map { _ =>
-                        Ok(
-                          view(
-                            tableRows,
-                            trustName,
-                            confirmationLink
+                      persistFinalUserAnswers
+                        .map { _ =>
+                          Ok(
+                            view(
+                              tableRows,
+                              trustName,
+                              confirmationLink
+                            )
                           )
-                        )
-                      }
-                      .recover { case exception =>
-                        logger.error(
-                          "[AmendTrustConfirmationController.onPageLoadWithId] " +
-                            "Failed to persist confirmation session data",
-                          exception
-                        )
+                        }
+                        .recover { case exception =>
+                          logger.error(
+                            "[AmendTrustConfirmationController.onPageLoadWithId] " +
+                              "Failed to persist confirmation session data",
+                            exception
+                          )
 
-                        recoveryRedirect
-                      }
+                          recoveryRedirect
+                        }
 
-                  case None =>
-                    logger.error(
-                      "[AmendTrustConfirmationController] Missing AmendJourneyTypePage"
-                    )
+                    case None =>
+                      logger.error(
+                        "[AmendTrustConfirmationController] Missing AmendJourneyTypePage"
+                      )
 
-                    Future.successful(recoveryRedirect)
-                }
-            }
+                      Future.successful(recoveryRedirect)
+                  }
+              }
+          }
         }
-      }
     }
 
   private def trustDisplayName(ua: UserAnswers, subJourneyId: Option[String] = None)(implicit

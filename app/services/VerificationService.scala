@@ -125,11 +125,11 @@ class VerificationService @Inject() (
     }
 
   def getCurrentVerificationBatch(
-                                   userAnswers: UserAnswers,
-                                   subJourneyId: Option[String] = None,
-                                   namespace: Option[JourneyNamespace] = None
-                                 )(implicit
-                                                                                                                              hc: HeaderCarrier
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit
+    hc: HeaderCarrier
   ): Future[UserAnswers] =
     (subJourneyId, namespace) match {
       case (Some(id), Some(journeyNamespace)) =>
@@ -143,7 +143,7 @@ class VerificationService @Inject() (
           updated  <- Future.fromTry(userAnswers.set(CurrentVerificationBatchResponsePage(id), response))
           _        <- sessionRepository.set(updated)
         } yield updated
-      case _     =>
+      case _                                  =>
         for {
           instanceId <- userAnswers
                           .get(CisIdQuery)

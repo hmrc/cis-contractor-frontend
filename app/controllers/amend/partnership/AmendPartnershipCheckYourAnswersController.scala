@@ -95,33 +95,35 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
   }
 
   def onPageLoadWithId(flowId: UUID, subbieResourceRef: Long = -1L): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)) { implicit request =>
-      val subJourneyId = flowId.toString
-      val ua           = request.userAnswers
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)) {
+      implicit request =>
+        val subJourneyId = flowId.toString
+        val ua           = request.userAnswers
 
-      ValidatedPartnership.buildForAmend(ua, Some(subJourneyId)) match {
-        case Right(_) =>
-          val isVerified = AmendControllerUtils.isVerifiedForAmendJourney(ua, subJourneyId)
+        ValidatedPartnership.buildForAmend(ua, Some(subJourneyId)) match {
+          case Right(_) =>
+            val isVerified = AmendControllerUtils.isVerifiedForAmendJourney(ua, subJourneyId)
 
-          val partnershipName              = SubcontractorNameDisplayHelper.partnershipDisplayName(ua, AmendMode, Some(subJourneyId))
-          val subcontractorInformationList =
-            SummaryListViewModel(rows = subcontractorInformationRows(ua, isVerified).flatten)
+            val partnershipName              =
+              SubcontractorNameDisplayHelper.partnershipDisplayName(ua, AmendMode, Some(subJourneyId))
+            val subcontractorInformationList =
+              SummaryListViewModel(rows = subcontractorInformationRows(ua, isVerified).flatten)
 
-          val detailsList =
-            SummaryListViewModel(rows = detailsRows(ua, isVerified).flatten)
+            val detailsList =
+              SummaryListViewModel(rows = detailsRows(ua, isVerified).flatten)
 
-          val submitUrl =
-            controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController
-              .onSubmitWithId(flowId, subbieResourceRef)
-          val cancelUrl =
-            controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController.onCancelWithId(flowId)
+            val submitUrl =
+              controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController
+                .onSubmitWithId(flowId, subbieResourceRef)
+            val cancelUrl =
+              controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController.onCancelWithId(flowId)
 
-          Ok(view(subcontractorInformationList, detailsList, partnershipName, submitUrl, cancelUrl))
+            Ok(view(subcontractorInformationList, detailsList, partnershipName, submitUrl, cancelUrl))
 
-        case Left(error) =>
-          logger.error(s"[AmendPartnershipCheckYourAnswersController.onPageLoad] Failed to load the page: $error")
-          Redirect(routes.JourneyRecoveryController.onPageLoad())
-      }
+          case Left(error) =>
+            logger.error(s"[AmendPartnershipCheckYourAnswersController.onPageLoad] Failed to load the page: $error")
+            Redirect(routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 
   private def subcontractorInformationRows(
@@ -539,49 +541,50 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
     flowId: UUID,
     subbieResourceRef: Long = -1L
   ): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId = flowId.toString
-      ValidatedPartnership.buildForAmend(request.userAnswers, Some(subJourneyId)) match {
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
+        ValidatedPartnership.buildForAmend(request.userAnswers, Some(subJourneyId)) match {
 
-        case Left(error) =>
-          logger.error(
-            s"[AmendPartnershipCheckYourAnswersController.onSubmitWithId] " +
-              s"Validation failed: $error"
-          )
-
-          Future.successful(
-            Redirect(
-              routes.JourneyRecoveryController.onPageLoad()
+          case Left(error) =>
+            logger.error(
+              s"[AmendPartnershipCheckYourAnswersController.onSubmitWithId] " +
+                s"Validation failed: $error"
             )
-          )
 
-        case Right(_)
-            if request.userAnswers
-              .get(AmendCheckYourAnswersSubmittedPage(subJourneyId))
-              .contains(true) =>
-          logger.error(
-            "[AmendPartnershipCheckYourAnswersController.onSubmitWithId] AmendCheckYourAnswersSubmittedPage already submitted"
-          )
-
-          Future.successful(
-            Redirect(
-              routes.JourneyRecoveryController.onPageLoad()
+            Future.successful(
+              Redirect(
+                routes.JourneyRecoveryController.onPageLoad()
+              )
             )
-          )
 
-        case Right(_)
-            if !AmendmentHelper.partnershipHasChanges(
-              request.userAnswers
-            ) =>
-          handleNoChangesWithId(flowId)
+          case Right(_)
+              if request.userAnswers
+                .get(AmendCheckYourAnswersSubmittedPage(subJourneyId))
+                .contains(true) =>
+            logger.error(
+              "[AmendPartnershipCheckYourAnswersController.onSubmitWithId] AmendCheckYourAnswersSubmittedPage already submitted"
+            )
 
-        case Right(_) =>
-          submitAmendJourneyWithId(
-            flowId,
-            request.userAnswers,
-            subbieResourceRef
-          )
-      }
+            Future.successful(
+              Redirect(
+                routes.JourneyRecoveryController.onPageLoad()
+              )
+            )
+
+          case Right(_)
+              if !AmendmentHelper.partnershipHasChanges(
+                request.userAnswers
+              ) =>
+            handleNoChangesWithId(flowId)
+
+          case Right(_) =>
+            submitAmendJourneyWithId(
+              flowId,
+              request.userAnswers,
+              subbieResourceRef
+            )
+        }
     }
 
   private def submitAmendJourney(
@@ -873,37 +876,38 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
     }
 
   def onCancelWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor)) match {
-        case Some(id) =>
-          val redirectCall =
-            noChangesRedirect(
-              request.userAnswers,
-              id
-            )
-
-          Future
-            .fromTry(
-              cleanupService.cleanAmend(request.userAnswers)
-            )
-            .flatMap(sessionRepository.set)
-            .map { _ =>
-              Redirect(redirectCall)
-            }
-            .recover { case t =>
-              logger.error(
-                s"[AmendPartnershipCheckYourAnswersController.onCancel] " +
-                  s"Failed to clean amend user answers for session ${request.userAnswers.id}",
-                t
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor)) match {
+          case Some(id) =>
+            val redirectCall =
+              noChangesRedirect(
+                request.userAnswers,
+                id
               )
 
-              Redirect(
-                routes.JourneyRecoveryController.onPageLoad()
+            Future
+              .fromTry(
+                cleanupService.cleanAmend(request.userAnswers)
               )
-            }
-        case None     =>
-          logger.error(s"[AmendPartnershipCheckYourAnswersController.onCancelWithId] - No cisId")
-          Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
-      }
+              .flatMap(sessionRepository.set)
+              .map { _ =>
+                Redirect(redirectCall)
+              }
+              .recover { case t =>
+                logger.error(
+                  s"[AmendPartnershipCheckYourAnswersController.onCancel] " +
+                    s"Failed to clean amend user answers for session ${request.userAnswers.id}",
+                  t
+                )
+
+                Redirect(
+                  routes.JourneyRecoveryController.onPageLoad()
+                )
+              }
+          case None     =>
+            logger.error(s"[AmendPartnershipCheckYourAnswersController.onCancelWithId] - No cisId")
+            Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+        }
     }
 }

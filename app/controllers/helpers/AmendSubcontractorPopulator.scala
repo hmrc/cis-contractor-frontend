@@ -74,7 +74,8 @@ object AmendSubcontractorPopulator {
                          Individualorsoletrader
                        ) // TODO DTR-9463: Do I need to update page with amend path?
             updated <- updated.set(IndividualNamesOptionsPage(id, AmendSubcontractor), individualNamesOptions)
-            updated <- setOptional(updated, TradingNameOfSubcontractorPage(id, AmendSubcontractor), subcontractor.tradingName)
+            updated <-
+              setOptional(updated, TradingNameOfSubcontractorPage(id, AmendSubcontractor), subcontractor.tradingName)
             updated <- setOptional(updated, SubcontractorNamePage(id, AmendSubcontractor), name)
             updated <- updated.set(SubAddressYesNoPage(id, AmendSubcontractor), hasAddress)
             updated <- setOptional(updated, AddressOfSubcontractorPage(id, AmendSubcontractor), address)
@@ -84,9 +85,12 @@ object AmendSubcontractorPopulator {
                        } else {
                          Try(updated)
                        }
-            updated <- setOptional(updated, IndividualEmailAddressPage(id, AmendSubcontractor), subcontractor.emailAddress)
-            updated <- setOptional(updated, IndividualPhoneNumberPage(id, AmendSubcontractor), subcontractor.phoneNumber)
-            updated <- setOptional(updated, IndividualMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
+            updated <-
+              setOptional(updated, IndividualEmailAddressPage(id, AmendSubcontractor), subcontractor.emailAddress)
+            updated <-
+              setOptional(updated, IndividualPhoneNumberPage(id, AmendSubcontractor), subcontractor.phoneNumber)
+            updated <-
+              setOptional(updated, IndividualMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
             updated <- updated.set(
                          OriginalSubcontractorQuery,
                          subcontractor
@@ -96,14 +100,27 @@ object AmendSubcontractorPopulator {
                          AmendSubbieResourceRefQuery,
                          subcontractor.subbieResourceRef
                        ) // TODO DTR-9463: Do I need to update query with id?
-            updated <- updated.set(UniqueTaxpayerReferenceYesNoPage(id, AmendSubcontractor), subcontractor.utr.isDefined)
-            updated <- setOptional(updated, SubcontractorsUniqueTaxpayerReferencePage(id, AmendSubcontractor), subcontractor.utr)
-            updated <- updated.set(NationalInsuranceNumberYesNoPage(id, AmendSubcontractor), subcontractor.nino.isDefined)
+            updated <-
+              updated.set(UniqueTaxpayerReferenceYesNoPage(id, AmendSubcontractor), subcontractor.utr.isDefined)
+            updated <-
+              setOptional(updated, SubcontractorsUniqueTaxpayerReferencePage(id, AmendSubcontractor), subcontractor.utr)
+            updated <-
+              updated.set(NationalInsuranceNumberYesNoPage(id, AmendSubcontractor), subcontractor.nino.isDefined)
             updated <- setOptional(updated, SubNationalInsuranceNumberPage(id, AmendSubcontractor), subcontractor.nino)
-            updated <- updated.set(WorksReferenceNumberYesNoPage(id, AmendSubcontractor), subcontractor.worksReferenceNumber.isDefined)
-            updated <- setOptional(updated, WorksReferenceNumberPage(id, AmendSubcontractor), subcontractor.worksReferenceNumber)
-            updated <- updated.set(ShowVerificationDetailsPage(id, AmendSubcontractor), shouldShowVerificationDetails(subcontractor))
-            updated <- updated.set(CisIdQuery(id, AmendSubcontractor), cisId) // TODO DTR-9463: Do I need to update query with amend path?
+            updated <- updated.set(
+                         WorksReferenceNumberYesNoPage(id, AmendSubcontractor),
+                         subcontractor.worksReferenceNumber.isDefined
+                       )
+            updated <-
+              setOptional(updated, WorksReferenceNumberPage(id, AmendSubcontractor), subcontractor.worksReferenceNumber)
+            updated <- updated.set(
+                         ShowVerificationDetailsPage(id, AmendSubcontractor),
+                         shouldShowVerificationDetails(subcontractor)
+                       )
+            updated <- updated.set(
+                         CisIdQuery(id, AmendSubcontractor),
+                         cisId
+                       ) // TODO DTR-9463: Do I need to update query with amend path?
             updated <-
               updated.set(OriginalIndividualAnswersQuery, original) // TODO DTR-9463: Do I need to update query with id?
           } yield updated
@@ -193,10 +210,13 @@ object AmendSubcontractorPopulator {
             updated <- updated.set(CompanyAddressYesNoPage(id, AmendSubcontractor), hasAddress)
             updated <- setOptional(updated, CompanyAddressPage(id, AmendSubcontractor), address)
             updated <- updated.set(AddCompanyContactMethodsYesNoPage(id, AmendSubcontractor), methods.nonEmpty)
-            updated <- if (methods.nonEmpty) updated.set(CompanyContactMethodOptionsPage(id, AmendSubcontractor), methods) else Try(updated)
+            updated <- if (methods.nonEmpty)
+                         updated.set(CompanyContactMethodOptionsPage(id, AmendSubcontractor), methods)
+                       else Try(updated)
             updated <- setOptional(updated, CompanyEmailAddressPage(id, AmendSubcontractor), subcontractor.emailAddress)
             updated <- setOptional(updated, CompanyPhoneNumberPage(id, AmendSubcontractor), subcontractor.phoneNumber)
-            updated <- setOptional(updated, CompanyMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
+            updated <-
+              setOptional(updated, CompanyMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
             updated <- updated.set(CompanyUtrYesNoPage(id, AmendSubcontractor), subcontractor.utr.isDefined)
             updated <- updated.set(
                          OriginalSubcontractorQuery,
@@ -223,7 +243,8 @@ object AmendSubcontractorPopulator {
                          ShowVerificationDetailsPage(id, AmendSubcontractor),
                          shouldShowVerificationDetails(subcontractor)
                        )
-            updated <- updated.set(CisIdQuery(id, AmendSubcontractor), cisId) // TODO DTR-9463: Do I need to update query amend?
+            updated <-
+              updated.set(CisIdQuery(id, AmendSubcontractor), cisId) // TODO DTR-9463: Do I need to update query amend?
             updated <-
               updated.set(OriginalCompanyAnswersQuery, original) // TODO DTR-9463: Do I need to update query with id?
           } yield updated
@@ -319,10 +340,12 @@ object AmendSubcontractorPopulator {
             updated <- updated.set(TrustAddressYesNoPage(id, AmendSubcontractor), hasAddress)
             updated <- setOptional(updated, TrustAddressPage(id, AmendSubcontractor), address)
             updated <- updated.set(AddTrustContactMethodsYesNoPage(id, AmendSubcontractor), methods.nonEmpty)
-            updated <- if (methods.nonEmpty) updated.set(TrustContactMethodOptionsPage(id, AmendSubcontractor), methods) else Try(updated)
+            updated <- if (methods.nonEmpty) updated.set(TrustContactMethodOptionsPage(id, AmendSubcontractor), methods)
+                       else Try(updated)
             updated <- setOptional(updated, TrustEmailAddressPage(id, AmendSubcontractor), subcontractor.emailAddress)
             updated <- setOptional(updated, TrustPhoneNumberPage(id, AmendSubcontractor), subcontractor.phoneNumber)
-            updated <- setOptional(updated, TrustMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
+            updated <-
+              setOptional(updated, TrustMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
             updated <- updated.set(
                          OriginalSubcontractorQuery,
                          subcontractor
@@ -334,8 +357,12 @@ object AmendSubcontractorPopulator {
                        ) // TODO DTR-9463: Do I need to update query with id?
             updated <- updated.set(TrustUtrYesNoPage(id, AmendSubcontractor), subcontractor.utr.isDefined)
             updated <- setOptional(updated, TrustUtrPage(id, AmendSubcontractor), subcontractor.utr)
-            updated <- updated.set(TrustWorksReferenceYesNoPage(id, AmendSubcontractor), subcontractor.worksReferenceNumber.isDefined)
-            updated <- setOptional(updated, TrustWorksReferencePage(id, AmendSubcontractor), subcontractor.worksReferenceNumber)
+            updated <- updated.set(
+                         TrustWorksReferenceYesNoPage(id, AmendSubcontractor),
+                         subcontractor.worksReferenceNumber.isDefined
+                       )
+            updated <-
+              setOptional(updated, TrustWorksReferencePage(id, AmendSubcontractor), subcontractor.worksReferenceNumber)
             updated <- updated.set(
                          ShowVerificationDetailsPage(id, AmendSubcontractor),
                          shouldShowVerificationDetails(subcontractor)
@@ -424,24 +451,42 @@ object AmendSubcontractorPopulator {
             updated <- setOptional(updated, PartnershipAddressPage(id, AmendSubcontractor), address)
             updated <- updated.set(AddPartnershipContactMethodsYesNoPage(id, AmendSubcontractor), methods.nonEmpty)
             updated <-
-              if (methods.nonEmpty) updated.set(PartnershipContactMethodOptionsPage(id, AmendSubcontractor), methods) else Try(updated)
-            updated <- setOptional(updated, PartnershipEmailAddressPage(id, AmendSubcontractor), subcontractor.emailAddress)
-            updated <- setOptional(updated, PartnershipPhoneNumberPage(id, AmendSubcontractor), subcontractor.phoneNumber)
-            updated <- setOptional(updated, PartnershipMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
+              if (methods.nonEmpty) updated.set(PartnershipContactMethodOptionsPage(id, AmendSubcontractor), methods)
+              else Try(updated)
+            updated <-
+              setOptional(updated, PartnershipEmailAddressPage(id, AmendSubcontractor), subcontractor.emailAddress)
+            updated <-
+              setOptional(updated, PartnershipPhoneNumberPage(id, AmendSubcontractor), subcontractor.phoneNumber)
+            updated <-
+              setOptional(updated, PartnershipMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
             updated <- updated.set(PartnershipHasUtrYesNoPage(id, AmendSubcontractor), subcontractor.utr.isDefined)
-            updated <- setOptional(updated, PartnershipUniqueTaxpayerReferencePage(id, AmendSubcontractor), subcontractor.utr)
+            updated <-
+              setOptional(updated, PartnershipUniqueTaxpayerReferencePage(id, AmendSubcontractor), subcontractor.utr)
             updated <- setOptional(
                          updated,
                          PartnershipNominatedPartnerNamePage(id, AmendSubcontractor),
                          nominatedPartnerName
                        )
-            updated <- updated.set(PartnershipNominatedPartnerUtrYesNoPage(id, AmendSubcontractor), subcontractor.partnerUtr.isDefined)
-            updated <- setOptional(updated, PartnershipNominatedPartnerUtrPage(id, AmendSubcontractor), subcontractor.partnerUtr)
-            updated <- updated.set(ShowVerificationDetailsPage(id, AmendSubcontractor), shouldShowVerificationDetails(subcontractor))
-            updated <- updated.set(PartnershipNominatedPartnerNinoYesNoPage(id, AmendSubcontractor), subcontractor.nino.isDefined)
-            updated <- setOptional(updated, PartnershipNominatedPartnerNinoPage(id, AmendSubcontractor), subcontractor.nino)
-            updated <- updated.set(PartnershipNominatedPartnerCrnYesNoPage(id, AmendSubcontractor), subcontractor.crn.isDefined)
-            updated <- setOptional(updated, PartnershipNominatedPartnerCrnPage(id, AmendSubcontractor), subcontractor.crn)
+            updated <- updated.set(
+                         PartnershipNominatedPartnerUtrYesNoPage(id, AmendSubcontractor),
+                         subcontractor.partnerUtr.isDefined
+                       )
+            updated <-
+              setOptional(updated, PartnershipNominatedPartnerUtrPage(id, AmendSubcontractor), subcontractor.partnerUtr)
+            updated <- updated.set(
+                         ShowVerificationDetailsPage(id, AmendSubcontractor),
+                         shouldShowVerificationDetails(subcontractor)
+                       )
+            updated <- updated.set(
+                         PartnershipNominatedPartnerNinoYesNoPage(id, AmendSubcontractor),
+                         subcontractor.nino.isDefined
+                       )
+            updated <-
+              setOptional(updated, PartnershipNominatedPartnerNinoPage(id, AmendSubcontractor), subcontractor.nino)
+            updated <-
+              updated.set(PartnershipNominatedPartnerCrnYesNoPage(id, AmendSubcontractor), subcontractor.crn.isDefined)
+            updated <-
+              setOptional(updated, PartnershipNominatedPartnerCrnPage(id, AmendSubcontractor), subcontractor.crn)
             updated <- updated.set(
                          OriginalSubcontractorQuery,
                          subcontractor
@@ -452,8 +497,15 @@ object AmendSubcontractorPopulator {
                          subcontractor.subbieResourceRef
                        ) // TODO DTR-9463: Do I need to update query with id?
             updated <-
-              updated.set(PartnershipWorksReferenceNumberYesNoPage(id, AmendSubcontractor), subcontractor.worksReferenceNumber.isDefined)
-            updated <- setOptional(updated, PartnershipWorksReferenceNumberPage(id, AmendSubcontractor), subcontractor.worksReferenceNumber)
+              updated.set(
+                PartnershipWorksReferenceNumberYesNoPage(id, AmendSubcontractor),
+                subcontractor.worksReferenceNumber.isDefined
+              )
+            updated <- setOptional(
+                         updated,
+                         PartnershipWorksReferenceNumberPage(id, AmendSubcontractor),
+                         subcontractor.worksReferenceNumber
+                       )
             updated <- updated.set(CisIdQuery(id, AmendSubcontractor), cisId)
             updated <- updated.set(
                          OriginalPartnershipAnswersQuery,

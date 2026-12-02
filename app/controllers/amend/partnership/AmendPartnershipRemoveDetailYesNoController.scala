@@ -79,7 +79,8 @@ class AmendPartnershipRemoveDetailYesNoController @Inject() (
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[String] =
     subJourneyId match {
-      case Some(id) => SubcontractorNameDisplayHelper.getPartnershipDisplayName(userAnswers, AmendMode, id, AmendSubcontractor)
+      case Some(id) =>
+        SubcontractorNameDisplayHelper.getPartnershipDisplayName(userAnswers, AmendMode, id, AmendSubcontractor)
       case None     => SubcontractorNameDisplayHelper.getPartnershipDisplayName(userAnswers, AmendMode)
     }
 
@@ -88,7 +89,8 @@ class AmendPartnershipRemoveDetailYesNoController @Inject() (
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[String] =
     subJourneyId match {
-      case Some(id) => SubcontractorNameDisplayHelper.getPartnerDisplayName(userAnswers, AmendMode, id, AmendSubcontractor)
+      case Some(id) =>
+        SubcontractorNameDisplayHelper.getPartnerDisplayName(userAnswers, AmendMode, id, AmendSubcontractor)
       case None     => SubcontractorNameDisplayHelper.getPartnerDisplayName(userAnswers, AmendMode)
     }
 
@@ -256,26 +258,27 @@ class AmendPartnershipRemoveDetailYesNoController @Inject() (
     flowId: UUID,
     subcontractorDetail: String
   ): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      val subJourneyId = flowId.toString
-      val formAction   = Some(
-        controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
-          .onSubmitWithId(flowId, subcontractorDetail)
-      )
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
+        val formAction   = Some(
+          controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
+            .onSubmitWithId(flowId, subcontractorDetail)
+        )
 
-      withDetailContext(subcontractorDetail, Some(subJourneyId)) { (detailTitle, detailName) =>
-        Future.successful(
-          Ok(
-            view(
-              formProvider(),
-              subcontractorDetail,
-              detailTitle,
-              detailName,
-              formAction
+        withDetailContext(subcontractorDetail, Some(subJourneyId)) { (detailTitle, detailName) =>
+          Future.successful(
+            Ok(
+              view(
+                formProvider(),
+                subcontractorDetail,
+                detailTitle,
+                detailName,
+                formAction
+              )
             )
           )
-        )
-      }
+        }
     }
 
   def onSubmit(
@@ -330,55 +333,57 @@ class AmendPartnershipRemoveDetailYesNoController @Inject() (
     flowId: UUID,
     subcontractorDetail: String
   ): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async { implicit request =>
-      withDetailContext(subcontractorDetail) { (detailTitle, detailName) =>
-        val subJourneyId = flowId.toString
-        val formAction   = Some(
-          controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
-            .onSubmitWithId(flowId, subcontractorDetail)
-        )
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        withDetailContext(subcontractorDetail) { (detailTitle, detailName) =>
+          val subJourneyId = flowId.toString
+          val formAction   = Some(
+            controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
+              .onSubmitWithId(flowId, subcontractorDetail)
+          )
 
-        formProvider()
-          .bindFromRequest()
-          .fold(
-            formWithErrors =>
-              Future.successful(
-                BadRequest(
-                  view(
-                    formWithErrors,
-                    subcontractorDetail,
-                    detailTitle,
-                    detailName,
-                    formAction
-                  )
-                )
-              ),
-            value =>
-              (for {
-                updatedAnswers <-
-                  Future.fromTry(
-                    request.userAnswers.set(
-                      AmendPartnershipRemoveDetailYesNoPage(subcontractorDetail, Some(subJourneyId)),
-                      value
+          formProvider()
+            .bindFromRequest()
+            .fold(
+              formWithErrors =>
+                Future.successful(
+                  BadRequest(
+                    view(
+                      formWithErrors,
+                      subcontractorDetail,
+                      detailTitle,
+                      detailName,
+                      formAction
                     )
                   )
+                ),
+              value =>
+                (for {
+                  updatedAnswers <-
+                    Future.fromTry(
+                      request.userAnswers.set(
+                        AmendPartnershipRemoveDetailYesNoPage(subcontractorDetail, Some(subJourneyId)),
+                        value
+                      )
+                    )
 
-                _ <- sessionRepository.set(updatedAnswers)
+                  _ <- sessionRepository.set(updatedAnswers)
 
-              } yield Redirect(
-                controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController.onPageLoadWithId(flowId)
-              )).recover { case ex =>
-                logger.error(
-                  s"Failed to save remove subcontractorDetail answer for '$subcontractorDetail'",
-                  ex
-                )
+                } yield Redirect(
+                  controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController
+                    .onPageLoadWithId(flowId)
+                )).recover { case ex =>
+                  logger.error(
+                    s"Failed to save remove subcontractorDetail answer for '$subcontractorDetail'",
+                    ex
+                  )
 
-                Redirect(
-                  controllers.routes.JourneyRecoveryController
-                    .onPageLoad()
-                )
-              }
-          )
-      }
+                  Redirect(
+                    controllers.routes.JourneyRecoveryController
+                      .onPageLoad()
+                  )
+                }
+            )
+        }
     }
 }
