@@ -1248,7 +1248,8 @@ class VerifyNavigatorSpec extends SpecBase {
               SelectSubcontractorsToReverifyPage(scopedId),
               CheckMode,
               emptyUserAnswers
-            ) mustBe controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId)
+            ) mustBe controllers.verify.routes.NoSubcontractorsSelectedWarningController
+              .onPageLoadCheckModeWithId(flowId)
           }
         }
       }
