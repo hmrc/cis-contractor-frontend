@@ -895,4 +895,39 @@ class ValidatedSubcontractorSpec extends SpecBase with Matchers {
       ValidatedSubcontractor.build(ua) mustBe Left(InvalidAnswer(IndividualContactMethodOptionsPage))
     }
   }
+
+  ".build with a subjourney id" - {
+
+    val id = "11111111-1111-1111-1111-111111111111"
+
+    val minRequiredForTab =
+      emptyUserAnswers
+        .setOrException(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Individualorsoletrader)
+        .setOrException(IndividualNamesOptionsPage(id), Set(IndividualNamesOptions.SubcontractorName))
+        .setOrException(SubcontractorNamePage(id), subcontractorName)
+        .setOrException(SubAddressYesNoPage(id), false)
+        .setOrException(AddIndividualContactMethodsYesNoPage(id), false)
+        .setOrException(UniqueTaxpayerReferenceYesNoPage(id), false)
+        .setOrException(NationalInsuranceNumberYesNoPage(id), false)
+        .setOrException(WorksReferenceNumberYesNoPage(id), false)
+
+    "must use the tab's names options even when the root names options differ" in {
+      val ua = minRequiredForTab.setOrException(IndividualNamesOptionsPage, Set(IndividualNamesOptions.TradingName))
+
+      inside(ValidatedSubcontractor.build(ua, id)) { case Right(validated) =>
+        validated.subcontractorName mustBe Some(subcontractorName)
+        validated.tradingName mustBe None
+      }
+    }
+
+    "must report the tab's names options page when it is missing" in {
+      val ua = minRequiredForTab
+        .remove(IndividualNamesOptionsPage(id))
+        .success
+        .value
+        .setOrException(IndividualNamesOptionsPage, Set(IndividualNamesOptions.SubcontractorName))
+
+      ValidatedSubcontractor.build(ua, id) mustBe Left(MissingAnswer(IndividualNamesOptionsPage(id)))
+    }
+  }
 }

@@ -35,9 +35,9 @@ import scala.concurrent.Future
 
 class NationalInsuranceNumberYesNoControllerSpec extends SpecBase with MockitoSugar {
 
-  private val formProvider = new NationalInsuranceNumberYesNoFormProvider()
-  private val form         = formProvider()
-  private val submitAction = controllers.add.routes.NationalInsuranceNumberYesNoController.onSubmit(NormalMode)
+  private val formProvider      = new NationalInsuranceNumberYesNoFormProvider()
+  private val form              = formProvider()
+  private lazy val submitAction = controllers.add.routes.NationalInsuranceNumberYesNoController.onSubmit(NormalMode)
 
   private lazy val nationalInsuranceNumberRoute: String =
     controllers.add.routes.NationalInsuranceNumberYesNoController.onPageLoad(NormalMode).url

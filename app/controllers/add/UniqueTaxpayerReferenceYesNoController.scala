@@ -116,9 +116,11 @@ class UniqueTaxpayerReferenceYesNoController @Inject() (
       val page         = UniqueTaxpayerReferenceYesNoPage(id)
       val submitAction = routes.UniqueTaxpayerReferenceYesNoController.onSubmitWithId(flowId, mode)
       subcontractorNameExtractor
-        .getSubcontractorName(request.userAnswers, mode)
+        .getSubcontractorName(request.userAnswers, mode, id)
         .fold {
-          logger.error("[UniqueTaxpayerReferenceYesNoController][onPageLoad] - subcontractor name missing or invalid")
+          logger.error(
+            "[UniqueTaxpayerReferenceYesNoController][onPageLoadWithId] - subcontractor name missing or invalid"
+          )
           recoveryRedirect
         } { subcontractorName =>
           val filledForm = request.userAnswers.get(page).fold(form)(form.fill)

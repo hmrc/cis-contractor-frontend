@@ -16,7 +16,7 @@
 
 package controllers.add
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import forms.add.AddIndividualContactMethodsYesNoFormProvider
 import models.add.SubcontractorName
@@ -33,11 +33,11 @@ import views.html.add.AddIndividualContactMethodsYesNoView
 
 import scala.concurrent.Future
 
-class AddIndividualContactMethodsYesNoControllerSpec extends SpecBase with MockitoSugar {
+class AddIndividualContactMethodsYesNoControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
 
-  private val formProvider = new AddIndividualContactMethodsYesNoFormProvider()
-  private val form         = formProvider()
-  private val submitAction = controllers.add.routes.AddIndividualContactMethodsYesNoController.onSubmit(NormalMode)
+  private val formProvider      = new AddIndividualContactMethodsYesNoFormProvider()
+  private val form              = formProvider()
+  private lazy val submitAction = controllers.add.routes.AddIndividualContactMethodsYesNoController.onSubmit(NormalMode)
 
   private lazy val addIndividualContactMethodsYesNoRoute =
     controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoad(NormalMode).url
@@ -268,6 +268,85 @@ class AddIndividualContactMethodsYesNoControllerSpec extends SpecBase with Mocki
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+
+    "when using multi-tab journey" - {
+
+      val flowId            = java.util.UUID.randomUUID()
+      val id                = flowId.toString
+      lazy val routeWithId  =
+        controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode).url
+      lazy val submitWithId =
+        controllers.add.routes.AddIndividualContactMethodsYesNoController.onSubmitWithId(flowId, NormalMode)
+
+      val uaForTab: UserAnswers =
+        emptyUserAnswers
+          .set(queries.CisIdQuery(id), "AB12")
+          .success
+          .value
+          .setOrException(SubcontractorNamePage(id), subcontractorName)
+
+      "must fill the form from the tab's answer, not the root answer" in {
+        val ua          = uaForTab
+          .setOrException(AddIndividualContactMethodsYesNoPage(id), false)
+          .setOrException(AddIndividualContactMethodsYesNoPage, true)
+        val application = applicationBuilder(userAnswers = Some(ua)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, routeWithId)
+          val result  = route(application, request).value
+          val view    = application.injector.instanceOf[AddIndividualContactMethodsYesNoView]
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual view(form.fill(false), NormalMode, name, submitWithId)(
+            request,
+            messages(application)
+          ).toString
+        }
+      }
+
+      "must save under the tab and redirect to the tab's contact options page when Yes is submitted" in {
+        val mockSessionRepository = mock[SessionRepository]
+        val captor                = org.mockito.ArgumentCaptor.forClass(classOf[UserAnswers])
+        when(mockSessionRepository.set(captor.capture())) thenReturn Future.successful(true)
+
+        val application =
+          applicationBuilder(userAnswers = Some(uaForTab))
+            .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+            .build()
+
+        running(application) {
+          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", "true"))
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.add.routes.IndividualContactMethodOptionsController
+            .onPageLoadWithId(flowId, NormalMode)
+            .url
+          captor.getValue.get(AddIndividualContactMethodsYesNoPage(id)) mustBe Some(true)
+          captor.getValue.get(AddIndividualContactMethodsYesNoPage) mustBe None
+        }
+      }
+
+      "must redirect to the tab's UTR question when No is submitted" in {
+        val mockSessionRepository = mock[SessionRepository]
+        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+
+        val application =
+          applicationBuilder(userAnswers = Some(uaForTab))
+            .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+            .build()
+
+        running(application) {
+          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", "false"))
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.add.routes.UniqueTaxpayerReferenceYesNoController
+            .onPageLoadWithId(flowId, NormalMode)
+            .url
+        }
       }
     }
   }

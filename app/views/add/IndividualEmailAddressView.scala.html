@@ -14,6 +14,7 @@
  * limitations under the License.
  *@
 
+@import play.api.mvc.Call
 @import viewmodels.InputWidth._
 @import viewmodels.LabelSize.Large
 
@@ -25,11 +26,11 @@
     govukButton: GovukButton
 )
 
-@(form: Form[_], mode: Mode, subcontractorName: String)(implicit request: Request[_], messages: Messages)
+@(form: Form[_], mode: Mode, subcontractorName: String, submitAction: Call)(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = title(form, messages("individualEmailAddress.title"))) {
 
-    @formHelper(action = controllers.add.routes.IndividualEmailAddressController.onSubmit(mode)) {
+    @formHelper(action = submitAction) {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form))

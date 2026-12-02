@@ -24,6 +24,7 @@ import pages.add.trust._
 import play.api.mvc.Results.Redirect
 import utils.LoggingUtil
 
+import java.util.UUID
 import javax.inject.{Inject, Singleton}
 import play.api.mvc.{Call, Result}
 
@@ -36,16 +37,27 @@ class YesOrNoPageGuardService @Inject() extends LoggingUtil {
     yesOrNoPage: QuestionPage[Boolean],
     mode: Mode
   ): Result =
-    guardCheck match {
-      case Some(true)  => continueRoute
-      case Some(false) => Redirect(fetchRoute(yesOrNoPage, mode))
-      case _           =>
-        logger.error(s"[YesOrNoPageGuardService][yesOrNoPageRoute] - guard answer missing, page=$yesOrNoPage")
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+    redirectIfNotYes(guardCheck, yesOrNoPage, mode).getOrElse(continueRoute)
 
+  def redirectIfNotYes(guardCheck: Option[Boolean], yesOrNoPage: QuestionPage[Boolean], mode: Mode): Option[Result] =
+    guardCheck match {
+      case Some(true)  => None
+      case Some(false) => Some(Redirect(fetchRoute(yesOrNoPage, mode)))
+      case _           =>
+        logger.error(s"[YesOrNoPageGuardService][redirectIfNotYes] - guard answer missing, page=$yesOrNoPage")
+        Some(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
     }
 
   private def fetchRoute(page: QuestionPage[Boolean], mode: Mode): Call = page match {
+    case AddIndividualContactMethodsYesNoPage(id) =>
+      controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(UUID.fromString(id), mode)
+    case UniqueTaxpayerReferenceYesNoPage(id)     =>
+      controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoadWithId(UUID.fromString(id), mode)
+    case NationalInsuranceNumberYesNoPage(id)     =>
+      controllers.add.routes.NationalInsuranceNumberYesNoController.onPageLoadWithId(UUID.fromString(id), mode)
+    case WorksReferenceNumberYesNoPage(id)        =>
+      controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoadWithId(UUID.fromString(id), mode)
+
     case AddIndividualContactMethodsYesNoPage =>
       controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoad(mode)
     case UniqueTaxpayerReferenceYesNoPage     =>

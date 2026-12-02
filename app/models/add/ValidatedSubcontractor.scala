@@ -43,9 +43,15 @@ object ValidatedSubcontractor extends Validation {
       tradingName                    <- getNamesPageValue(
                                           answers,
                                           TradingNameOfSubcontractorPage,
+                                          IndividualNamesOptionsPage,
                                           IndividualNamesOptions.TradingName
                                         )
-      subcontractorName              <- getNamesPageValue(answers, SubcontractorNamePage, IndividualNamesOptions.SubcontractorName)
+      subcontractorName              <- getNamesPageValue(
+                                          answers,
+                                          SubcontractorNamePage,
+                                          IndividualNamesOptionsPage,
+                                          IndividualNamesOptions.SubcontractorName
+                                        )
       address                        <- getOptionalPageValue(answers, AddressOfSubcontractorPage, SubAddressYesNoPage)
       individualContactMethodOptions <-
         getOptionalPageValue(answers, IndividualContactMethodOptionsPage, AddIndividualContactMethodsYesNoPage)
@@ -100,10 +106,15 @@ object ValidatedSubcontractor extends Validation {
       tradingName                    <- getNamesPageValue(
                                           answers,
                                           TradingNameOfSubcontractorPage(id),
+                                          IndividualNamesOptionsPage(id),
                                           IndividualNamesOptions.TradingName
                                         )
-      subcontractorName              <-
-        getNamesPageValue(answers, SubcontractorNamePage(id), IndividualNamesOptions.SubcontractorName)
+      subcontractorName              <- getNamesPageValue(
+                                          answers,
+                                          SubcontractorNamePage(id),
+                                          IndividualNamesOptionsPage(id),
+                                          IndividualNamesOptions.SubcontractorName
+                                        )
       address                        <- getOptionalPageValue(answers, AddressOfSubcontractorPage(id), SubAddressYesNoPage(id))
       individualContactMethodOptions <-
         getOptionalPageValue(answers, IndividualContactMethodOptionsPage(id), AddIndividualContactMethodsYesNoPage(id))
@@ -171,16 +182,17 @@ object ValidatedSubcontractor extends Validation {
   private def getNamesPageValue[A](
     userAnswers: UserAnswers,
     questionPage: QuestionPage[A],
+    namesPage: QuestionPage[Set[IndividualNamesOptions]],
     expectedNamesOption: IndividualNamesOptions
   )(implicit
     reads: Reads[A]
   ): Either[ValidationError, Option[A]] =
     (
       userAnswers.get(questionPage),
-      userAnswers.get(IndividualNamesOptionsPage)
+      userAnswers.get(namesPage)
     ) match {
       case (_, None)                                                                                           =>
-        Left(MissingAnswer(IndividualNamesOptionsPage))
+        Left(MissingAnswer(namesPage))
       case (Some(value), Some(individualNamesOptions)) if individualNamesOptions.contains(expectedNamesOption) =>
         Right(Some(value))
       case (None, Some(individualNamesOptions)) if !individualNamesOptions.contains(expectedNamesOption)       =>

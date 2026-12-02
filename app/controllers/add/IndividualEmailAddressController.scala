@@ -32,6 +32,7 @@ import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import utils.SubcontractorNameExtractor
 import views.html.add.IndividualEmailAddressView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -44,6 +45,7 @@ class IndividualEmailAddressController @Inject() (
   requireData: DataRequiredAction,
   formProvider: IndividualEmailAddressFormProvider,
   subcontractorNameExtractor: SubcontractorNameExtractor,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: IndividualEmailAddressView
 )(implicit ec: ExecutionContext)
@@ -69,7 +71,14 @@ class IndividualEmailAddressController @Inject() (
             case None        => form
             case Some(value) => form.fill(value)
           }
-          Ok(view(preparedForm, mode, subcontractorName))
+          Ok(
+            view(
+              preparedForm,
+              mode,
+              subcontractorName,
+              controllers.add.routes.IndividualEmailAddressController.onSubmit(mode)
+            )
+          )
 
         case (Some(_), false) =>
           Redirect(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(mode))
@@ -95,7 +104,17 @@ class IndividualEmailAddressController @Inject() (
       } yield form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName))),
+          formWithErrors =>
+            Future.successful(
+              BadRequest(
+                view(
+                  formWithErrors,
+                  mode,
+                  subcontractorName,
+                  controllers.add.routes.IndividualEmailAddressController.onSubmit(mode)
+                )
+              )
+            ),
           value =>
             for {
               updatedAnswers <- Future.fromTry(request.userAnswers.set(IndividualEmailAddressPage, value))
@@ -109,4 +128,62 @@ class IndividualEmailAddressController @Inject() (
           Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
         }
   }
+
+  def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
+      val id                = flowId.toString
+      val contactOption     = request.userAnswers.get(IndividualContactMethodOptionsPage(id))
+      val subcontractorName = subcontractorNameExtractor.getSubcontractorName(request.userAnswers, mode, id)
+      val emailIsAvailable  = contactOption.exists(_.contains(ContactMethodOptions.Email))
+
+      (subcontractorName, emailIsAvailable) match {
+        case (Some(name), true) =>
+          val page         = IndividualEmailAddressPage(id)
+          val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+          Ok(
+            view(
+              preparedForm,
+              mode,
+              name,
+              controllers.add.routes.IndividualEmailAddressController.onSubmitWithId(flowId, mode)
+            )
+          )
+        case (Some(_), false)   =>
+          Redirect(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, mode))
+        case _                  =>
+          logger.error(
+            "[IndividualEmailAddressController][onPageLoadWithId] - subcontractor name missing from userAnswers"
+          )
+          Redirect(routes.JourneyRecoveryController.onPageLoad())
+      }
+    }
+
+  def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+      val id                = flowId.toString
+      val submitAction      = controllers.add.routes.IndividualEmailAddressController.onSubmitWithId(flowId, mode)
+      val contactOption     = request.userAnswers.get(IndividualContactMethodOptionsPage(id))
+      val subcontractorName = subcontractorNameExtractor.getSubcontractorName(request.userAnswers, mode, id)
+      val emailIsAvailable  = contactOption.exists(_.contains(ContactMethodOptions.Email))
+
+      (for {
+        name <- subcontractorName
+        if emailIsAvailable
+      } yield form
+        .bindFromRequest()
+        .fold(
+          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, name, submitAction))),
+          value =>
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(IndividualEmailAddressPage(id), value))
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(navigator.nextPage(IndividualEmailAddressPage(id), mode, updatedAnswers))
+        ))
+        .getOrElse {
+          logger.error(
+            "[IndividualEmailAddressController][onSubmitWithId] - subcontractor name missing or email not selected"
+          )
+          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        }
+    }
 }

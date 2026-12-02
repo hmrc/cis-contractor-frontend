@@ -17,9 +17,10 @@
 package controllers.add
 
 import com.google.inject.Inject
-import controllers.actions.{DataRequiredAction, DataRetrievalAction, IdentifierAction}
+import controllers.actions.*
+import models.CheckMode
 import models.add.ValidatedSubcontractor
-import pages.add.CheckYourAnswersSubmittedPage
+import pages.add.{CheckYourAnswersSubmittedPage, SubcontractorsUniqueTaxpayerReferencePage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -30,6 +31,7 @@ import viewmodels.checkAnswers.add.*
 import viewmodels.govuk.summarylist.*
 import views.html.add.CheckYourAnswersView
 
+import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}
 
 class CheckYourAnswersController @Inject() (
@@ -37,6 +39,7 @@ class CheckYourAnswersController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   subcontractorService: SubcontractorService,
   sessionRepository: SessionRepository,
@@ -47,10 +50,6 @@ class CheckYourAnswersController @Inject() (
     with I18nSupport
     with Logging {
 
-  // TODO: THIS IS THE FILE THAT I CAN USE FOR SharedNavigator AND IndividualNavigator
-  // Instead of updating the IndividualCheckYourAnswersController can update
-  // this controller and use it inside SharedNavigator and IndividualNavigator(cyaRouteWithId) and rest
-  // of the methods or code needed
   def onPageLoad(): Action[AnyContent] = (identify andThen getData andThen requireData) { implicit request =>
     val ua = request.userAnswers
     ValidatedSubcontractor.build(ua) match {
@@ -77,7 +76,7 @@ class CheckYourAnswersController @Inject() (
           ).flatten
         )
 
-        Ok(view(list))
+        Ok(view(list, routes.CheckYourAnswersController.onSubmit()))
       case Left(error) =>
         logger.error(s"[CheckYourAnswersController.onPageLoad] Failed to load the page: $error")
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
@@ -113,6 +112,168 @@ class CheckYourAnswersController @Inject() (
 
           case Left(error) =>
             logger.error(s"[CheckYourAnswersController.onSubmit] Validation failed: $error")
+            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        }
+      }
+    }
+
+  def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
+      val id = flowId.toString
+      val ua = request.userAnswers
+      ValidatedSubcontractor.build(ua, id) match {
+        case Right(_)    =>
+          val list = SummaryListViewModel(
+            rows = Seq(
+              TypeOfSubcontractorSummary.row(
+                ua,
+                subJourneyId = Some(id),
+                changeUrl = Some(routes.TypeOfSubcontractorController.onPageLoadWithId(flowId, CheckMode).url)
+              ),
+              IndividualNamesOptionsSummary.row(
+                ua,
+                changeUrl = Some(routes.IndividualNamesOptionsController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              SubcontractorNameSummary.row(
+                ua,
+                changeUrl = Some(routes.SubcontractorNameController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              TradingNameOfSubcontractorSummary.row(
+                ua,
+                changeUrl = Some(routes.TradingNameOfSubcontractorController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              SubAddressYesNoSummary.row(
+                ua,
+                changeUrl = Some(routes.SubAddressYesNoController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              AddressOfSubcontractorSummary.row(
+                ua,
+                changeUrl = Some(
+                  routes.AddressOfSubcontractorController.redirectToAddressLookupWithId(flowId, Some("change")).url
+                ),
+                subJourneyId = Some(id)
+              ),
+              AddIndividualContactMethodsYesNoSummary.row(
+                ua,
+                changeUrl =
+                  Some(routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              IndividualContactMethodOptionsSummary.row(
+                ua,
+                changeUrl =
+                  Some(routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              IndividualEmailAddressSummary.row(
+                ua,
+                changeUrl = Some(routes.IndividualEmailAddressController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              IndividualPhoneNumberSummary.row(
+                ua,
+                changeUrl = Some(routes.IndividualPhoneNumberController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              IndividualMobileNumberSummary.row(
+                ua,
+                changeUrl = Some(routes.IndividualMobileNumberController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              UniqueTaxpayerReferenceYesNoSummary.row(
+                ua,
+                changeUrl = Some(routes.UniqueTaxpayerReferenceYesNoController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              SubcontractorsUniqueTaxpayerReferenceSummary.row(
+                ua,
+                changeUrl = Some(
+                  routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoadWithId(flowId, CheckMode).url
+                ),
+                subJourneyId = Some(id)
+              ),
+              NationalInsuranceNumberYesNoSummary.row(
+                ua,
+                changeUrl = Some(routes.NationalInsuranceNumberYesNoController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              SubNationalInsuranceNumberSummary.row(
+                ua,
+                changeUrl = Some(routes.SubNationalInsuranceNumberController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              WorksReferenceNumberYesNoSummary.row(
+                ua,
+                changeUrl = Some(routes.WorksReferenceNumberYesNoController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              ),
+              WorksReferenceNumberSummary.row(
+                ua,
+                changeUrl = Some(routes.WorksReferenceNumberController.onPageLoadWithId(flowId, CheckMode).url),
+                subJourneyId = Some(id)
+              )
+            ).flatten
+          )
+          Ok(view(list, routes.CheckYourAnswersController.onSubmitWithId(flowId)))
+        case Left(error) =>
+          logger.error(s"[CheckYourAnswersController.onPageLoadWithId] Failed to load the page: $error")
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
+    }
+
+  def onSubmitWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+      val id = flowId.toString
+      if (request.userAnswers.get(CheckYourAnswersSubmittedPage(id)).contains(true)) {
+        logger.error(
+          "[CheckYourAnswersController][onSubmitWithId] - CheckYourAnswersSubmittedPage is true, resubmission blocked"
+        )
+        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+      } else {
+        ValidatedSubcontractor.build(request.userAnswers, id) match {
+          case Right(_) =>
+            val duplicateUtr =
+              request.userAnswers.get(SubcontractorsUniqueTaxpayerReferencePage(id)) match {
+                case Some(utr) => subcontractorService.isDuplicateUTR(request.userAnswers, utr, Some(id))
+                case None      => Future.successful(false)
+              }
+
+            duplicateUtr
+              .flatMap {
+                case true  =>
+                  logger.error("[CheckYourAnswersController][onSubmitWithId] - duplicate UTR")
+                  Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+                case false =>
+                  subcontractorService
+                    .createAndUpdateSubcontractor(request.userAnswers, Some(id))
+                    .flatMap { _ =>
+                      auditService.addSubcontractorEvent(request.userAnswers, Some(id))
+                      Future
+                        .fromTry(request.userAnswers.set(CheckYourAnswersSubmittedPage(id), true))
+                        .flatMap(updated => sessionRepository.set(updated).map(_ => ()))
+                        .map(_ =>
+                          Redirect(routes.SubcontractorAddedController.individualSubcontractorAddedWithId(flowId))
+                        )
+                    }
+                    .recover { case t =>
+                      logger.error(
+                        "[CheckYourAnswersController.onSubmitWithId] Failed to create/update subcontractor",
+                        t
+                      )
+                      Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                    }
+              }
+              .recover { case t =>
+                logger.error("[CheckYourAnswersController.onSubmitWithId] Failed duplicate UTR check", t)
+                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              }
+
+          case Left(error) =>
+            logger.error(s"[CheckYourAnswersController.onSubmitWithId] Validation failed: $error")
             Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
         }
       }

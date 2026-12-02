@@ -28,7 +28,6 @@ import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import utils.SubcontractorNameExtractor
-import controllers.helpers.SubcontractorNameDisplayHelper
 import views.html.add.SubAddressYesNoView
 
 import java.util.UUID

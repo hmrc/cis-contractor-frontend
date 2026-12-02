@@ -30,27 +30,35 @@ import models.info.IndividualAnswers
 
 object IndividualContactMethodOptionsSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(IndividualContactMethodOptionsPage).map { selectedMethods =>
-      val options =
-        ContactMethodOptions
-          .ordered(selectedMethods)
-          .map(m => HtmlFormat.escape(messages(s"individualContactMethodOptions.$m")).toString)
-      SummaryListRowViewModel(
-        key = "individualContactMethodOptions.checkYourAnswersLabel",
-        value = ValueViewModelHelper
-          .makeGovukBulletList(options, false)
-          .getOrElse(ValueViewModel(HtmlContent(""))),
-        actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(mode).url
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(IndividualContactMethodOptionsPage(id)))
+      .getOrElse(answers.get(IndividualContactMethodOptionsPage))
+      .map { selectedMethods =>
+        val options =
+          ContactMethodOptions
+            .ordered(selectedMethods)
+            .map(m => HtmlFormat.escape(messages(s"individualContactMethodOptions.$m")).toString)
+        SummaryListRowViewModel(
+          key = "individualContactMethodOptions.checkYourAnswersLabel",
+          value = ValueViewModelHelper
+            .makeGovukBulletList(options, false)
+            .getOrElse(ValueViewModel(HtmlContent(""))),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(mode).url)
+            )
+              .withVisuallyHiddenText(messages("individualContactMethodOptions.change.hidden"))
+              .withAttribute("id" -> "individual-methods-of-contact")
           )
-            .withVisuallyHiddenText(messages("individualContactMethodOptions.change.hidden"))
-            .withAttribute("id" -> "individual-methods-of-contact")
         )
-      )
-    }
+      }
 
   def row(
     answers: IndividualAnswers

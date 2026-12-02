@@ -70,7 +70,8 @@ class SubcontractorService @Inject() (
                     individualOrSoleTraderPayloadFromUserAnswers(
                       cisId = cisId,
                       subcontractorType = subcontractorType,
-                      userAnswers = userAnswers
+                      userAnswers = userAnswers,
+                      subJourneyId = subJourneyId
                     )
 
                   case Partnership =>
@@ -230,28 +231,40 @@ class SubcontractorService @Inject() (
   private def individualOrSoleTraderPayloadFromUserAnswers(
     cisId: String,
     subcontractorType: TypeOfSubcontractor,
-    userAnswers: UserAnswers
-  ): IndividualOrSoleTraderPayload =
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String] = None
+  ): IndividualOrSoleTraderPayload = {
+    val name    = pageValue(userAnswers, subJourneyId, SubcontractorNamePage.apply, SubcontractorNamePage)
+    val address = pageValue(userAnswers, subJourneyId, AddressOfSubcontractorPage.apply, AddressOfSubcontractorPage)
     IndividualOrSoleTraderPayload(
       cisId = cisId,
       subcontractorType = subcontractorType,
-      firstName = userAnswers.get(SubcontractorNamePage).map(_.firstName),
-      secondName = userAnswers.get(SubcontractorNamePage).flatMap(_.middleName),
-      surname = userAnswers.get(SubcontractorNamePage).map(_.lastName),
-      tradingName = userAnswers.get(TradingNameOfSubcontractorPage),
-      addressLine1 = userAnswers.get(AddressOfSubcontractorPage).map(_.addressLine1),
-      addressLine2 = userAnswers.get(AddressOfSubcontractorPage).flatMap(_.addressLine2),
-      city = userAnswers.get(AddressOfSubcontractorPage).flatMap(_.addressLine3),
-      county = userAnswers.get(AddressOfSubcontractorPage).flatMap(_.addressLine4),
-      postcode = userAnswers.get(AddressOfSubcontractorPage).flatMap(_.postcode),
-      country = userAnswers.get(AddressOfSubcontractorPage).flatMap(_.country).flatMap(_.name),
-      nino = userAnswers.get(SubNationalInsuranceNumberPage),
-      utr = userAnswers.get(SubcontractorsUniqueTaxpayerReferencePage),
-      worksReferenceNumber = userAnswers.get(WorksReferenceNumberPage),
-      emailAddress = userAnswers.get(IndividualEmailAddressPage),
-      phoneNumber = userAnswers.get(IndividualPhoneNumberPage),
-      mobilePhoneNumber = userAnswers.get(IndividualMobileNumberPage)
+      firstName = name.map(_.firstName),
+      secondName = name.flatMap(_.middleName),
+      surname = name.map(_.lastName),
+      tradingName =
+        pageValue(userAnswers, subJourneyId, TradingNameOfSubcontractorPage.apply, TradingNameOfSubcontractorPage),
+      addressLine1 = address.map(_.addressLine1),
+      addressLine2 = address.flatMap(_.addressLine2),
+      city = address.flatMap(_.addressLine3),
+      county = address.flatMap(_.addressLine4),
+      postcode = address.flatMap(_.postcode),
+      country = address.flatMap(_.country).flatMap(_.name),
+      nino = pageValue(userAnswers, subJourneyId, SubNationalInsuranceNumberPage.apply, SubNationalInsuranceNumberPage),
+      utr = pageValue(
+        userAnswers,
+        subJourneyId,
+        SubcontractorsUniqueTaxpayerReferencePage.apply,
+        SubcontractorsUniqueTaxpayerReferencePage
+      ),
+      worksReferenceNumber =
+        pageValue(userAnswers, subJourneyId, WorksReferenceNumberPage.apply, WorksReferenceNumberPage),
+      emailAddress = pageValue(userAnswers, subJourneyId, IndividualEmailAddressPage.apply, IndividualEmailAddressPage),
+      phoneNumber = pageValue(userAnswers, subJourneyId, IndividualPhoneNumberPage.apply, IndividualPhoneNumberPage),
+      mobilePhoneNumber =
+        pageValue(userAnswers, subJourneyId, IndividualMobileNumberPage.apply, IndividualMobileNumberPage)
     )
+  }
 
   private def companyPayloadFromUserAnswers(
     cisId: String,

@@ -31,6 +31,7 @@ import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import utils.SubcontractorNameExtractor
 import views.html.add.WorksReferenceNumberYesNoView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -43,6 +44,7 @@ class WorksReferenceNumberYesNoController @Inject() (
   requireData: DataRequiredAction,
   formProvider: WorksReferenceNumberYesNoFormProvider,
   subcontractorNameExtractor: SubcontractorNameExtractor,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: WorksReferenceNumberYesNoView
 )(implicit ec: ExecutionContext)
@@ -66,7 +68,7 @@ class WorksReferenceNumberYesNoController @Inject() (
           logger.error("[WorksReferenceNumberYesNoController][onPageLoad] - subcontractor name missing or invalid")
           recoveryRedirect
         } { subcontractorName =>
-          Ok(view(preparedForm, mode, subcontractorName))
+          Ok(view(preparedForm, mode, subcontractorName, routes.WorksReferenceNumberYesNoController.onSubmit(mode)))
         }
     }
 
@@ -81,12 +83,65 @@ class WorksReferenceNumberYesNoController @Inject() (
           form
             .bindFromRequest()
             .fold(
-              formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName))),
+              formWithErrors =>
+                Future.successful(
+                  BadRequest(
+                    view(
+                      formWithErrors,
+                      mode,
+                      subcontractorName,
+                      routes.WorksReferenceNumberYesNoController.onSubmit(mode)
+                    )
+                  )
+                ),
               value =>
                 for {
                   updatedAnswers <- Future.fromTry(request.userAnswers.set(WorksReferenceNumberYesNoPage, value))
                   _              <- sessionRepository.set(updatedAnswers)
                 } yield Redirect(navigator.nextPage(WorksReferenceNumberYesNoPage, mode, updatedAnswers))
+            )
+        }
+    }
+
+  def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
+      val id           = flowId.toString
+      val page         = WorksReferenceNumberYesNoPage(id)
+      val submitAction = routes.WorksReferenceNumberYesNoController.onSubmitWithId(flowId, mode)
+      subcontractorNameExtractor
+        .getSubcontractorName(request.userAnswers, mode, id)
+        .fold {
+          logger.error(
+            "[WorksReferenceNumberYesNoController][onPageLoadWithId] - subcontractor name missing or invalid"
+          )
+          recoveryRedirect
+        } { subcontractorName =>
+          val filledForm = request.userAnswers.get(page).fold(form)(form.fill)
+          Ok(view(filledForm, mode, subcontractorName, submitAction))
+        }
+    }
+
+  def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+      val id           = flowId.toString
+      val page         = WorksReferenceNumberYesNoPage(id)
+      val submitAction = routes.WorksReferenceNumberYesNoController.onSubmitWithId(flowId, mode)
+      subcontractorNameExtractor
+        .getSubcontractorName(request.userAnswers, mode, id)
+        .fold {
+          logger.error("[WorksReferenceNumberYesNoController][onSubmitWithId] - subcontractor name missing or invalid")
+          Future.successful(recoveryRedirect)
+        } { subcontractorName =>
+          form
+            .bindFromRequest()
+            .fold(
+              formWithErrors =>
+                Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, submitAction))),
+              value =>
+                for {
+                  updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
+                  _              <- sessionRepository.set(updatedAnswers)
+                } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
             )
         }
     }

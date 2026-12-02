@@ -36,9 +36,9 @@ import scala.concurrent.Future
 
 class UniqueTaxpayerReferenceYesNoControllerSpec extends SpecBase with MockitoSugar {
 
-  private val formProvider = new UniqueTaxpayerReferenceYesNoFormProvider()
-  private val form         = formProvider()
-  private val submitAction = controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onSubmit(NormalMode)
+  private val formProvider      = new UniqueTaxpayerReferenceYesNoFormProvider()
+  private val form              = formProvider()
+  private lazy val submitAction = controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onSubmit(NormalMode)
 
   private lazy val uniqueTaxpayerReferenceYesNoRoute =
     controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoad(NormalMode).url
@@ -297,10 +297,12 @@ class UniqueTaxpayerReferenceYesNoControllerSpec extends SpecBase with MockitoSu
         val view   = application.injector.instanceOf[UniqueTaxpayerReferenceYesNoView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, AmendMode, name, submitAction)(
-          request,
-          messages(application)
-        ).toString
+        contentAsString(result) mustEqual view(
+          form,
+          AmendMode,
+          name,
+          controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onSubmit(AmendMode)
+        )(request, messages(application)).toString
       }
     }
 

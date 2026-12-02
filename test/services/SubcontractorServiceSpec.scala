@@ -131,6 +131,68 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
         verifyNoMoreInteractions(mockConnector)
       }
 
+      "should create and update subcontractor (Individualorsoletrader) using only the subjourney id answers when provided" in {
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service       = new SubcontractorService(mockConnector)
+        val id            = "11111111-1111-1111-1111-111111111111"
+        val tabAddress    =
+          Address(
+            addressLine1 = "t1",
+            addressLine2 = None,
+            addressLine3 = Some("Leeds"),
+            addressLine4 = None,
+            postcode = Some("LS1 1AA"),
+            country = Some(Country(Some("GB"), Some("United Kingdom")))
+          )
+
+        val userAnswers =
+          baseIndividualAnswers
+            .setOrException(SubcontractorNamePage, SubcontractorName("Root", None, "Person"))
+            .setOrException(IndividualEmailAddressPage, "root@example.com")
+            .set(queries.CisIdQuery(id), "AB12")
+            .success
+            .value
+            .setOrException(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Individualorsoletrader)
+            .setOrException(SubcontractorNamePage(id), SubcontractorName("Tab", Some("Middle"), "Person"))
+            .setOrException(TradingNameOfSubcontractorPage(id), "Tab Trading")
+            .setOrException(AddressOfSubcontractorPage(id), tabAddress)
+            .setOrException(SubNationalInsuranceNumberPage(id), "AA123456A")
+            .setOrException(SubcontractorsUniqueTaxpayerReferencePage(id), "5860920998")
+            .setOrException(WorksReferenceNumberPage(id), "WRN-TAB")
+            .setOrException(IndividualPhoneNumberPage(id), "0123456789")
+            .setOrException(IndividualMobileNumberPage(id), "07123456789")
+
+        val expectedPayload: CreateAndUpdateSubcontractorPayload =
+          IndividualOrSoleTraderPayload(
+            cisId = "AB12",
+            subcontractorType = TypeOfSubcontractor.Individualorsoletrader,
+            firstName = Some("Tab"),
+            secondName = Some("Middle"),
+            surname = Some("Person"),
+            tradingName = Some("Tab Trading"),
+            addressLine1 = Some("t1"),
+            addressLine2 = None,
+            city = Some("Leeds"),
+            county = None,
+            postcode = Some("LS1 1AA"),
+            country = Some("United Kingdom"),
+            nino = Some("AA123456A"),
+            utr = Some("5860920998"),
+            worksReferenceNumber = Some("WRN-TAB"),
+            emailAddress = None,
+            phoneNumber = Some("0123456789"),
+            mobilePhoneNumber = Some("07123456789")
+          )
+
+        when(mockConnector.createAndUpdateSubcontractor(any[CreateAndUpdateSubcontractorPayload])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(()))
+
+        service.createAndUpdateSubcontractor(userAnswers, Some(id)).futureValue mustBe (())
+
+        verify(mockConnector).createAndUpdateSubcontractor(eqTo(expectedPayload))(any[HeaderCarrier])
+        verifyNoMoreInteractions(mockConnector)
+      }
+
       "should create and update subcontractor (Individualorsoletrader) when session data is present with subcontractor name" in {
         val mockConnector: ConstructionIndustrySchemeConnector = mock[ConstructionIndustrySchemeConnector]
         val service                                            = new SubcontractorService(mockConnector)

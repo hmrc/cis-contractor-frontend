@@ -14,6 +14,7 @@
  * limitations under the License.
  *@
 
+@import play.api.mvc.Call
 @import views.html.components._
 
 @this(
@@ -26,11 +27,11 @@
     formHelper: FormWithCSRF
 )
 
-@(list: SummaryList)(implicit request: Request[_], messages: Messages)
+@(list: SummaryList, submitAction: Call)(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("checkYourAnswers.title"))) {
 
-    @formHelper(action = controllers.add.routes.CheckYourAnswersController.onSubmit(), Symbol("autoComplete") -> "off") {
+    @formHelper(action = submitAction, Symbol("autoComplete") -> "off") {
 
         @h1("checkYourAnswers.heading")
         @h2("checkYourAnswers.heading.sub.h2")

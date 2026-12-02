@@ -27,28 +27,38 @@ import models.info.IndividualAnswers
 
 object SubAddressYesNoSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(SubAddressYesNoPage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(SubAddressYesNoPage(id)))
+      .getOrElse(answers.get(SubAddressYesNoPage))
+      .map { answer =>
 
-      val value = if (answer) "site.yes" else "site.no"
+        val value = if (answer) "site.yes" else "site.no"
 
-      SummaryListRowViewModel(
-        key = "subAddressYesNo.checkYourAnswersLabel",
-        value = ValueViewModel(value),
-        actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            if answer && mode == AmendMode then
-              controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-                .onPageLoad(AmendIndividualRemoveDetail.Address.key)
-                .url
-            else controllers.add.routes.SubAddressYesNoController.onPageLoad(mode).url
+        SummaryListRowViewModel(
+          key = "subAddressYesNo.checkYourAnswersLabel",
+          value = ValueViewModel(value),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(
+                if answer && mode == AmendMode then
+                  controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                    .onPageLoad(AmendIndividualRemoveDetail.Address.key)
+                    .url
+                else controllers.add.routes.SubAddressYesNoController.onPageLoad(mode).url
+              )
+            )
+              .withVisuallyHiddenText(messages("subAddressYesNo.change.hidden"))
+              .withAttribute("id" -> "sub-address-yes-no")
           )
-            .withVisuallyHiddenText(messages("subAddressYesNo.change.hidden"))
-            .withAttribute("id" -> "sub-address-yes-no")
         )
-      )
-    }
+      }
 
   def row(
     answers: IndividualAnswers

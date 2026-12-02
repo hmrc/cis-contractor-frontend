@@ -41,9 +41,9 @@ class IndividualNamesOptionsControllerSpec extends SpecBase with MockitoSugar {
   private lazy val individualNamesOptionsRoute =
     controllers.add.routes.IndividualNamesOptionsController.onPageLoad(NormalMode).url
 
-  private val formProvider = new IndividualNamesOptionsFormProvider()
-  private val form         = formProvider()
-  private val submitAction =
+  private val formProvider      = new IndividualNamesOptionsFormProvider()
+  private val form              = formProvider()
+  private lazy val submitAction =
     controllers.add.routes.IndividualNamesOptionsController.onSubmit(NormalMode)
 
   val subcontractorName = SubcontractorName(

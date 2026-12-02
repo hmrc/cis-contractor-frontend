@@ -19,25 +19,40 @@ package viewmodels.checkAnswers.add
 import models.{AmendMode, CheckMode, Mode, NormalMode, UserAnswers}
 import pages.add.AddressOfSubcontractorPage
 import play.api.i18n.Messages
+import play.api.mvc.Call
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import models.info.IndividualAnswers
 
 object AddressOfSubcontractorSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(AddressOfSubcontractorPage).map { answer =>
-      AddressSummaryRow.row(
-        address = answer,
-        key = "addressOfSubcontractor.checkYourAnswersLabel",
-        changeCall = if (mode == AmendMode) {
-          controllers.add.routes.AddressOfSubcontractorController.redirectToAmendAddressLookup()
-        } else {
-          controllers.add.routes.AddressOfSubcontractorController.redirectToAddressLookup(NormalMode, Some("change"))
-        },
-        hiddenTextKey = "addressOfSubcontractor.change.hidden",
-        id = "address-of-subcontractor"
-      )
-    }
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(AddressOfSubcontractorPage(id)))
+      .getOrElse(answers.get(AddressOfSubcontractorPage))
+      .map { answer =>
+        val changeCall = changeUrl
+          .map(url => Call("GET", url))
+          .getOrElse {
+            if (mode == AmendMode) {
+              controllers.add.routes.AddressOfSubcontractorController.redirectToAmendAddressLookup()
+            } else {
+              controllers.add.routes.AddressOfSubcontractorController
+                .redirectToAddressLookup(NormalMode, Some("change"))
+            }
+          }
+        AddressSummaryRow.row(
+          address = answer,
+          key = "addressOfSubcontractor.checkYourAnswersLabel",
+          changeCall = changeCall,
+          hiddenTextKey = "addressOfSubcontractor.change.hidden",
+          id = "address-of-subcontractor"
+        )
+      }
 
   def row(
     answers: IndividualAnswers

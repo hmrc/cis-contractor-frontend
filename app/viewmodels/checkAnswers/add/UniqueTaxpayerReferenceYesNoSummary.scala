@@ -27,28 +27,38 @@ import models.info.IndividualAnswers
 
 object UniqueTaxpayerReferenceYesNoSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(UniqueTaxpayerReferenceYesNoPage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(UniqueTaxpayerReferenceYesNoPage(id)))
+      .getOrElse(answers.get(UniqueTaxpayerReferenceYesNoPage))
+      .map { answer =>
 
-      val value = if (answer) "site.yes" else "site.no"
+        val value = if (answer) "site.yes" else "site.no"
 
-      SummaryListRowViewModel(
-        key = "uniqueTaxpayerReferenceYesNo.checkYourAnswersLabel",
-        value = ValueViewModel(value),
-        actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            if answer && mode == AmendMode then
-              controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-                .onPageLoad(AmendIndividualRemoveDetail.Utr.key)
-                .url
-            else controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoad(mode).url
+        SummaryListRowViewModel(
+          key = "uniqueTaxpayerReferenceYesNo.checkYourAnswersLabel",
+          value = ValueViewModel(value),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(
+                if answer && mode == AmendMode then
+                  controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                    .onPageLoad(AmendIndividualRemoveDetail.Utr.key)
+                    .url
+                else controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoad(mode).url
+              )
+            )
+              .withVisuallyHiddenText(messages("uniqueTaxpayerReferenceYesNo.change.hidden"))
+              .withAttribute("id" -> "unique-taxpayer-reference-yes-no")
           )
-            .withVisuallyHiddenText(messages("uniqueTaxpayerReferenceYesNo.change.hidden"))
-            .withAttribute("id" -> "unique-taxpayer-reference-yes-no")
         )
-      )
-    }
+      }
 
   def row(
     answers: IndividualAnswers

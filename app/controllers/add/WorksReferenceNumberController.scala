@@ -31,6 +31,7 @@ import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import utils.SubcontractorNameExtractor
 import views.html.add.WorksReferenceNumberView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -43,6 +44,7 @@ class WorksReferenceNumberController @Inject() (
   requireData: DataRequiredAction,
   formProvider: WorksReferenceNumberFormProvider,
   subcontractorNameExtractor: SubcontractorNameExtractor,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   yesOrNoPageGuardService: YesOrNoPageGuardService,
   view: WorksReferenceNumberView
@@ -71,7 +73,8 @@ class WorksReferenceNumberController @Inject() (
           logger.error("[WorksReferenceNumberController][onPageLoad] - subcontractor name missing or invalid")
           recoveryRedirect
         } { subcontractorName =>
-          val result = Ok(view(preparedForm, mode, subcontractorName))
+          val result =
+            Ok(view(preparedForm, mode, subcontractorName, routes.WorksReferenceNumberController.onSubmit(mode)))
           yesOrNoPageGuardService.yesOrNoPageRoute(result, yesOrNoPageOption, yesOrNoPage, mode)
         }
     }
@@ -87,7 +90,12 @@ class WorksReferenceNumberController @Inject() (
           form
             .bindFromRequest()
             .fold(
-              formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName))),
+              formWithErrors =>
+                Future.successful(
+                  BadRequest(
+                    view(formWithErrors, mode, subcontractorName, routes.WorksReferenceNumberController.onSubmit(mode))
+                  )
+                ),
               value =>
                 for {
                   updatedAnswers <- Future.fromTry(request.userAnswers.set(WorksReferenceNumberPage, value))
@@ -97,4 +105,54 @@ class WorksReferenceNumberController @Inject() (
         }
     }
 
+  def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
+      val id           = flowId.toString
+      val submitAction = routes.WorksReferenceNumberController.onSubmitWithId(flowId, mode)
+      val yesOrNoPage  = WorksReferenceNumberYesNoPage(id)
+
+      yesOrNoPageGuardService
+        .redirectIfNotYes(request.userAnswers.get(yesOrNoPage), yesOrNoPage, mode)
+        .getOrElse {
+          subcontractorNameExtractor
+            .getSubcontractorName(request.userAnswers, mode, id)
+            .fold {
+              logger.error("[WorksReferenceNumberController][onPageLoadWithId] - subcontractor name missing or invalid")
+              recoveryRedirect
+            } { subcontractorName =>
+              val filledForm = request.userAnswers.get(WorksReferenceNumberPage(id)).fold(form)(form.fill)
+              Ok(view(filledForm, mode, subcontractorName, submitAction))
+            }
+        }
+    }
+
+  def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+      val id           = flowId.toString
+      val submitAction = routes.WorksReferenceNumberController.onSubmitWithId(flowId, mode)
+      val yesOrNoPage  = WorksReferenceNumberYesNoPage(id)
+
+      yesOrNoPageGuardService
+        .redirectIfNotYes(request.userAnswers.get(yesOrNoPage), yesOrNoPage, mode)
+        .fold {
+          subcontractorNameExtractor
+            .getSubcontractorName(request.userAnswers, mode, id)
+            .fold {
+              logger.error("[WorksReferenceNumberController][onSubmitWithId] - subcontractor name missing or invalid")
+              Future.successful(recoveryRedirect)
+            } { subcontractorName =>
+              form
+                .bindFromRequest()
+                .fold(
+                  formWithErrors =>
+                    Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, submitAction))),
+                  value =>
+                    for {
+                      updatedAnswers <- Future.fromTry(request.userAnswers.set(WorksReferenceNumberPage(id), value))
+                      _              <- sessionRepository.set(updatedAnswers)
+                    } yield Redirect(navigator.nextPage(WorksReferenceNumberPage(id), mode, updatedAnswers))
+                )
+            }
+        }(Future.successful)
+    }
 }

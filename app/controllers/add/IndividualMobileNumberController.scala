@@ -30,6 +30,7 @@ import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import utils.SubcontractorNameExtractor
 import views.html.add.IndividualMobileNumberView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -42,6 +43,7 @@ class IndividualMobileNumberController @Inject() (
   requireData: DataRequiredAction,
   formProvider: IndividualMobileNumberFormProvider,
   subcontractorNameExtractor: SubcontractorNameExtractor,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: IndividualMobileNumberView
 )(implicit ec: ExecutionContext)
@@ -67,7 +69,14 @@ class IndividualMobileNumberController @Inject() (
             case None        => form
             case Some(value) => form.fill(value)
           }
-          Ok(view(preparedForm, mode, subcontractorName))
+          Ok(
+            view(
+              preparedForm,
+              mode,
+              subcontractorName,
+              controllers.add.routes.IndividualMobileNumberController.onSubmit(mode)
+            )
+          )
 
         case (Some(_), false) =>
           Redirect(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(mode))
@@ -93,7 +102,17 @@ class IndividualMobileNumberController @Inject() (
       } yield form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName))),
+          formWithErrors =>
+            Future.successful(
+              BadRequest(
+                view(
+                  formWithErrors,
+                  mode,
+                  subcontractorName,
+                  controllers.add.routes.IndividualMobileNumberController.onSubmit(mode)
+                )
+              )
+            ),
           value =>
             for {
               updatedAnswers <- Future.fromTry(request.userAnswers.set(IndividualMobileNumberPage, value))
@@ -107,4 +126,62 @@ class IndividualMobileNumberController @Inject() (
           Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
         }
   }
+
+  def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
+      val id                = flowId.toString
+      val contactOption     = request.userAnswers.get(IndividualContactMethodOptionsPage(id))
+      val subcontractorName = subcontractorNameExtractor.getSubcontractorName(request.userAnswers, mode, id)
+      val mobileIsAvailable = contactOption.exists(_.contains(ContactMethodOptions.Mobile))
+
+      (subcontractorName, mobileIsAvailable) match {
+        case (Some(name), true) =>
+          val page         = IndividualMobileNumberPage(id)
+          val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+          Ok(
+            view(
+              preparedForm,
+              mode,
+              name,
+              controllers.add.routes.IndividualMobileNumberController.onSubmitWithId(flowId, mode)
+            )
+          )
+        case (Some(_), false)   =>
+          Redirect(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, mode))
+        case _                  =>
+          logger.error(
+            "[IndividualMobileNumberController][onPageLoadWithId] - subcontractor name missing from userAnswers"
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
+    }
+
+  def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+      val id                = flowId.toString
+      val submitAction      = controllers.add.routes.IndividualMobileNumberController.onSubmitWithId(flowId, mode)
+      val contactOption     = request.userAnswers.get(IndividualContactMethodOptionsPage(id))
+      val subcontractorName = subcontractorNameExtractor.getSubcontractorName(request.userAnswers, mode, id)
+      val mobileIsAvailable = contactOption.exists(_.contains(ContactMethodOptions.Mobile))
+
+      (for {
+        name <- subcontractorName
+        if mobileIsAvailable
+      } yield form
+        .bindFromRequest()
+        .fold(
+          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, name, submitAction))),
+          value =>
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(IndividualMobileNumberPage(id), value))
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(navigator.nextPage(IndividualMobileNumberPage(id), mode, updatedAnswers))
+        ))
+        .getOrElse {
+          logger.error(
+            "[IndividualMobileNumberController][onSubmitWithId] - subcontractor name missing or mobile not selected"
+          )
+          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        }
+    }
 }

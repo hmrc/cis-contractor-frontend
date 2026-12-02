@@ -2015,5 +2015,328 @@ class IndividualNavigatorSpec extends SpecBase {
         result mustBe CYA
       }
     }
+
+    "in multi-tab journey" - {
+
+      val flowId         = java.util.UUID.fromString("22222222-2222-2222-2222-222222222222")
+      val id             = flowId.toString
+      lazy val cyaWithId = controllers.add.routes.CheckYourAnswersController.onPageLoadWithId(flowId)
+
+      def withContactOptions(options: ContactMethodOptions*): UserAnswers =
+        emptyUserAnswers.setOrException(IndividualContactMethodOptionsPage(id), options.toSet)
+
+      "in Normal mode" - {
+
+        "must go from SubAddressYesNoPage to the tab's address lookup when true" in {
+          navigator.nextPage(
+            SubAddressYesNoPage(id),
+            NormalMode,
+            emptyUserAnswers.setOrException(SubAddressYesNoPage(id), true)
+          ) mustBe controllers.add.routes.AddressOfSubcontractorController.redirectToAddressLookupWithId(flowId, None)
+        }
+
+        "must go from SubAddressYesNoPage to the tab's add contact details question when false" in {
+          navigator.nextPage(
+            SubAddressYesNoPage(id),
+            NormalMode,
+            emptyUserAnswers.setOrException(SubAddressYesNoPage(id), false)
+          ) mustBe controllers.add.routes.AddIndividualContactMethodsYesNoController
+            .onPageLoadWithId(flowId, NormalMode)
+        }
+
+        "must go from AddIndividualContactMethodsYesNoPage to the tab's contact options when true" in {
+          navigator.nextPage(
+            AddIndividualContactMethodsYesNoPage(id),
+            NormalMode,
+            emptyUserAnswers.setOrException(AddIndividualContactMethodsYesNoPage(id), true)
+          ) mustBe controllers.add.routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, NormalMode)
+        }
+
+        "must go from AddIndividualContactMethodsYesNoPage to the tab's UTR question when false" in {
+          navigator.nextPage(
+            AddIndividualContactMethodsYesNoPage(id),
+            NormalMode,
+            emptyUserAnswers.setOrException(AddIndividualContactMethodsYesNoPage(id), false)
+          ) mustBe controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoadWithId(flowId, NormalMode)
+        }
+
+        "must go from AddIndividualContactMethodsYesNoPage to journey recovery when unanswered" in {
+          navigator.nextPage(AddIndividualContactMethodsYesNoPage(id), NormalMode, emptyUserAnswers) mustBe
+            journeyRecovery
+        }
+
+        "must go from IndividualContactMethodOptionsPage to the tab's first selected contact page" in {
+          navigator.nextPage(
+            IndividualContactMethodOptionsPage(id),
+            NormalMode,
+            withContactOptions(ContactMethodOptions.Mobile, ContactMethodOptions.Email)
+          ) mustBe controllers.add.routes.IndividualEmailAddressController.onPageLoadWithId(flowId, NormalMode)
+        }
+
+        "must go from IndividualEmailAddressPage to the tab's phone page when Phone is selected" in {
+          navigator.nextPage(
+            IndividualEmailAddressPage(id),
+            NormalMode,
+            withContactOptions(ContactMethodOptions.Email, ContactMethodOptions.Phone)
+          ) mustBe controllers.add.routes.IndividualPhoneNumberController.onPageLoadWithId(flowId, NormalMode)
+        }
+
+        "must go from IndividualPhoneNumberPage to the tab's mobile page when Mobile is selected" in {
+          navigator.nextPage(
+            IndividualPhoneNumberPage(id),
+            NormalMode,
+            withContactOptions(ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
+          ) mustBe controllers.add.routes.IndividualMobileNumberController.onPageLoadWithId(flowId, NormalMode)
+        }
+
+        "must go from IndividualMobileNumberPage to the tab's UTR question" in {
+          navigator.nextPage(
+            IndividualMobileNumberPage(id),
+            NormalMode,
+            withContactOptions(ContactMethodOptions.Mobile)
+          ) mustBe controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoadWithId(flowId, NormalMode)
+        }
+
+        "must go from a contact page to journey recovery when that method is not selected for the tab" in {
+          navigator.nextPage(
+            IndividualEmailAddressPage(id),
+            NormalMode,
+            withContactOptions(ContactMethodOptions.Phone)
+          ) mustBe journeyRecovery
+        }
+
+        "must go from a contact page to journey recovery when the tab has no contact options" in {
+          navigator.nextPage(IndividualPhoneNumberPage(id), NormalMode, emptyUserAnswers) mustBe journeyRecovery
+        }
+
+        "must go from SubcontractorsUniqueTaxpayerReferencePage to the tab's NINO question" in {
+          navigator.nextPage(
+            SubcontractorsUniqueTaxpayerReferencePage(id),
+            NormalMode,
+            emptyUserAnswers
+          ) mustBe controllers.add.routes.NationalInsuranceNumberYesNoController.onPageLoadWithId(flowId, NormalMode)
+        }
+
+        "must go from NationalInsuranceNumberYesNoPage to the tab's NINO page when true" in {
+          navigator.nextPage(
+            NationalInsuranceNumberYesNoPage(id),
+            NormalMode,
+            emptyUserAnswers.setOrException(NationalInsuranceNumberYesNoPage(id), true)
+          ) mustBe controllers.add.routes.SubNationalInsuranceNumberController.onPageLoadWithId(flowId, NormalMode)
+        }
+
+        "must go from NationalInsuranceNumberYesNoPage to the tab's works reference question when false" in {
+          navigator.nextPage(
+            NationalInsuranceNumberYesNoPage(id),
+            NormalMode,
+            emptyUserAnswers.setOrException(NationalInsuranceNumberYesNoPage(id), false)
+          ) mustBe controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoadWithId(flowId, NormalMode)
+        }
+
+        "must go from NationalInsuranceNumberYesNoPage to journey recovery when unanswered" in {
+          navigator.nextPage(NationalInsuranceNumberYesNoPage(id), NormalMode, emptyUserAnswers) mustBe
+            journeyRecovery
+        }
+
+        "must go from SubNationalInsuranceNumberPage to the tab's works reference question" in {
+          navigator.nextPage(
+            SubNationalInsuranceNumberPage(id),
+            NormalMode,
+            emptyUserAnswers
+          ) mustBe controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoadWithId(flowId, NormalMode)
+        }
+
+        "must go from WorksReferenceNumberYesNoPage to the tab's works reference page when true" in {
+          navigator.nextPage(
+            WorksReferenceNumberYesNoPage(id),
+            NormalMode,
+            emptyUserAnswers.setOrException(WorksReferenceNumberYesNoPage(id), true)
+          ) mustBe controllers.add.routes.WorksReferenceNumberController.onPageLoadWithId(flowId, NormalMode)
+        }
+
+        "must go from WorksReferenceNumberYesNoPage to the tab's check your answers when false" in {
+          navigator.nextPage(
+            WorksReferenceNumberYesNoPage(id),
+            NormalMode,
+            emptyUserAnswers.setOrException(WorksReferenceNumberYesNoPage(id), false)
+          ) mustBe cyaWithId
+        }
+
+        "must go from WorksReferenceNumberYesNoPage to journey recovery when unanswered" in {
+          navigator.nextPage(WorksReferenceNumberYesNoPage(id), NormalMode, emptyUserAnswers) mustBe journeyRecovery
+        }
+
+        "must go from WorksReferenceNumberPage to the tab's check your answers" in {
+          navigator.nextPage(WorksReferenceNumberPage(id), NormalMode, emptyUserAnswers) mustBe cyaWithId
+        }
+      }
+
+      "in Check mode" - {
+
+        "must go from SubAddressYesNoPage to the tab's address lookup change journey when true and no address" in {
+          navigator.nextPage(
+            SubAddressYesNoPage(id),
+            CheckMode,
+            emptyUserAnswers.setOrException(SubAddressYesNoPage(id), true)
+          ) mustBe controllers.add.routes.AddressOfSubcontractorController
+            .redirectToAddressLookupWithId(flowId, Some(CheckMode.toString))
+        }
+
+        "must go from SubAddressYesNoPage to the tab's check your answers when false" in {
+          navigator.nextPage(
+            SubAddressYesNoPage(id),
+            CheckMode,
+            emptyUserAnswers.setOrException(SubAddressYesNoPage(id), false)
+          ) mustBe cyaWithId
+        }
+
+        "must go from AddIndividualContactMethodsYesNoPage to the tab's contact options when true and none chosen" in {
+          navigator.nextPage(
+            AddIndividualContactMethodsYesNoPage(id),
+            CheckMode,
+            emptyUserAnswers.setOrException(AddIndividualContactMethodsYesNoPage(id), true)
+          ) mustBe controllers.add.routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, CheckMode)
+        }
+
+        "must go from AddIndividualContactMethodsYesNoPage to the tab's check your answers when options exist" in {
+          navigator.nextPage(
+            AddIndividualContactMethodsYesNoPage(id),
+            CheckMode,
+            withContactOptions(ContactMethodOptions.Email)
+              .setOrException(AddIndividualContactMethodsYesNoPage(id), true)
+          ) mustBe cyaWithId
+        }
+
+        "must go from AddIndividualContactMethodsYesNoPage to the tab's check your answers when false" in {
+          navigator.nextPage(
+            AddIndividualContactMethodsYesNoPage(id),
+            CheckMode,
+            emptyUserAnswers.setOrException(AddIndividualContactMethodsYesNoPage(id), false)
+          ) mustBe cyaWithId
+        }
+
+        "must go from IndividualContactMethodOptionsPage to the tab's first unanswered contact page" in {
+          navigator.nextPage(
+            IndividualContactMethodOptionsPage(id),
+            CheckMode,
+            withContactOptions(ContactMethodOptions.Email, ContactMethodOptions.Phone)
+              .setOrException(IndividualEmailAddressPage(id), "test@test.com")
+          ) mustBe controllers.add.routes.IndividualPhoneNumberController.onPageLoadWithId(flowId, CheckMode)
+        }
+
+        "must go from IndividualContactMethodOptionsPage to the tab's check your answers when all are answered" in {
+          navigator.nextPage(
+            IndividualContactMethodOptionsPage(id),
+            CheckMode,
+            withContactOptions(ContactMethodOptions.Mobile)
+              .setOrException(IndividualMobileNumberPage(id), "07123456789")
+          ) mustBe cyaWithId
+        }
+
+        "must go from IndividualEmailAddressPage to the tab's next unanswered contact page" in {
+          navigator.nextPage(
+            IndividualEmailAddressPage(id),
+            CheckMode,
+            withContactOptions(ContactMethodOptions.Email, ContactMethodOptions.Mobile)
+              .setOrException(IndividualEmailAddressPage(id), "test@test.com")
+          ) mustBe controllers.add.routes.IndividualMobileNumberController.onPageLoadWithId(flowId, CheckMode)
+        }
+
+        "must go from IndividualPhoneNumberPage to the tab's check your answers when nothing else is missing" in {
+          navigator.nextPage(
+            IndividualPhoneNumberPage(id),
+            CheckMode,
+            withContactOptions(ContactMethodOptions.Phone)
+              .setOrException(IndividualPhoneNumberPage(id), "0123456789")
+          ) mustBe cyaWithId
+        }
+
+        "must go from IndividualMobileNumberPage to the tab's check your answers when nothing else is missing" in {
+          navigator.nextPage(
+            IndividualMobileNumberPage(id),
+            CheckMode,
+            withContactOptions(ContactMethodOptions.Mobile)
+              .setOrException(IndividualMobileNumberPage(id), "07123456789")
+          ) mustBe cyaWithId
+        }
+
+        "must go from UniqueTaxpayerReferenceYesNoPage to the tab's check your answers when false" in {
+          navigator.nextPage(
+            UniqueTaxpayerReferenceYesNoPage(id),
+            CheckMode,
+            emptyUserAnswers.setOrException(UniqueTaxpayerReferenceYesNoPage(id), false)
+          ) mustBe cyaWithId
+        }
+
+        "must go from UniqueTaxpayerReferenceYesNoPage to the tab's check your answers when the UTR exists" in {
+          navigator.nextPage(
+            UniqueTaxpayerReferenceYesNoPage(id),
+            CheckMode,
+            emptyUserAnswers
+              .setOrException(UniqueTaxpayerReferenceYesNoPage(id), true)
+              .setOrException(SubcontractorsUniqueTaxpayerReferencePage(id), "1234567890")
+          ) mustBe cyaWithId
+        }
+
+        "must go from NationalInsuranceNumberYesNoPage to the tab's NINO page when true and no NINO" in {
+          navigator.nextPage(
+            NationalInsuranceNumberYesNoPage(id),
+            CheckMode,
+            emptyUserAnswers.setOrException(NationalInsuranceNumberYesNoPage(id), true)
+          ) mustBe controllers.add.routes.SubNationalInsuranceNumberController.onPageLoadWithId(flowId, CheckMode)
+        }
+
+        "must go from NationalInsuranceNumberYesNoPage to the tab's check your answers when the NINO exists" in {
+          navigator.nextPage(
+            NationalInsuranceNumberYesNoPage(id),
+            CheckMode,
+            emptyUserAnswers
+              .setOrException(NationalInsuranceNumberYesNoPage(id), true)
+              .setOrException(SubNationalInsuranceNumberPage(id), "AA123456A")
+          ) mustBe cyaWithId
+        }
+
+        "must go from NationalInsuranceNumberYesNoPage to the tab's check your answers when false" in {
+          navigator.nextPage(
+            NationalInsuranceNumberYesNoPage(id),
+            CheckMode,
+            emptyUserAnswers.setOrException(NationalInsuranceNumberYesNoPage(id), false)
+          ) mustBe cyaWithId
+        }
+
+        "must go from WorksReferenceNumberYesNoPage to the tab's works reference page when true and no reference" in {
+          navigator.nextPage(
+            WorksReferenceNumberYesNoPage(id),
+            CheckMode,
+            emptyUserAnswers.setOrException(WorksReferenceNumberYesNoPage(id), true)
+          ) mustBe controllers.add.routes.WorksReferenceNumberController.onPageLoadWithId(flowId, CheckMode)
+        }
+
+        "must go from WorksReferenceNumberYesNoPage to the tab's check your answers when the reference exists" in {
+          navigator.nextPage(
+            WorksReferenceNumberYesNoPage(id),
+            CheckMode,
+            emptyUserAnswers
+              .setOrException(WorksReferenceNumberYesNoPage(id), true)
+              .setOrException(WorksReferenceNumberPage(id), "WRN-001")
+          ) mustBe cyaWithId
+        }
+
+        "must go from WorksReferenceNumberYesNoPage to journey recovery when unanswered" in {
+          navigator.nextPage(WorksReferenceNumberYesNoPage(id), CheckMode, emptyUserAnswers) mustBe journeyRecovery
+        }
+
+        "must go from each value page to the tab's check your answers" in {
+          Seq(
+            TradingNameOfSubcontractorPage(id),
+            SubcontractorsUniqueTaxpayerReferencePage(id),
+            SubNationalInsuranceNumberPage(id),
+            WorksReferenceNumberPage(id)
+          ).foreach { page =>
+            navigator.nextPage(page, CheckMode, emptyUserAnswers) mustBe cyaWithId
+          }
+        }
+      }
+    }
   }
 }

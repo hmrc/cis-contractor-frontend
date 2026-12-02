@@ -21,7 +21,7 @@ import forms.mappings.Constants.MaxLength35
 import models.address.AddressLookupJourneyIdentifier.individualQuestionsAddress
 import models.address.{Address, MandatoryFieldsConfigModel}
 import models.{AmendMode, FinalValidationMode, Mode, NormalMode, UserAnswers}
-import pages.add.{AddressOfSubcontractorPage, TradingNameOfSubcontractorPage}
+import pages.add.AddressOfSubcontractorPage
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
 import queries.{AddressLookupAmendReturnQuery, Settable}
@@ -90,7 +90,6 @@ class AddressOfSubcontractorController @Inject() (
 
   def redirectToAddressLookupWithId(
     flowId: UUID,
-    mode: Mode,
     changeRoute: Option[String] = None
   ): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
@@ -102,7 +101,7 @@ class AddressOfSubcontractorController @Inject() (
         else
           routes.AddressOfSubcontractorController.addressLookupCallbackWithId(flowId, id = "")
 
-      request.userAnswers.get(TradingNameOfSubcontractorPage(id)).map(_.trim).filter(_.nonEmpty) match {
+      subcontractorNameExtractor.getSubcontractorName(request.userAnswers, NormalMode, id) match {
         case Some(name) =>
           addressLookupService
             .getJourneyUrl(
@@ -122,20 +121,20 @@ class AddressOfSubcontractorController @Inject() (
             .map(Redirect)
             .recover { case ex =>
               logger.error(
-                "[TrustAddressController][redirectToAddressLookupWithId] - failed to get ALF journey URL",
+                "[AddressOfSubcontractorController][redirectToAddressLookupWithId] - failed to get ALF journey URL",
                 ex
               )
               Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
             }
         case None       =>
           logger.error(
-            "[TrustAddressController][redirectToAddressLookupWithId] - TrustNamePage missing from userAnswers"
+            "[AddressOfSubcontractorController][redirectToAddressLookupWithId] - subcontractor name missing from userAnswers"
           )
           Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
       }
     }
 
-  def addressLookupCallbackWithId(flowId: UUID, id: String, mode: Mode): Action[AnyContent] =
+  def addressLookupCallbackWithId(flowId: UUID, id: String): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
       saveAddressAndRedirectWithId(
         flowId.toString,
@@ -145,12 +144,12 @@ class AddressOfSubcontractorController @Inject() (
       )
     }
 
-  def addressLookupCallbackChangeWithId(flowId: UUID, id: String, mode: Mode): Action[AnyContent] =
+  def addressLookupCallbackChangeWithId(flowId: UUID, id: String): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
       saveAddressAndRedirectWithId(
         flowId.toString,
         id,
-        routes.CheckYourAnswersController.onPageLoad() // TODO: NEED TO CREATE onPageLoadWithId
+        routes.CheckYourAnswersController.onPageLoadWithId(flowId)
       )
     }
 
@@ -175,7 +174,7 @@ class AddressOfSubcontractorController @Inject() (
       })
       .recover { case ex =>
         logger.error(
-          "[TrustAddressController][saveAddressAndRedirectWithId] - failed to retrieve or save address",
+          "[AddressOfSubcontractorController][saveAddressAndRedirectWithId] - failed to retrieve or save address",
           ex
         )
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())

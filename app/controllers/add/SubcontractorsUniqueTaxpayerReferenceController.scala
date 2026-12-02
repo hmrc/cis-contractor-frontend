@@ -21,6 +21,7 @@ import forms.add.UtrFormProvider
 import models.{AmendMode, FinalValidationMode, Mode}
 import models.requests.DataRequest
 import navigation.Navigator
+import pages.QuestionPage
 import pages.add.{SubcontractorsUniqueTaxpayerReferencePage, UniqueTaxpayerReferenceYesNoPage}
 import pages.finalvalidation.FinalValidationBaseUtrPage
 import play.api.Logging
@@ -64,14 +65,11 @@ class SubcontractorsUniqueTaxpayerReferenceController @Inject() (
   private def preparedForm(implicit request: DataRequest[?]) =
     request.userAnswers.get(SubcontractorsUniqueTaxpayerReferencePage).fold(form)(form.fill)
 
-  private def saveAndContinue(mode: Mode, value: String)(implicit request: DataRequest[?]) =
+  private def saveAndContinue(page: QuestionPage[String], mode: Mode, value: String)(implicit request: DataRequest[?]) =
     for {
-      updatedAnswers <-
-        Future.fromTry(request.userAnswers.set(SubcontractorsUniqueTaxpayerReferencePage, value))
+      updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
       _              <- sessionRepository.set(updatedAnswers)
-    } yield Redirect(
-      navigator.nextPage(SubcontractorsUniqueTaxpayerReferencePage, mode, updatedAnswers)
-    )
+    } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
 
   def onPageLoad(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen redirectVerifiedSubcontractor) { implicit request =>
@@ -125,10 +123,10 @@ class SubcontractorsUniqueTaxpayerReferenceController @Inject() (
 
                 mode match {
                   case AmendMode if prevValue.contains(value) =>
-                    saveAndContinue(mode, value)
+                    saveAndContinue(SubcontractorsUniqueTaxpayerReferencePage, mode, value)
 
                   case FinalValidationMode if prevValue.contains(value) || baseValue.contains(value) =>
-                    saveAndContinue(mode, value)
+                    saveAndContinue(SubcontractorsUniqueTaxpayerReferencePage, mode, value)
 
                   case _ =>
                     subcontractorService.isDuplicateUTR(request.userAnswers, value).flatMap {
@@ -152,7 +150,7 @@ class SubcontractorsUniqueTaxpayerReferenceController @Inject() (
                         )
 
                       case false =>
-                        saveAndContinue(mode, value)
+                        saveAndContinue(SubcontractorsUniqueTaxpayerReferencePage, mode, value)
                     }
                 }
             )
@@ -169,7 +167,9 @@ class SubcontractorsUniqueTaxpayerReferenceController @Inject() (
       subcontractorNameExtractor
         .getSubcontractorName(request.userAnswers, mode, id)
         .fold {
-          logger.error("[SubcontractorsUniqueTaxpayerReferenceController][onPageLoad] - subcontractor name missing")
+          logger.error(
+            "[SubcontractorsUniqueTaxpayerReferenceController][onPageLoadWithId] - subcontractor name missing"
+          )
           recoveryRedirect
         } { subcontractorName =>
           val filledForm = request.userAnswers.get(SubcontractorsUniqueTaxpayerReferencePage(id)).fold(form)(form.fill)
@@ -182,47 +182,56 @@ class SubcontractorsUniqueTaxpayerReferenceController @Inject() (
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
       val id           = flowId.toString
       val submitAction = routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmitWithId(flowId, mode)
-      subcontractorNameExtractor
-        .getSubcontractorName(request.userAnswers, mode, id)
+      val yesOrNoPage  = UniqueTaxpayerReferenceYesNoPage(id)
+
+      yesOrNoPageGuardService
+        .redirectIfNotYes(request.userAnswers.get(yesOrNoPage), yesOrNoPage, mode)
         .fold {
-          logger.error("[SubcontractorsUniqueTaxpayerReferenceController][onSubmit] - subcontractor name missing")
-          Future.successful(recoveryRedirect)
-        } { subcontractorName =>
-          form
-            .bindFromRequest()
-            .fold(
-              formWithErrors =>
-                Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, submitAction))),
-              value =>
-                val prevValue = request.userAnswers.get(SubcontractorsUniqueTaxpayerReferencePage(id))
-                val baseValue = request.userAnswers.get(FinalValidationBaseUtrPage(id))
+          subcontractorNameExtractor
+            .getSubcontractorName(request.userAnswers, mode, id)
+            .fold {
+              logger.error(
+                "[SubcontractorsUniqueTaxpayerReferenceController][onSubmitWithId] - subcontractor name missing"
+              )
+              Future.successful(recoveryRedirect)
+            } { subcontractorName =>
+              form
+                .bindFromRequest()
+                .fold(
+                  formWithErrors =>
+                    Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, submitAction))),
+                  value =>
+                    val page      = SubcontractorsUniqueTaxpayerReferencePage(id)
+                    val prevValue = request.userAnswers.get(page)
+                    val baseValue = request.userAnswers.get(FinalValidationBaseUtrPage(id))
 
-                mode match {
-                  case AmendMode if prevValue.contains(value) =>
-                    saveAndContinue(mode, value)
+                    mode match {
+                      case AmendMode if prevValue.contains(value) =>
+                        saveAndContinue(page, mode, value)
 
-                  case FinalValidationMode if prevValue.contains(value) || baseValue.contains(value) =>
-                    saveAndContinue(mode, value)
+                      case FinalValidationMode if prevValue.contains(value) || baseValue.contains(value) =>
+                        saveAndContinue(page, mode, value)
 
-                  case _ =>
-                    subcontractorService.isDuplicateUTR(request.userAnswers, value).flatMap {
-                      case true =>
-                        val errorForm = form
-                          .fill(value)
-                          .withError(
-                            key = "value",
-                            message = "subcontractorsUniqueTaxpayerReference.error.duplicate"
-                          )
+                      case _ =>
+                        subcontractorService.isDuplicateUTR(request.userAnswers, value, Some(id)).flatMap {
+                          case true =>
+                            val errorForm = form
+                              .fill(value)
+                              .withError(
+                                key = "value",
+                                message = "subcontractorsUniqueTaxpayerReference.error.duplicate"
+                              )
 
-                        Future.successful(
-                          BadRequest(view(errorForm, mode, subcontractorName, submitAction))
-                        )
+                            Future.successful(
+                              BadRequest(view(errorForm, mode, subcontractorName, submitAction))
+                            )
 
-                      case false =>
-                        saveAndContinue(mode, value)
+                          case false =>
+                            saveAndContinue(page, mode, value)
+                        }
                     }
-                }
-            )
-        }
+                )
+            }
+        }(Future.successful)
     }
 }

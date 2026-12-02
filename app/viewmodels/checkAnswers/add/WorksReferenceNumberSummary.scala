@@ -26,21 +26,29 @@ import models.info.IndividualAnswers
 
 object WorksReferenceNumberSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(WorksReferenceNumberPage).map { answer =>
-      SummaryListRowViewModel(
-        key = "worksReferenceNumber.checkYourAnswersLabel",
-        value = ValueViewModel(answer),
-        actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            controllers.add.routes.WorksReferenceNumberController.onPageLoad(mode).url
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(WorksReferenceNumberPage(id)))
+      .getOrElse(answers.get(WorksReferenceNumberPage))
+      .map { answer =>
+        SummaryListRowViewModel(
+          key = "worksReferenceNumber.checkYourAnswersLabel",
+          value = ValueViewModel(answer),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(controllers.add.routes.WorksReferenceNumberController.onPageLoad(mode).url)
+            )
+              .withVisuallyHiddenText(messages("worksReferenceNumber.change.hidden"))
+              .withAttribute("id" -> "works-reference-number")
           )
-            .withVisuallyHiddenText(messages("worksReferenceNumber.change.hidden"))
-            .withAttribute("id" -> "works-reference-number")
         )
-      )
-    }
+      }
 
   def row(
     answers: IndividualAnswers

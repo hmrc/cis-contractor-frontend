@@ -35,9 +35,9 @@ import scala.concurrent.Future
 
 class SubAddressYesNoControllerSpec extends SpecBase with MockitoSugar {
 
-  private val formProvider = new SubAddressYesNoFormProvider()
-  private val form         = formProvider()
-  private val submitAction = controllers.add.routes.SubAddressYesNoController.onSubmit(NormalMode)
+  private val formProvider      = new SubAddressYesNoFormProvider()
+  private val form              = formProvider()
+  private lazy val submitAction = controllers.add.routes.SubAddressYesNoController.onSubmit(NormalMode)
 
   private lazy val subAddressYesNoRoute = controllers.add.routes.SubAddressYesNoController.onPageLoad(NormalMode).url
 

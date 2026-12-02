@@ -16,7 +16,7 @@
 
 package controllers.add
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import forms.add.WorksReferenceNumberYesNoFormProvider
 import models.add.SubcontractorName
@@ -34,7 +34,7 @@ import views.html.add.WorksReferenceNumberYesNoView
 
 import scala.concurrent.Future
 
-class WorksReferenceNumberYesNoControllerSpec extends SpecBase with MockitoSugar {
+class WorksReferenceNumberYesNoControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
 
   private val formProvider        = new WorksReferenceNumberYesNoFormProvider()
   private val form: Form[Boolean] = formProvider()
@@ -63,7 +63,12 @@ class WorksReferenceNumberYesNoControllerSpec extends SpecBase with MockitoSugar
         val view = application.injector.instanceOf[WorksReferenceNumberYesNoView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode, name)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(
+          form,
+          NormalMode,
+          name,
+          controllers.add.routes.WorksReferenceNumberYesNoController.onSubmit(NormalMode)
+        )(request, messages(application)).toString
       }
     }
 
@@ -81,7 +86,12 @@ class WorksReferenceNumberYesNoControllerSpec extends SpecBase with MockitoSugar
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(true), NormalMode, name)(
+        contentAsString(result) mustEqual view(
+          form.fill(true),
+          NormalMode,
+          name,
+          controllers.add.routes.WorksReferenceNumberYesNoController.onSubmit(NormalMode)
+        )(
           request,
           messages(application)
         ).toString
@@ -158,7 +168,12 @@ class WorksReferenceNumberYesNoControllerSpec extends SpecBase with MockitoSugar
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(
+          boundForm,
+          NormalMode,
+          name,
+          controllers.add.routes.WorksReferenceNumberYesNoController.onSubmit(NormalMode)
+        )(request, messages(application)).toString
       }
     }
 
@@ -226,6 +241,111 @@ class WorksReferenceNumberYesNoControllerSpec extends SpecBase with MockitoSugar
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+
+    "when using multi-tab journey" - {
+
+      val flowId            = java.util.UUID.randomUUID()
+      val id                = flowId.toString
+      lazy val routeWithId  =
+        controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoadWithId(flowId, NormalMode).url
+      lazy val submitWithId =
+        controllers.add.routes.WorksReferenceNumberYesNoController.onSubmitWithId(flowId, NormalMode)
+
+      val uaForTab: UserAnswers =
+        emptyUserAnswers
+          .set(queries.CisIdQuery(id), "AB12")
+          .success
+          .value
+          .setOrException(SubcontractorNamePage(id), subcontractorName)
+
+      "must return OK with the tab's previous answer and the flowId submit action" in {
+        val ua          = uaForTab.setOrException(WorksReferenceNumberYesNoPage(id), true)
+        val application = applicationBuilder(userAnswers = Some(ua)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, routeWithId)
+          val result  = route(application, request).value
+          val view    = application.injector.instanceOf[WorksReferenceNumberYesNoView]
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual view(form.fill(true), NormalMode, name, submitWithId)(
+            request,
+            messages(application)
+          ).toString
+        }
+      }
+
+      "must save under the tab and redirect to the tab's works reference page when Yes is submitted" in {
+        val mockSessionRepository = mock[SessionRepository]
+        val captor                = org.mockito.ArgumentCaptor.forClass(classOf[UserAnswers])
+        when(mockSessionRepository.set(captor.capture())) thenReturn Future.successful(true)
+
+        val application =
+          applicationBuilder(userAnswers = Some(uaForTab))
+            .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+            .build()
+
+        running(application) {
+          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", "true"))
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.add.routes.WorksReferenceNumberController
+            .onPageLoadWithId(flowId, NormalMode)
+            .url
+          captor.getValue.get(WorksReferenceNumberYesNoPage(id)) mustBe Some(true)
+          captor.getValue.get(WorksReferenceNumberYesNoPage) mustBe None
+        }
+      }
+
+      "must redirect to the tab's check your answers when No is submitted" in {
+        val mockSessionRepository = mock[SessionRepository]
+        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+
+        val application =
+          applicationBuilder(userAnswers = Some(uaForTab))
+            .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+            .build()
+
+        running(application) {
+          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", "false"))
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.add.routes.CheckYourAnswersController
+            .onPageLoadWithId(flowId)
+            .url
+        }
+      }
+
+      "must return a Bad Request with the flowId submit action when invalid data is submitted" in {
+        val application = applicationBuilder(userAnswers = Some(uaForTab)).build()
+
+        running(application) {
+          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", ""))
+          val result  = route(application, request).value
+          val view    = application.injector.instanceOf[WorksReferenceNumberYesNoView]
+
+          status(result) mustEqual BAD_REQUEST
+          contentAsString(result) mustEqual view(form.bind(Map("value" -> "")), NormalMode, name, submitWithId)(
+            request,
+            messages(application)
+          ).toString
+        }
+      }
+
+      "must redirect to Journey Recovery when the tab has no subcontractor name" in {
+        val ua          = emptyUserAnswers.set(queries.CisIdQuery(id), "AB12").success.value
+        val application = applicationBuilder(userAnswers = Some(ua)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, routeWithId)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+        }
       }
     }
   }

@@ -16,7 +16,7 @@
 
 package controllers.add
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import models.{AmendMode, NormalMode, UserAnswers}
 import models.add.SubcontractorName
@@ -37,7 +37,7 @@ import queries.AddressLookupAmendReturnQuery
 
 import scala.concurrent.Future
 
-class AddressOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
+class AddressOfSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
 
   private val lookupUrl         = "/address-lookup-on-ramp"
   private val subcontractorName = "John Smith"
@@ -570,6 +570,143 @@ class AddressOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
 
           redirectLocation(result).value mustBe
             controllers.routes.JourneyRecoveryController.onPageLoad().url
+        }
+      }
+    }
+
+    "when using multi-tab journey" - {
+
+      val flowId = java.util.UUID.randomUUID()
+      val id     = flowId.toString
+
+      val uaForTab: UserAnswers =
+        emptyUserAnswers
+          .set(queries.CisIdQuery(id), "AB12")
+          .success
+          .value
+          .setOrException(
+            SubcontractorNamePage(id),
+            SubcontractorName(firstName = "John", middleName = None, lastName = "Smith")
+          )
+
+      "must redirect to the lookup with the tab's personal name and the tab's change callback" in {
+        val mockAddressLookupService = mock[AddressLookupService]
+        when(
+          mockAddressLookupService
+            .getJourneyUrl(any(), any(), any(), any(), any(), any(), any(), any(), any())(any(), any(), any())
+        ) thenReturn Future.successful(Call("GET", lookupUrl))
+
+        val application =
+          applicationBuilder(userAnswers = Some(uaForTab))
+            .overrides(bind[AddressLookupService].toInstance(mockAddressLookupService))
+            .build()
+
+        running(application) {
+          val request = FakeRequest(
+            GET,
+            controllers.add.routes.AddressOfSubcontractorController
+              .redirectToAddressLookupWithId(flowId, Some("change"))
+              .url
+          )
+          val result  = route(application, request).value
+
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe lookupUrl
+
+          val callbackCaptor = ArgumentCaptor.forClass(classOf[Call])
+          val optNameCaptor  = ArgumentCaptor.forClass(classOf[Option[String]])
+
+          verify(mockAddressLookupService)
+            .getJourneyUrl(
+              any(),
+              callbackCaptor.capture(),
+              any(),
+              optNameCaptor.capture(),
+              any(),
+              any(),
+              any(),
+              any(),
+              any()
+            )(any(), any(), any())
+
+          callbackCaptor.getValue.url mustBe
+            controllers.add.routes.AddressOfSubcontractorController.addressLookupCallbackChangeWithId(flowId, "").url
+          optNameCaptor.getValue mustBe Some(subcontractorName)
+        }
+      }
+
+      "must redirect to Journey Recovery when the tab has no subcontractor name" in {
+        val application =
+          applicationBuilder(userAnswers = Some(emptyUserAnswers.set(queries.CisIdQuery(id), "AB12").success.value))
+            .build()
+
+        running(application) {
+          val request = FakeRequest(
+            GET,
+            controllers.add.routes.AddressOfSubcontractorController.redirectToAddressLookupWithId(flowId, None).url
+          )
+          val result  = route(application, request).value
+
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe routes.JourneyRecoveryController.onPageLoad().url
+        }
+      }
+
+      "must save the address under the tab and return to the tab's add contact details question" in {
+        val mockAddressLookupService = mock[AddressLookupService]
+        when(mockAddressLookupService.getAddressById(any())(any(), any())) thenReturn Future.successful(testAddress)
+        when(mockAddressLookupService.saveAddressDetails(any(), any(), any())(any())) thenReturn
+          Future.successful(true)
+
+        val application =
+          applicationBuilder(userAnswers = Some(uaForTab))
+            .overrides(bind[AddressLookupService].toInstance(mockAddressLookupService))
+            .build()
+
+        running(application) {
+          val request = FakeRequest(
+            GET,
+            controllers.add.routes.AddressOfSubcontractorController.addressLookupCallbackWithId(flowId, "addr-id").url
+          )
+          val result  = route(application, request).value
+
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe controllers.add.routes.AddIndividualContactMethodsYesNoController
+            .onPageLoadWithId(flowId, NormalMode)
+            .url
+        }
+
+        verify(mockAddressLookupService)
+          .saveAddressDetails(
+            org.mockito.ArgumentMatchers.eq(testAddress),
+            org.mockito.ArgumentMatchers.eq(pages.add.AddressOfSubcontractorPage(id)),
+            any()
+          )(any())
+      }
+
+      "must return to the tab's check your answers after a change" in {
+        val mockAddressLookupService = mock[AddressLookupService]
+        when(mockAddressLookupService.getAddressById(any())(any(), any())) thenReturn Future.successful(testAddress)
+        when(mockAddressLookupService.saveAddressDetails(any(), any(), any())(any())) thenReturn
+          Future.successful(true)
+
+        val application =
+          applicationBuilder(userAnswers = Some(uaForTab))
+            .overrides(bind[AddressLookupService].toInstance(mockAddressLookupService))
+            .build()
+
+        running(application) {
+          val request = FakeRequest(
+            GET,
+            controllers.add.routes.AddressOfSubcontractorController
+              .addressLookupCallbackChangeWithId(flowId, "addr-id")
+              .url
+          )
+          val result  = route(application, request).value
+
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe
+            controllers.add.routes.CheckYourAnswersController.onPageLoadWithId(flowId).url
         }
       }
     }

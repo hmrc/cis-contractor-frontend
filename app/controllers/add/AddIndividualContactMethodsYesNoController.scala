@@ -119,7 +119,9 @@ class AddIndividualContactMethodsYesNoController @Inject() (
           logger.error("[AddIndividualContactMethodsYesNoController][onPageLoad] - subcontractor name missing")
           recoveryRedirect
         } { subcontractorName =>
-          Ok(view(preparedForm, mode, subcontractorName, submitAction))
+          val page       = AddIndividualContactMethodsYesNoPage(id)
+          val filledForm = request.userAnswers.get(page).fold(form)(form.fill)
+          Ok(view(filledForm, mode, subcontractorName, submitAction))
         }
     }
 
@@ -140,9 +142,12 @@ class AddIndividualContactMethodsYesNoController @Inject() (
                 Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, submitAction))),
               value =>
                 for {
-                  updatedAnswers <- Future.fromTry(request.userAnswers.set(AddIndividualContactMethodsYesNoPage, value))
+                  updatedAnswers <-
+                    Future.fromTry(request.userAnswers.set(AddIndividualContactMethodsYesNoPage(id), value))
                   _              <- sessionRepository.set(updatedAnswers)
-                } yield Redirect(navigator.nextPage(AddIndividualContactMethodsYesNoPage, mode, updatedAnswers))
+                } yield Redirect(
+                  navigator.nextPage(AddIndividualContactMethodsYesNoPage(id), mode, updatedAnswers)
+                )
             )
         }
     }

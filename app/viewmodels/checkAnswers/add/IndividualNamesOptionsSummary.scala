@@ -30,33 +30,41 @@ import viewmodels.implicits.*
 
 object IndividualNamesOptionsSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(IndividualNamesOptionsPage).map { selectedMethods =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(IndividualNamesOptionsPage(id)))
+      .getOrElse(answers.get(IndividualNamesOptionsPage))
+      .map { selectedMethods =>
 
-      val options =
-        if (selectedMethods.isEmpty) {
-          Seq(HtmlFormat.escape(messages("individualNamesOptions.noSelection")).toString)
-        } else {
-          IndividualNamesOptions
-            .ordered(selectedMethods)
-            .map(m => HtmlFormat.escape(messages(s"individualNamesOptions.$m")).toString)
-        }
+        val options =
+          if (selectedMethods.isEmpty) {
+            Seq(HtmlFormat.escape(messages("individualNamesOptions.noSelection")).toString)
+          } else {
+            IndividualNamesOptions
+              .ordered(selectedMethods)
+              .map(m => HtmlFormat.escape(messages(s"individualNamesOptions.$m")).toString)
+          }
 
-      SummaryListRowViewModel(
-        key = "individualNamesOptions.checkYourAnswersLabel",
-        value = ValueViewModelHelper
-          .makeGovukBulletList(options, false)
-          .getOrElse(ValueViewModel(HtmlContent(""))),
-        actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            controllers.add.routes.IndividualNamesOptionsController.onPageLoad(mode).url
+        SummaryListRowViewModel(
+          key = "individualNamesOptions.checkYourAnswersLabel",
+          value = ValueViewModelHelper
+            .makeGovukBulletList(options, false)
+            .getOrElse(ValueViewModel(HtmlContent(""))),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(controllers.add.routes.IndividualNamesOptionsController.onPageLoad(mode).url)
+            )
+              .withVisuallyHiddenText(messages("individualNamesOptions.change.hidden"))
+              .withAttribute("id" -> "individual-names-options")
           )
-            .withVisuallyHiddenText(messages("individualNamesOptions.change.hidden"))
-            .withAttribute("id" -> "individual-names-options")
         )
-      )
-    }
+      }
 
   def row(answers: IndividualAnswers)(implicit messages: Messages): Option[SummaryListRow] =
 

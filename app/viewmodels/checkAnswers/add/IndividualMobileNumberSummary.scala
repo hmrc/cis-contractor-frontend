@@ -26,21 +26,29 @@ import models.info.IndividualAnswers
 
 object IndividualMobileNumberSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(IndividualMobileNumberPage).map { answer =>
-      SummaryListRowViewModel(
-        key = "individualMobileNumber.checkYourAnswersLabel",
-        value = ValueViewModel(answer),
-        actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            controllers.add.routes.IndividualMobileNumberController.onPageLoad(mode).url
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(IndividualMobileNumberPage(id)))
+      .getOrElse(answers.get(IndividualMobileNumberPage))
+      .map { answer =>
+        SummaryListRowViewModel(
+          key = "individualMobileNumber.checkYourAnswersLabel",
+          value = ValueViewModel(answer),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(controllers.add.routes.IndividualMobileNumberController.onPageLoad(mode).url)
+            )
+              .withVisuallyHiddenText(messages("individualMobileNumber.change.hidden"))
+              .withAttribute("id" -> "individual-mobile-number")
           )
-            .withVisuallyHiddenText(messages("individualMobileNumber.change.hidden"))
-            .withAttribute("id" -> "individual-mobile-number")
         )
-      )
-    }
+      }
 
   def row(
     answers: IndividualAnswers
