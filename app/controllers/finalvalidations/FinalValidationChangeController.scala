@@ -18,8 +18,10 @@ package controllers.finalvalidations
 
 import controllers.actions.*
 import models.finalvalidation.*
+import models.JourneyNamespace.SubcontractorFinalValidation
 import navigation.finalvalidation.FinalValidationNavigator
 import pages.finalvalidation.*
+import queries.CisIdQuery
 import play.api.Logging
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
@@ -29,6 +31,7 @@ import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import uk.gov.hmrc.play.http.HeaderCarrierConverter
 
+import java.util.UUID
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -38,6 +41,7 @@ class FinalValidationChangeController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   requireCisId: CisIdRequiredAction,
+  multiTabAction: MultiTabAction,
   finalValidationDraftService: FinalValidationDraftService,
   finalValidationSubcontractorService: FinalValidationSubcontractorService,
   finalValidationNavigator: FinalValidationNavigator,
@@ -137,4 +141,101 @@ class FinalValidationChangeController @Inject() (
       }
     }
 
+  // Multi-tab
+  def onPageLoadWithId(
+    flowId: UUID,
+    subcontractorId: Long,
+    fieldKey: String,
+    targetKey: String
+  ): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen
+      multiTabAction.forJourney(flowId, SubcontractorFinalValidation)).async { implicit request =>
+
+      val id = flowId.toString
+
+      (
+        request.userAnswers.get(CisIdQuery(id, SubcontractorFinalValidation)),
+        request.userAnswers.get(FinalValidationDraftIdPage(id))
+      ) match {
+
+        case (Some(cisId), Some(draftId)) =>
+          finalValidationDraftService
+            .get(cisId, draftId)
+            .flatMap { draft =>
+
+              val payload =
+                for {
+                  subcontractor <- draft.subcontractor(subcontractorId)
+                  if subcontractor.readiness == FinalValidationReadiness.Incomplete
+                  issue <- subcontractor.issues.find(_.fieldKey == fieldKey)
+                  field <- FinalValidationField.fromKey(issue.fieldKey)
+                  target <- FinalValidationChangeTarget.fromKey(targetKey)
+                } yield FinalValidationHandoffPayload(
+                  draftId = draftId,
+                  instanceId = cisId,
+                  subcontractorId = subcontractor.subcontractorId,
+                  subbieResourceRef = subcontractor.subbieResourceRef,
+                  field = field,
+                  changeTarget = target,
+                  flowId = Some(id)
+                )
+
+              payload match {
+
+                case Some(finalValidationPayload) =>
+                  draft.subcontractor(subcontractorId) match {
+
+                    case Some(subcontractor) =>
+                      val updatedAnswers =
+                        for {
+                          populated <- finalValidationSubcontractorService.populateFinalValidationUserAnswers(
+                            request.userAnswers,
+                            cisId,
+                            subcontractor,
+                            finalValidationPayload.changeTarget,
+                            id
+                          )
+                          withPayload <- populated.set(VerifyFinalValidationPayloadPage(id), finalValidationPayload)
+                          withContext <-
+                            withPayload.set(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
+                        } yield withContext
+
+                      Future.fromTry(updatedAnswers).flatMap { answers =>
+                        val nextPage =
+                          finalValidationNavigator.startPage(finalValidationPayload.changeTarget, answers, id)
+
+                        sessionRepository.set(answers).map { _ =>
+                          Redirect(nextPage)
+                        }
+                      }
+
+                    case None =>
+                      logger.error("[FinalValidationChangeController][onPageLoadWithId] - subcontractor missing from draft")
+                      Future.successful(
+                        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                      )
+                  }
+
+                case None =>
+                  logger.error("[FinalValidationChangeController][onPageLoadWithId] - payload not found in draft")
+                  Future.successful(
+                    Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                  )
+              }
+            }
+            .recover { case exception =>
+              logger.error(
+                s"[onPageLoadWithId] Unable to start FinalValidation correction for subcontractorId=$subcontractorId",
+                exception
+              )
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            }
+
+        case _ =>
+          logger.error("[FinalValidationChangeController][onPageLoadWithId] - required session data missing")
+          Future.successful(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          )
+      }
+    }
 }

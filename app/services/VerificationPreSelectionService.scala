@@ -30,8 +30,15 @@ class VerificationPreSelectionService @Inject() () {
     displayedSubcontractors: Seq[Subcontractor],
     userAnswers: UserAnswers
   ): Set[String] =
-    if (hasOpenCurrentVerificationBatch(userAnswers)) {
-      preSelectedFromNewestBatch(displayedSubcontractors, userAnswers)
+    preSelectedSubcontractorIds(displayedSubcontractors, userAnswers, None)
+
+  def preSelectedSubcontractorIds(
+    displayedSubcontractors: Seq[Subcontractor],
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
+  ): Set[String] =
+    if (hasOpenCurrentVerificationBatch(userAnswers, subJourneyId)) {
+      preSelectedFromNewestBatch(displayedSubcontractors, userAnswers, subJourneyId)
     } else {
       displayedSubcontractors
         .take(100)
@@ -39,9 +46,11 @@ class VerificationPreSelectionService @Inject() () {
         .toSet
     }
 
-  private def hasOpenCurrentVerificationBatch(userAnswers: UserAnswers): Boolean =
+  private def hasOpenCurrentVerificationBatch(userAnswers: UserAnswers, subJourneyId: Option[String]): Boolean = {
+    val newestPage =
+      subJourneyId.map(NewestVerificationBatchResponsePage.apply).getOrElse(NewestVerificationBatchResponsePage)
     userAnswers
-      .get(NewestVerificationBatchResponsePage)
+      .get(newestPage)
       .flatMap(_.verificationBatch)
       .flatMap(_.status)
       .flatMap(VerificationBatchStatus.from)
@@ -49,14 +58,18 @@ class VerificationPreSelectionService @Inject() () {
         case Started | Validated => true
         case _                   => false
       }
+  }
 
   private def preSelectedFromNewestBatch(
     displayedSubcontractors: Seq[Subcontractor],
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
   ): Set[String] = {
+    val newestPage =
+      subJourneyId.map(NewestVerificationBatchResponsePage.apply).getOrElse(NewestVerificationBatchResponsePage)
     val verificationResourceRefs =
       userAnswers
-        .get(NewestVerificationBatchResponsePage)
+        .get(newestPage)
         .map(_.verifications.flatMap(_.verificationResourceRef).toSet)
         .getOrElse(Set.empty[Long])
 

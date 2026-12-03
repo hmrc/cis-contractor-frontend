@@ -30,6 +30,7 @@ import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.verify.ReviewInsufficientInfoSubcontractorsView
 
 import scala.util.{Failure, Success}
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -37,6 +38,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
   reviewInsufficientInfoService: ReviewInsufficientInfoService,
   contractorDetailsFinalValidationService: ContractorDetailsFinalValidationService,
   val controllerComponents: MessagesControllerComponents,
@@ -75,46 +77,23 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
                         _              <- sessionRepository.set(updatedAnswers)
                       } yield Ok(view(viewModel))
                     } else {
-                      logger.error(
-                        "[ReviewInsufficientInfoSubcontractorsController][onPageLoad] - no missing or ready subcontractors in view model"
-                      )
-                      Future.successful(
-                        Redirect(
-                          controllers.routes.JourneyRecoveryController.onPageLoad()
-                        )
-                      )
+                      logger.error("[ReviewInsufficientInfoSubcontractorsController][onPageLoad] - no missing or ready subcontractors in view model")
+                      Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
                     }
 
                   case Failure(error) =>
-                    logger.error(
-                      "[ReviewInsufficientInfoSubcontractorsController.onPageLoad] Failed to build view model",
-                      error
-                    )
-
-                    Future.successful(
-                      Redirect(
-                        controllers.routes.JourneyRecoveryController.onPageLoad()
-                      )
-                    )
+                    logger.error("[ReviewInsufficientInfoSubcontractorsController.onPageLoad] Failed to build view model", error)
+                    Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
                 }
 
               case None =>
-                logger.error(
-                  "[ReviewInsufficientInfoSubcontractorsController][onPageLoad] - CurrentVerificationBatchResponsePage missing from userAnswers"
-                )
-                Future.successful(
-                  Redirect(
-                    controllers.routes.JourneyRecoveryController.onPageLoad()
-                  )
-                )
+                logger.error("[ReviewInsufficientInfoSubcontractorsController][onPageLoad] - CurrentVerificationBatchResponsePage missing from userAnswers")
+                Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
             }
           }
         }
         .recover { case t =>
-          logger.error(
-            "[ReviewInsufficientInfoSubcontractorsController.onPageLoad] Failed final contractor validation",
-            t
-          )
+          logger.error("[ReviewInsufficientInfoSubcontractorsController.onPageLoad] Failed final contractor validation", t)
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
     }
@@ -138,5 +117,36 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
       } yield Redirect(
         controllers.verify.routes.ContinueVerificationSubmissionController.onSubmit()
       )
+    }
+
+  // TODO DTR-9569: Restore scoped contractor details validation
+  // and review insufficient information GET implementation after merge.
+  def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) {
+      implicit request =>
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+    }
+
+  def onSubmitWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        val id = flowId.toString
+        for {
+          withContext <- Future.fromTry(
+            request.userAnswers.set(
+              FinalValidationContextPage(id),
+              FinalValidationContext.VerifySubcontractor
+            )
+          )
+          withSource <- Future.fromTry(
+            withContext.set(
+              VerifyFinalValidationSourcePage(id),
+              VerifyFinalValidationSource.ReviewInsufficientInfoSubcontractors
+            )
+          )
+          _ <- sessionRepository.set(withSource)
+        } yield Redirect(
+          controllers.verify.routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId)
+        )
     }
 }

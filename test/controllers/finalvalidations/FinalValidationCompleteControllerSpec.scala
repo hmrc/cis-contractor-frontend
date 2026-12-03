@@ -16,14 +16,17 @@
 
 package controllers.finalvalidations
 
-import base.SpecBase
+import base.WithFakeCisTaxpayer
 import config.FrontendAppConfig
 import models.UserAnswers
 import models.finalvalidation.*
+import models.JourneyNamespace.SubcontractorFinalValidation
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{verify, verifyNoInteractions, when}
+import org.mockito.ArgumentCaptor
 import org.scalatestplus.mockito.MockitoSugar.mock
 import pages.finalvalidation.*
+import queries.CisIdQuery
 import play.api.inject.bind
 import play.api.libs.json.Json
 import play.api.test.FakeRequest
@@ -32,10 +35,11 @@ import services.FinalValidationHandoffService
 import services.finalvalidation.*
 import uk.gov.hmrc.http.HeaderCarrier
 
+import java.util.UUID
 import scala.concurrent.Future
 import scala.util.Success
 
-class FinalValidationCompleteControllerSpec extends SpecBase {
+class FinalValidationCompleteControllerSpec extends WithFakeCisTaxpayer {
 
   private val instanceId        = "1"
   private val draftId           = "draft-id"
@@ -94,6 +98,34 @@ class FinalValidationCompleteControllerSpec extends SpecBase {
           .toInstance(correctionBuilder)
       )
       .build()
+
+  private val scopedCisId = "AB12"
+  private val scopedDraftId = "scoped-draft-id"
+  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val id = flowId.toString
+  private val otherId = "22222222-2222-2222-2222-222222222222"
+
+  private val scopedPayload =
+    payload.copy(
+      draftId = scopedDraftId,
+      instanceId = scopedCisId,
+      flowId = Some(id)
+    )
+
+  private def scopedFinalValidationCompleteRoute =
+    routes.FinalValidationCompleteController.onPageLoadWithId(flowId).url
+
+  private def scopedVerifyUserAnswers: UserAnswers =
+    userAnswersWithCisId
+      .setOrException(FinalValidationContextPage, FinalValidationContext.VerifySubcontractor)
+      .setOrException(VerifyFinalValidationPayloadPage, payload)
+      .setOrException(FinalValidationDraftIdPage, draftId)
+      .set(CisIdQuery(id, SubcontractorFinalValidation), scopedCisId)
+      .success
+      .value
+      .setOrException(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
+      .setOrException(VerifyFinalValidationPayloadPage(id), scopedPayload)
+      .setOrException(FinalValidationDraftIdPage(id), scopedDraftId)
 
   "FinalValidationCompleteController.onPageLoad" - {
 
@@ -780,6 +812,142 @@ class FinalValidationCompleteControllerSpec extends SpecBase {
           correctionBuilder,
           finalValidationDraftService
         )
+      }
+    }
+  }
+
+  // Multi-tab
+  "FinalValidationCompleteController.onPageLoadWithId" - {
+
+    "when the context is VerifySubcontractor" - {
+
+      "must update the scoped correction and redirect to scoped Update Subcontractor Details" in {
+        val finalValidationHandoffService = mock[FinalValidationHandoffService]
+        val finalValidationDraftService = mock[FinalValidationDraftService]
+        val correctionBuilder = mock[FinalValidationCorrectionBuilder]
+        val answers = scopedVerifyUserAnswers
+
+        when(correctionBuilder.build(answers, scopedPayload, id))
+          .thenReturn(Success(correction))
+
+        when(finalValidationDraftService.updateCorrection(any[String], any[String], any[FinalValidationCorrection])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(updatedDraft))
+
+        val application = applicationWith(
+          userAnswers = Some(answers),
+          finalValidationHandoffService = finalValidationHandoffService,
+          finalValidationDraftService = finalValidationDraftService,
+          correctionBuilder = correctionBuilder
+        )
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedFinalValidationCompleteRoute)).value
+
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe
+            routes.UpdateSubcontractorDetailsController.onPageLoadWithId(flowId, subcontractorId).url
+
+          verify(correctionBuilder).build(answers, scopedPayload, id)
+
+          val cisIdCaptor = ArgumentCaptor.forClass(classOf[String])
+          val draftIdCaptor = ArgumentCaptor.forClass(classOf[String])
+          val correctionCaptor = ArgumentCaptor.forClass(classOf[FinalValidationCorrection])
+
+          verify(finalValidationDraftService)
+            .updateCorrection(cisIdCaptor.capture(), draftIdCaptor.capture(), correctionCaptor.capture())(any[HeaderCarrier])
+
+          cisIdCaptor.getValue mustBe scopedCisId
+          draftIdCaptor.getValue mustBe scopedDraftId
+          correctionCaptor.getValue mustBe correction
+
+          verifyNoInteractions(finalValidationHandoffService)
+        }
+      }
+
+      val invalidScopedAnswers: Seq[(String, () => UserAnswers)] = Seq(
+        "the scoped payload is missing" ->
+          (() => scopedVerifyUserAnswers.remove(VerifyFinalValidationPayloadPage(id)).success.value),
+        "the scoped draft id is missing" ->
+          (() => scopedVerifyUserAnswers.remove(FinalValidationDraftIdPage(id)).success.value),
+        "the payload draft id does not match the scoped draft id" ->
+          (() => scopedVerifyUserAnswers.setOrException(VerifyFinalValidationPayloadPage(id), scopedPayload.copy(draftId = otherDraftId))),
+        "the payload flow id does not match the scoped flow id" ->
+          (() => scopedVerifyUserAnswers.setOrException(VerifyFinalValidationPayloadPage(id), scopedPayload.copy(flowId = Some(otherId)))),
+        "the payload flow id is missing" ->
+          (() => scopedVerifyUserAnswers.setOrException(VerifyFinalValidationPayloadPage(id), scopedPayload.copy(flowId = None))),
+        "the payload instance id does not match the scoped cisId" ->
+          (() => scopedVerifyUserAnswers.setOrException(VerifyFinalValidationPayloadPage(id), scopedPayload.copy(instanceId = instanceId))),
+        "the scoped cisId is missing" ->
+          (() => scopedVerifyUserAnswers.remove(CisIdQuery(id, SubcontractorFinalValidation)).success.value),
+        "the scoped context is missing" ->
+          (() => scopedVerifyUserAnswers.remove(FinalValidationContextPage(id)).success.value)
+      )
+
+      invalidScopedAnswers.foreach { case (description, answers) =>
+        s"must redirect to Journey Recovery when $description" in {
+          val finalValidationHandoffService = mock[FinalValidationHandoffService]
+          val finalValidationDraftService = mock[FinalValidationDraftService]
+          val correctionBuilder = mock[FinalValidationCorrectionBuilder]
+
+          val application = applicationWith(
+            userAnswers = Some(answers()),
+            finalValidationHandoffService = finalValidationHandoffService,
+            finalValidationDraftService = finalValidationDraftService,
+            correctionBuilder = correctionBuilder
+          )
+
+          running(application) {
+            val result = route(application, FakeRequest(GET, scopedFinalValidationCompleteRoute)).value
+
+            status(result) mustBe SEE_OTHER
+            redirectLocation(result).value mustBe controllers.routes.JourneyRecoveryController.onPageLoad().url
+
+            verifyNoInteractions(finalValidationHandoffService, correctionBuilder, finalValidationDraftService)
+          }
+        }
+      }
+    }
+
+    "when the context is MonthlyReturn" - {
+
+      "must update the scoped correction and redirect to the scoped CIS frontend return URL" in {
+        val finalValidationHandoffService = mock[FinalValidationHandoffService]
+        val finalValidationDraftService = mock[FinalValidationDraftService]
+        val correctionBuilder = mock[FinalValidationCorrectionBuilder]
+
+        val answers = userAnswersWithCisId
+          .set(CisIdQuery(id, SubcontractorFinalValidation), scopedCisId).success.value
+          .setOrException(FinalValidationContextPage(id), FinalValidationContext.MonthlyReturn)
+          .setOrException(FinalValidationHandoffPage(id), handoffId)
+          .setOrException(FinalValidationDraftIdPage(id), scopedDraftId)
+
+        when(finalValidationHandoffService.getPayload(any[String])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(Some(scopedPayload)))
+
+        when(correctionBuilder.build(answers, scopedPayload, id))
+          .thenReturn(Success(correction))
+
+        when(finalValidationDraftService.updateCorrection(any[String], any[String], any[FinalValidationCorrection])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(updatedDraft))
+
+        val application = applicationWith(
+          userAnswers = Some(answers),
+          finalValidationHandoffService = finalValidationHandoffService,
+          finalValidationDraftService = finalValidationDraftService,
+          correctionBuilder = correctionBuilder
+        )
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedFinalValidationCompleteRoute)).value
+          val appConfig = application.injector.instanceOf[FrontendAppConfig]
+
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe appConfig.cisFrontendFinalValidationReturnUrl(handoffId, flowId)
+
+          verify(correctionBuilder).build(answers, scopedPayload, id)
+          verify(finalValidationDraftService)
+            .updateCorrection(any[String], any[String], any[FinalValidationCorrection])(any[HeaderCarrier])
+        }
       }
     }
   }

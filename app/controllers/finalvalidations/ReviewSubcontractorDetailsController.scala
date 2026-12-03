@@ -21,11 +21,14 @@ import models.{CheckMode, Mode, NormalMode, UserAnswers}
 import models.finalvalidation.VerifyFinalValidationSource.*
 import models.finalvalidation.*
 import models.RichJsObject
+import models.JourneyNamespace.SubcontractorFinalValidation
 import pages.finalvalidation.*
 import pages.verify.{SelectSubcontractorPage, SelectSubcontractorsToReverifyPage}
+import queries.CisIdQuery
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import play.api.Logging
 
+import java.util.UUID
 import javax.inject.{Inject, Singleton}
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
 import play.api.libs.json.*
@@ -46,6 +49,7 @@ class ReviewSubcontractorDetailsController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   requireCisId: CisIdRequiredAction,
+  multiTabAction: MultiTabAction,
   sessionRepository: SessionRepository,
   finalValidationDraftService: FinalValidationDraftService,
   pageModelBuilder: UpdateSubcontractorDetailsPageModelBuilder,
@@ -266,4 +270,202 @@ class ReviewSubcontractorDetailsController @Inject() (
         Failure(JsResultException(errors))
     }
 
+  // Multi-tab
+  def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen
+      multiTabAction.forJourney(flowId, SubcontractorFinalValidation)).async { implicit request =>
+      
+      val id = flowId.toString
+
+      (
+        request.userAnswers.get(CisIdQuery(id, SubcontractorFinalValidation)),
+        request.userAnswers.get(FinalValidationDraftIdPage(id)),
+        request.userAnswers.get(VerifyFinalValidationSourcePage(id)),
+        request.userAnswers.get(VerifyFinalValidationModePage(id)).flatMap(modeFromString)
+      ) match {
+
+        case (Some(cisId), Some(draftId), Some(source), Some(mode)) =>
+          finalValidationDraftService.get(cisId, draftId).map { draft =>
+
+            val rows =
+              draft.subcontractors.map { subcontractor =>
+                ReviewSubcontractorDetailsRow(
+                  subcontractorId = subcontractor.subcontractorId,
+                  name = pageModelBuilder.displayName(subcontractor),
+                  hasErrors = subcontractor.readiness == FinalValidationReadiness.Incomplete
+                )
+              }
+
+            Ok(
+              view(
+                ReviewSubcontractorDetailsPageModel(
+                  subcontractors = rows,
+                  canContinue = draft.allComplete,
+                  backUrl = backUrl(source, mode, flowId)
+                ),
+                routes.ReviewSubcontractorDetailsController.onSubmitWithId(flowId),
+                subcontractorId =>
+                  routes.UpdateSubcontractorDetailsController.onPageLoadWithId(flowId, subcontractorId)
+              )
+            )
+          }
+
+        case _ =>
+          logger.error("[ReviewSubcontractorDetailsController][onPageLoadWithId] - required session data missing")
+          Future.successful(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          )
+      }
+    }
+
+  def onSubmitWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen
+      multiTabAction.forJourney(flowId, SubcontractorFinalValidation)).async { implicit request =>
+
+      implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+
+      val id = flowId.toString
+
+      (
+        request.userAnswers.get(CisIdQuery(id, SubcontractorFinalValidation)),
+        request.userAnswers.get(FinalValidationDraftIdPage(id)),
+        request.userAnswers.get(VerifyFinalValidationContinuationPage(id)),
+        request.userAnswers.get(VerifyFinalValidationModePage(id)).flatMap(modeFromString)
+      ) match {
+
+        case (Some(cisId), Some(draftId), Some(continuation), Some(mode)) =>
+          finalValidationDraftService.get(cisId, draftId).flatMap { draft =>
+            if (!draft.allComplete) {
+              Future.successful(
+                Redirect(
+                  routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId)
+                )
+              )
+            } else {
+              finalValidationDraftService.commit(cisId, draftId).flatMap { _ =>
+
+                val answersWithCorrectedNames =
+                  syncSelectedSubcontractorNames(request.userAnswers, draft, id)
+
+                val cleanedAnswers =
+                  for {
+                    withCorrectedNames <- answersWithCorrectedNames
+                    withoutDraftId <- withCorrectedNames.remove(FinalValidationDraftIdPage(id))
+                    withoutSource <- withoutDraftId.remove(VerifyFinalValidationSourcePage(id))
+                    withoutMode <- withoutSource.remove(VerifyFinalValidationModePage(id))
+                    withoutContext <- withoutMode.remove(FinalValidationContextPage(id))
+                    withoutPayload <- withoutContext.remove(VerifyFinalValidationPayloadPage(id))
+                    withoutChangeTarget <- withoutPayload.remove(FinalValidationChangeTargetPage(id))
+                    withoutBaseUtr <- withoutChangeTarget.remove(FinalValidationBaseUtrPage(id))
+                    withoutContinuation <- withoutBaseUtr.remove(VerifyFinalValidationContinuationPage(id))
+                  } yield withoutContinuation
+
+                Future.fromTry(cleanedAnswers).flatMap { answers =>
+                  sessionRepository.set(answers).map { _ =>
+                    continuation match {
+                      case VerifyFinalValidationContinuation.ContractorEmailConfirmationStored =>
+                        Redirect(
+                          controllers.verify.routes.ContractorEmailConfirmationStoredController
+                            .onPageLoadAfterFinalValidationWithId(flowId, mode)
+                        )
+
+                      case VerifyFinalValidationContinuation.ContractorEmailConfirmationNotStored =>
+                        Redirect(
+                          controllers.verify.routes.ContractorEmailConfirmationNotStoredController
+                            .onPageLoadAfterFinalValidationWithId(flowId, mode)
+                        )
+
+                      case _ =>
+                        logger.error("[ReviewSubcontractorDetailsController][onSubmitWithId] - unexpected continuation")
+                        Redirect(
+                          controllers.routes.JourneyRecoveryController.onPageLoad()
+                        )
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+        case _ =>
+          logger.error("[ReviewSubcontractorDetailsController][onSubmitWithId] - required session data missing")
+          Future.successful(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          )
+      }
+    }
+
+  private def backUrl(
+    source: VerifyFinalValidationSource,
+    mode: Mode,
+    flowId: UUID
+  ): String =
+    source match {
+      case SelectSubcontractor =>
+        controllers.verify.routes.SelectSubcontractorController.onPageLoadWithId(flowId, mode).url
+      case SelectSubcontractorsToReverify =>
+        controllers.verify.routes.SelectSubcontractorsToReverifyController.onPageLoadWithId(flowId, mode).url
+      case ReviewUnmatchedSubcontractors =>
+        controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onPageLoadWithId(flowId).url
+      case ReviewInsufficientInfoSubcontractors =>
+        controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(flowId).url
+    }
+
+  private def syncSelectedSubcontractorNames(
+    answers: UserAnswers,
+    draft: FinalValidationDraft,
+    id: String
+  )(implicit messages: Messages): Try[UserAnswers] = {
+
+    val correctedNames =
+      draft.subcontractors.map { subcontractor =>
+        subcontractor.subcontractorId.toString -> pageModelBuilder.displayName(subcontractor)
+      }.toMap
+
+    for {
+      withSelectedSubcontractors <-
+        answers
+          .get(SelectSubcontractorPage(id))
+          .map { selectedSubcontractors =>
+            val updatedSelectedSubcontractors =
+              selectedSubcontractors.map { subcontractor =>
+                correctedNames
+                  .get(subcontractor.id)
+                  .map(correctedName => subcontractor.copy(name = correctedName))
+                  .getOrElse(subcontractor)
+              }
+
+            updatePageData(
+              answers,
+              SelectSubcontractorPage(id).path,
+              updatedSelectedSubcontractors
+            )
+          }
+          .getOrElse(
+            Success(answers)
+          )
+
+      withReverifySubcontractors <-
+        withSelectedSubcontractors
+          .get(SelectSubcontractorsToReverifyPage(id))
+          .map { selectedSubcontractors =>
+            val updatedSelectedSubcontractors =
+              selectedSubcontractors.map { subcontractor =>
+                correctedNames
+                  .get(subcontractor.id)
+                  .map(correctedName => subcontractor.copy(name = correctedName))
+                  .getOrElse(subcontractor)
+              }
+
+            updatePageData(
+              withSelectedSubcontractors,
+              SelectSubcontractorsToReverifyPage(id).path,
+              updatedSelectedSubcontractors
+            )
+          }
+          .getOrElse(
+            Success(withSelectedSubcontractors)
+          )
+    } yield withReverifySubcontractors
+  }  
 }

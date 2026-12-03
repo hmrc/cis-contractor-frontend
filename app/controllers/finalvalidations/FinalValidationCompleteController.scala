@@ -25,6 +25,7 @@ import models.JourneyNamespace
 import models.finalvalidation.{FinalValidationContext, FinalValidationCorrectionBuilder}
 import models.requests.DataRequest
 import pages.finalvalidation.{FinalValidationContextPage, FinalValidationDraftIdPage, FinalValidationHandoffPage, VerifyFinalValidationPayloadPage}
+import queries.CisIdQuery
 import play.api.Logging
 import services.finalvalidation.FinalValidationDraftService
 
@@ -77,10 +78,7 @@ class FinalValidationCompleteController @Inject() (
             completeMonthlyReturn(id)
 
           case Some(FinalValidationContext.VerifySubcontractor) =>
-            logger.error(
-              "[FinalValidationCompleteController][onPageLoadWithId] - scoped Verify completion not yet supported"
-            )
-            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+            completeVerify(id)
 
           case None =>
             logger.error(
@@ -131,6 +129,53 @@ class FinalValidationCompleteController @Inject() (
         )
     }
 
+  // Multi-tab
+  private def completeVerify(id: String)(implicit request: DataRequest[?]): Future[Result] =
+    (
+      request.userAnswers.get(CisIdQuery(id, namespace)),
+      request.userAnswers.get(VerifyFinalValidationPayloadPage(id)),
+      request.userAnswers.get(FinalValidationDraftIdPage(id))
+    ) match {
+
+      case (Some(cisId), Some(payload), Some(draftId))
+        if payload.draftId == draftId &&
+          payload.flowId.contains(id) &&
+          payload.instanceId == cisId =>
+        for {
+          correction <- Future.fromTry(
+            correctionBuilder.build(
+              request.userAnswers,
+              payload,
+              id
+            )
+          )
+          _ <- finalValidationDraftService.updateCorrection(
+            instanceId = cisId,
+            draftId = draftId,
+            correction = correction
+          )
+        } yield Redirect(
+          controllers.finalvalidations.routes.UpdateSubcontractorDetailsController
+            .onPageLoadWithId(UUID.fromString(id), payload.subcontractorId)
+        )
+
+      case (Some(_), Some(_), Some(_)) =>
+        logger.error(
+          "[FinalValidationCompleteController][completeVerify] - scoped payload correlation mismatch"
+        )
+        Future.successful(
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        )
+
+      case _ =>
+        logger.error(
+          "[FinalValidationCompleteController][completeVerify] - scoped cisId, payload or draftId missing"
+        )
+        Future.successful(
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        )
+    }
+  
   private def completeMonthlyReturn()(implicit request: DataRequest[?]): Future[Result] =
     request.userAnswers.get(FinalValidationHandoffPage) match {
 

@@ -35,6 +35,7 @@ package pages.verify
 import org.scalacheck.{Arbitrary, Gen}
 import pages.behaviours.PageBehaviours
 import viewmodels.verify.SubcontractorReverifyRow
+import play.api.libs.json.JsPath
 
 class SubcontractorReverifyRowsPageSpec extends PageBehaviours {
 
@@ -58,5 +59,21 @@ class SubcontractorReverifyRowsPageSpec extends PageBehaviours {
     beSettable[Seq[SubcontractorReverifyRow]](SubcontractorReverifyRowsPage)
 
     beRemovable[Seq[SubcontractorReverifyRow]](SubcontractorReverifyRowsPage)
+  }
+
+  "must have the correct scoped path and string representation" in {
+    val page = SubcontractorReverifyRowsPage("uuid-1")
+
+    page.path mustBe (JsPath \ "verify" \ "uuid-1" \ "subcontractorReverifyRows")
+    page.toString mustBe "subcontractorReverifyRows"
+  }
+
+  "must store and retrieve rows within the scoped journey" in {
+    val rows = Seq(SubcontractorReverifyRow("1", "ABC Ltd", "1234567890", "Yes", "Unknown", "Unknown", "11 May 2020"))
+    val ua = emptyUserAnswers.setOrException(SubcontractorReverifyRowsPage("uuid-1"), rows)
+
+    ua.get(SubcontractorReverifyRowsPage("uuid-1")) mustBe Some(rows)
+    ua.get(SubcontractorReverifyRowsPage("uuid-2")) mustBe None
+    ua.get(SubcontractorReverifyRowsPage) mustBe None
   }
 }

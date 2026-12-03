@@ -16,13 +16,16 @@
 
 package controllers.finalvalidations
 
-import base.SpecBase
+import base.WithFakeCisTaxpayer
 import models.UserAnswers
 import models.finalvalidation.*
+import models.JourneyNamespace.SubcontractorFinalValidation
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{never, verify, verifyNoInteractions, when}
+import org.mockito.ArgumentCaptor
 import org.scalatestplus.mockito.MockitoSugar.mock
 import pages.finalvalidation.FinalValidationDraftIdPage
+import queries.CisIdQuery
 import play.api.inject.bind
 import play.api.libs.json.Json
 import play.api.test.FakeRequest
@@ -32,41 +35,26 @@ import services.VerifyFinalValidationService
 import services.finalvalidation.FinalValidationDraftService
 import uk.gov.hmrc.http.HeaderCarrier
 
+import java.util.UUID
 import scala.concurrent.Future
 import scala.util.Success
 
-class UpdateSubcontractorDetailsControllerSpec extends SpecBase {
+class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
   private val draftId = "draft-123"
-
   private val subcontractorId = 10903L
 
   private def updateSubcontractorDetailsRoute =
-    controllers.finalvalidations.routes.UpdateSubcontractorDetailsController
-      .onPageLoad(subcontractorId)
-      .url
-
+    controllers.finalvalidations.routes.UpdateSubcontractorDetailsController.onPageLoad(subcontractorId).url
   private def submitSubcontractorDetailsRoute =
-    controllers.finalvalidations.routes.UpdateSubcontractorDetailsController
-      .onSubmit(subcontractorId)
-      .url
-
+    controllers.finalvalidations.routes.UpdateSubcontractorDetailsController.onSubmit(subcontractorId).url
   private def reviewSubcontractorDetailsRoute =
-    controllers.finalvalidations.routes.ReviewSubcontractorDetailsController
-      .onPageLoad()
-      .url
-
+    controllers.finalvalidations.routes.ReviewSubcontractorDetailsController.onPageLoad().url
   private def cancelSubcontractorDetailsRoute =
-    controllers.finalvalidations.routes.UpdateSubcontractorDetailsController
-      .onCancel(subcontractorId)
-      .url
+    controllers.finalvalidations.routes.UpdateSubcontractorDetailsController.onCancel(subcontractorId).url
 
   private val userAnswers =
-    userAnswersWithCisId
-      .setOrException(
-        FinalValidationDraftIdPage,
-        draftId
-      )
+    userAnswersWithCisId.setOrException(FinalValidationDraftIdPage, draftId)
 
   private def draft(
     readiness: String = "Incomplete",
@@ -101,6 +89,27 @@ class UpdateSubcontractorDetailsControllerSpec extends SpecBase {
       )
       .as[FinalValidationDraft]
 
+  private val scopedCisId = "AB12"
+  private val scopedDraftId = "scoped-draft-123"
+  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val id = flowId.toString
+
+  private def scopedUserAnswers: UserAnswers =
+    userAnswers
+      .set(CisIdQuery(id, SubcontractorFinalValidation), scopedCisId)
+      .success
+      .value
+      .setOrException(FinalValidationDraftIdPage(id), scopedDraftId)
+
+  private def scopedUpdateRoute =
+    routes.UpdateSubcontractorDetailsController.onPageLoadWithId(flowId, subcontractorId).url
+  private def scopedSubmitRoute =
+    routes.UpdateSubcontractorDetailsController.onSubmitWithId(flowId, subcontractorId).url
+  private def scopedCancelRoute =
+    routes.UpdateSubcontractorDetailsController.onCancelWithId(flowId, subcontractorId).url
+  private def scopedReviewRoute =
+    routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId).url
+  
   "UpdateSubcontractorDetailsController.onPageLoad" - {
 
     "must return OK for an incomplete subcontractor" in {
@@ -743,6 +752,371 @@ class UpdateSubcontractorDetailsControllerSpec extends SpecBase {
             verifyFinalValidationService
           )
         }
+      }
+    }
+  }
+
+  "UpdateSubcontractorDetailsController.onPageLoadWithId" - {
+
+    "must render the scoped subcontractor details and actions" in {
+
+      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val verifyFinalValidationService = mock[VerifyFinalValidationService]
+
+      val currentDraft =
+        draft()
+
+      val draftWithIssues =
+        currentDraft.copy(
+          subcontractors = currentDraft.subcontractors.map { subcontractor =>
+            subcontractor.copy(
+              issues = Seq(
+                FinalValidationDraftIssue(
+                  FinalValidationField.Utr.key,
+                  Some("2234567890")
+                )
+              )
+            )
+          }
+        )
+
+      when(
+        finalValidationDraftService.get(
+          any[String],
+          any[String]
+        )(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful(draftWithIssues)
+      )
+
+      val application =
+        applicationWith(
+          userAnswers = Some(scopedUserAnswers),
+          finalValidationDraftService = finalValidationDraftService,
+          verifyFinalValidationService = verifyFinalValidationService
+        )
+
+      running(application) {
+
+        val request =
+          CSRFTokenHelper.addCSRFToken(
+            FakeRequest(GET, scopedUpdateRoute)
+          )
+
+        val result =
+          route(application, request).value
+
+        status(result) mustBe OK
+
+        contentAsString(result) must include("A Alice")
+        contentAsString(result) must include("2234567890")
+        contentAsString(result) must include(scopedSubmitRoute)
+        contentAsString(result) must include(scopedCancelRoute)
+
+        contentAsString(result) must include(
+          routes.FinalValidationChangeController
+            .onPageLoadWithId(
+              flowId,
+              subcontractorId,
+              FinalValidationField.Utr.key,
+              FinalValidationChangeTarget.Utr.key
+            )
+            .url
+        )
+
+        val cisIdCaptor = ArgumentCaptor.forClass(classOf[String])
+        val draftIdCaptor = ArgumentCaptor.forClass(classOf[String])
+
+        verify(finalValidationDraftService)
+          .get(
+            cisIdCaptor.capture(),
+            draftIdCaptor.capture()
+          )(any[HeaderCarrier])
+
+        cisIdCaptor.getValue mustBe scopedCisId
+        draftIdCaptor.getValue mustBe scopedDraftId
+
+        verifyNoInteractions(verifyFinalValidationService)
+      }
+    }
+
+    "must redirect to the scoped review page when the subcontractor is complete" in {
+
+      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val verifyFinalValidationService = mock[VerifyFinalValidationService]
+
+      when(
+        finalValidationDraftService.get(
+          any[String],
+          any[String]
+        )(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful(draft(readiness = "Complete"))
+      )
+
+      val application =
+        applicationWith(
+          userAnswers = Some(scopedUserAnswers),
+          finalValidationDraftService = finalValidationDraftService,
+          verifyFinalValidationService = verifyFinalValidationService
+        )
+
+      running(application) {
+
+        val result =
+          route(application, FakeRequest(GET, scopedUpdateRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe scopedReviewRoute
+
+        verifyNoInteractions(verifyFinalValidationService)
+      }
+    }
+
+    "must redirect to Journey Recovery when the scoped draft id is missing but the legacy draft id exists" in {
+
+      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val verifyFinalValidationService = mock[VerifyFinalValidationService]
+
+      val answers =
+        scopedUserAnswers
+          .remove(FinalValidationDraftIdPage(id))
+          .success
+          .value
+
+      val application =
+        applicationWith(
+          userAnswers = Some(answers),
+          finalValidationDraftService = finalValidationDraftService,
+          verifyFinalValidationService = verifyFinalValidationService
+        )
+
+      running(application) {
+
+        val result =
+          route(application, FakeRequest(GET, scopedUpdateRoute)).value
+
+        status(result) mustBe SEE_OTHER
+
+        redirectLocation(result).value mustBe
+          controllers.routes.JourneyRecoveryController.onPageLoad().url
+
+        verifyNoInteractions(
+          finalValidationDraftService,
+          verifyFinalValidationService
+        )
+      }
+    }
+  }
+
+  "UpdateSubcontractorDetailsController.onSubmitWithId" - {
+
+    "must validate the scoped draft subcontractor, update readiness and redirect to the scoped review page" in {
+
+      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val verifyFinalValidationService = mock[VerifyFinalValidationService]
+
+      val incompleteDraft =
+        draft()
+
+      val issues =
+        Seq.empty[FinalValidationDraftIssue]
+
+      when(
+        finalValidationDraftService.get(
+          any[String],
+          any[String]
+        )(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful(incompleteDraft)
+      )
+
+      when(
+        verifyFinalValidationService.validateDraftSubcontractor(
+          incompleteDraft,
+          subcontractorId
+        )
+      ).thenReturn(
+        Success(issues)
+      )
+
+      when(
+        finalValidationDraftService.updateReadiness(
+          any[String],
+          any[String],
+          any[Long],
+          any[Seq[FinalValidationDraftIssue]]
+        )(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful(incompleteDraft)
+      )
+
+      val application =
+        applicationWith(
+          userAnswers = Some(scopedUserAnswers),
+          finalValidationDraftService = finalValidationDraftService,
+          verifyFinalValidationService = verifyFinalValidationService
+        )
+
+      running(application) {
+
+        val result =
+          route(application, FakeRequest(POST, scopedSubmitRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe scopedReviewRoute
+
+        verify(verifyFinalValidationService)
+          .validateDraftSubcontractor(incompleteDraft, subcontractorId)
+
+        val cisIdCaptor = ArgumentCaptor.forClass(classOf[String])
+        val draftIdCaptor = ArgumentCaptor.forClass(classOf[String])
+
+        verify(finalValidationDraftService)
+          .updateReadiness(
+            cisIdCaptor.capture(),
+            draftIdCaptor.capture(),
+            any[Long],
+            any[Seq[FinalValidationDraftIssue]]
+          )(any[HeaderCarrier])
+
+        cisIdCaptor.getValue mustBe scopedCisId
+        draftIdCaptor.getValue mustBe scopedDraftId
+
+        verify(finalValidationDraftService, never())
+          .commit(any[String], any[String])(any[HeaderCarrier])
+      }
+    }
+
+    "must redirect to the scoped review page without validating when the subcontractor is already complete" in {
+
+      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val verifyFinalValidationService = mock[VerifyFinalValidationService]
+
+      when(
+        finalValidationDraftService.get(
+          any[String],
+          any[String]
+        )(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful(draft(readiness = "Complete"))
+      )
+
+      val application =
+        applicationWith(
+          userAnswers = Some(scopedUserAnswers),
+          finalValidationDraftService = finalValidationDraftService,
+          verifyFinalValidationService = verifyFinalValidationService
+        )
+
+      running(application) {
+
+        val result =
+          route(application, FakeRequest(POST, scopedSubmitRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe scopedReviewRoute
+
+        verifyNoInteractions(verifyFinalValidationService)
+
+        verify(finalValidationDraftService, never())
+          .updateReadiness(
+            any[String],
+            any[String],
+            any[Long],
+            any[Seq[FinalValidationDraftIssue]]
+          )(any[HeaderCarrier])
+
+        verify(finalValidationDraftService, never())
+          .commit(any[String], any[String])(any[HeaderCarrier])
+      }
+    }
+  }
+
+  "UpdateSubcontractorDetailsController.onCancelWithId" - {
+
+    "must reset the scoped draft subcontractor and redirect to the scoped review page" in {
+
+      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val verifyFinalValidationService = mock[VerifyFinalValidationService]
+
+      when(
+        finalValidationDraftService.resetSubcontractor(
+          any[String],
+          any[String],
+          any[Long]
+        )(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful(draft())
+      )
+
+      val application =
+        applicationWith(
+          userAnswers = Some(scopedUserAnswers),
+          finalValidationDraftService = finalValidationDraftService,
+          verifyFinalValidationService = verifyFinalValidationService
+        )
+
+      running(application) {
+
+        val result =
+          route(application, FakeRequest(POST, scopedCancelRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe scopedReviewRoute
+
+        val cisIdCaptor = ArgumentCaptor.forClass(classOf[String])
+        val draftIdCaptor = ArgumentCaptor.forClass(classOf[String])
+
+        verify(finalValidationDraftService)
+          .resetSubcontractor(
+            cisIdCaptor.capture(),
+            draftIdCaptor.capture(),
+            any[Long]
+          )(any[HeaderCarrier])
+
+        cisIdCaptor.getValue mustBe scopedCisId
+        draftIdCaptor.getValue mustBe scopedDraftId
+
+        verifyNoInteractions(verifyFinalValidationService)
+
+        verify(finalValidationDraftService, never())
+          .commit(any[String], any[String])(any[HeaderCarrier])
+      }
+    }
+
+    "must redirect to Journey Recovery when the scoped draft id is missing but the legacy draft id exists" in {
+
+      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val verifyFinalValidationService = mock[VerifyFinalValidationService]
+
+      val answers =
+        scopedUserAnswers
+          .remove(FinalValidationDraftIdPage(id))
+          .success
+          .value
+
+      val application =
+        applicationWith(
+          userAnswers = Some(answers),
+          finalValidationDraftService = finalValidationDraftService,
+          verifyFinalValidationService = verifyFinalValidationService
+        )
+
+      running(application) {
+
+        val result =
+          route(application, FakeRequest(POST, scopedCancelRoute)).value
+
+        status(result) mustBe SEE_OTHER
+
+        redirectLocation(result).value mustBe
+          controllers.routes.JourneyRecoveryController.onPageLoad().url
+
+        verifyNoInteractions(
+          finalValidationDraftService,
+          verifyFinalValidationService
+        )
       }
     }
   }

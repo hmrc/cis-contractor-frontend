@@ -138,5 +138,15 @@ class VerificationPreSelectionServiceSpec extends SpecBase {
 
       service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set("1", "2", "3")
     }
+
+    "must read the nested newest batch when a subJourneyId is given" in {
+      val id = "flow-1"
+      val ua = emptyUserAnswers
+        .set(NewestVerificationBatchResponsePage(id), newestBatch(Some("STARTED"), Seq(newestVerification)))
+        .success.value
+
+      service.preSelectedSubcontractorIds(displayedSubcontractors, ua, Some(id)) mustBe Set("1")
+      service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set("1", "2", "3")
+    }
   }
 }

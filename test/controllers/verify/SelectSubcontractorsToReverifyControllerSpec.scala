@@ -16,11 +16,12 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.WithFakeCisTaxpayer
 import controllers.routes
-import models.{NormalMode, Subcontractor, SubcontractorViewModel, TypeOfSubcontractor, UserAnswers}
+import models.*
 import models.response.GetNewestVerificationBatchResponse
 import models.verify.SelectedSubcontractors
+import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSource}
 import org.jsoup.Jsoup
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentCaptor
@@ -28,6 +29,8 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.verify.*
+import pages.finalvalidation.{FinalValidationContextPage, VerifyFinalValidationSourcePage}
+import queries.VerifyCisIdQuery
 import play.api.inject.bind
 import play.api.mvc.Call
 import play.api.test.FakeRequest
@@ -36,10 +39,11 @@ import play.api.i18n.Messages
 import repositories.SessionRepository
 import viewmodels.verify.SubcontractorReverifyRow
 
+import java.util.UUID
 import java.time.{Clock, Instant, LocalDateTime, ZoneOffset}
 import scala.concurrent.Future
 
-class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with MockitoSugar {
+class SelectSubcontractorsToReverifyControllerSpec extends WithFakeCisTaxpayer with MockitoSugar {
 
   implicit val messages: Messages = play.api.i18n.MessagesImpl(
     play.api.i18n.Lang.defaultLang,
@@ -1867,6 +1871,169 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with Mockito
         val uaCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(mockRepo).set(uaCaptor.capture())
         uaCaptor.getValue.get(SelectSubcontractorsToReverifyPage).value mustBe Set.empty
+      }
+    }
+  }
+
+  // Multi-tab Final Validation
+  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val id = flowId.toString
+  private val otherId = "22222222-2222-2222-2222-222222222222"
+
+  private val scopedRow = SubcontractorReverifyRow(
+    "100", "ABC Ltd", "1234567890", "Yes", "Unknown", "Unknown", "11 May 2020"
+  )
+
+  private val legacyRow = scopedRow.copy(id = "200", name = "Legacy Ltd")
+  private val otherRow = scopedRow.copy(id = "300", name = "Other Ltd")
+
+  private def scopedUserAnswers: UserAnswers =
+    userAnswersWithCisId
+      .set(VerifyCisIdQuery(id), "AB12").success.value
+      .setOrException(NewestVerificationBatchResponsePage(id), newestBatchResponse(Seq(mkVerifiedSubcontractor(100L, "ABC Ltd"))))
+      .setOrException(SubcontractorReverifyRowsPage(id), Seq(scopedRow))
+      .setOrException(SubcontractorReverifyRowsPage, Seq(legacyRow))
+      .setOrException(SubcontractorReverifyRowsPage(otherId), Seq(otherRow))
+      .setOrException(SelectSubcontractorsToReverifyPage, Set(SelectedSubcontractors("200", "Legacy Ltd")))
+      .setOrException(SelectSubcontractorsToReverifyPage(otherId), Set(SelectedSubcontractors("300", "Other Ltd")))
+      .setOrException(FinalValidationContextPage, FinalValidationContext.MonthlyReturn)
+      .setOrException(VerifyFinalValidationSourcePage, VerifyFinalValidationSource.SelectSubcontractor)
+      .setOrException(FinalValidationContextPage(otherId), FinalValidationContext.MonthlyReturn)
+      .setOrException(VerifyFinalValidationSourcePage(otherId), VerifyFinalValidationSource.ReviewUnmatchedSubcontractors)
+
+  "SelectSubcontractorsToReverifyController.onPageLoadWithId" - {
+
+    "must render and persist only the scoped subcontractor rows and selections" in {
+      val mockRepo = mock[SessionRepository]
+      when(mockRepo.set(any())).thenReturn(Future.successful(true))
+
+      val answers = scopedUserAnswers
+        .setOrException(NewestVerificationBatchResponsePage, newestBatchResponse(Seq(mkVerifiedSubcontractor(200L, "Legacy Ltd"))))
+        .setOrException(SelectSubcontractorsToReverifyPage(id), Set(SelectedSubcontractors("100", "ABC Ltd")))
+
+      val app = applicationBuilder(userAnswers = Some(answers))
+        .overrides(
+          bind[Clock].toInstance(fixedClock),
+          bind[SessionRepository].toInstance(mockRepo)
+        ).build()
+
+      running(app) {
+        val request = FakeRequest(GET, controllers.verify.routes.SelectSubcontractorsToReverifyController.onPageLoadWithId(flowId, NormalMode).url)
+        val result = route(app, request).value
+
+        status(result) mustBe OK
+
+        val doc = Jsoup.parse(contentAsString(result))
+        doc.text must include("ABC Ltd")
+        doc.text must not include "Legacy Ltd"
+        doc.select("input[value=100][checked]").size mustBe 1
+        doc.select("form[method=POST]").attr("action") mustBe
+          controllers.verify.routes.SelectSubcontractorsToReverifyController.onSubmitWithId(flowId, NormalMode, 1).url
+
+        val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+        verify(mockRepo).set(captor.capture())
+        val saved = captor.getValue
+
+        saved.get(SubcontractorReverifyRowsPage(id)).value.map(_.id) mustBe Seq("100")
+        saved.get(SubcontractorReverifyRowsPage) mustBe Some(Seq(legacyRow))
+        saved.get(SubcontractorReverifyRowsPage(otherId)) mustBe Some(Seq(otherRow))
+        saved.get(SelectSubcontractorsToReverifyPage(id)) mustBe Some(Set(SelectedSubcontractors("100", "ABC Ltd")))
+        saved.get(FinalValidationContextPage(id)) mustBe None
+        saved.get(VerifyFinalValidationSourcePage(id)) mustBe None
+      }
+    }
+  }
+
+  "SelectSubcontractorsToReverifyController.onSubmitWithId" - {
+
+    Seq(NormalMode, CheckMode).foreach { mode =>
+      s"must save the scoped Final Validation context and source in $mode" in {
+        val mockRepo = mock[SessionRepository]
+        when(mockRepo.set(any())).thenReturn(Future.successful(true))
+
+        val app = applicationBuilder(userAnswers = Some(scopedUserAnswers))
+          .overrides(
+            bind[Clock].toInstance(fixedClock),
+            bind[SessionRepository].toInstance(mockRepo),
+            bind[Navigator].toInstance(new FakeNavigator(onwardRoute))
+          ).build()
+
+        running(app) {
+          val request = FakeRequest(
+            POST,
+            controllers.verify.routes.SelectSubcontractorsToReverifyController.onSubmitWithId(flowId, mode, 1).url
+          ).withFormUrlEncodedBody("value[0]" -> "100")
+
+          val result = route(app, request).value
+
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe onwardRoute.url
+
+          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(mockRepo).set(captor.capture())
+          val saved = captor.getValue
+
+          saved.get(SelectSubcontractorsToReverifyPage(id)) mustBe Some(Set(SelectedSubcontractors("100", "ABC Ltd")))
+          saved.get(FinalValidationContextPage(id)) mustBe Some(FinalValidationContext.VerifySubcontractor)
+          saved.get(VerifyFinalValidationSourcePage(id)) mustBe Some(VerifyFinalValidationSource.SelectSubcontractorsToReverify)
+
+          saved.get(FinalValidationContextPage) mustBe Some(FinalValidationContext.MonthlyReturn)
+          saved.get(VerifyFinalValidationSourcePage) mustBe Some(VerifyFinalValidationSource.SelectSubcontractor)
+          saved.get(FinalValidationContextPage(otherId)) mustBe Some(FinalValidationContext.MonthlyReturn)
+          saved.get(VerifyFinalValidationSourcePage(otherId)) mustBe Some(VerifyFinalValidationSource.ReviewUnmatchedSubcontractors)
+          saved.get(SelectSubcontractorsToReverifyPage) mustBe Some(Set(SelectedSubcontractors("200", "Legacy Ltd")))
+          saved.get(SelectSubcontractorsToReverifyPage(otherId)) mustBe Some(Set(SelectedSubcontractors("300", "Other Ltd")))
+        }
+      }
+    }
+
+    "must not initialise Final Validation metadata when paginating" in {
+      val mockRepo = mock[SessionRepository]
+      when(mockRepo.set(any())).thenReturn(Future.successful(true))
+
+      val app = applicationBuilder(userAnswers = Some(scopedUserAnswers))
+        .overrides(bind[SessionRepository].toInstance(mockRepo)).build()
+
+      running(app) {
+        val request = FakeRequest(
+          POST,
+          controllers.verify.routes.SelectSubcontractorsToReverifyController.onSubmitWithId(flowId, NormalMode, 1).url
+        ).withFormUrlEncodedBody("value[0]" -> "100", "gotoPage" -> "2")
+
+        val result = route(app, request).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.SelectSubcontractorsToReverifyController.onPageLoadWithId(flowId, NormalMode, 2).url
+
+        val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+        verify(mockRepo).set(captor.capture())
+        val saved = captor.getValue
+
+        saved.get(SelectSubcontractorsToReverifyPage(id)) mustBe Some(Set(SelectedSubcontractors("100", "ABC Ltd")))
+        saved.get(FinalValidationContextPage(id)) mustBe None
+        saved.get(VerifyFinalValidationSourcePage(id)) mustBe None
+      }
+    }
+
+    "must return BadRequest when scoped selection is required even if legacy selections exist" in {
+      val mockRepo = mock[SessionRepository]
+
+      val app = applicationBuilder(userAnswers = Some(scopedUserAnswers))
+        .overrides(bind[SessionRepository].toInstance(mockRepo)).build()
+
+      running(app) {
+        val request = FakeRequest(
+          POST,
+          controllers.verify.routes.SelectSubcontractorsToReverifyController.onSubmitWithId(flowId, NormalMode, 1).url
+        ).withFormUrlEncodedBody()
+
+        val result = route(app, request).value
+
+        status(result) mustBe BAD_REQUEST
+        contentAsString(result) must include(messages("verify.selectSubcontractorsToReverify.error.required"))
+
+        verify(mockRepo, never()).set(any())
       }
     }
   }

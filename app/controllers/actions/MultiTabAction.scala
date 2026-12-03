@@ -20,7 +20,7 @@ import models.requests.{DataRequest, IdentifierRequest}
 import models.JourneyNamespace
 import play.api.Logging
 import play.api.mvc.{ActionFilter, Result, Results}
-import queries.CisIdQuery
+import queries.*
 import services.CisTaxpayerService
 
 import java.util.UUID
@@ -43,11 +43,17 @@ class MultiTabAction @Inject() (cisTaxpayerService: CisTaxpayerService)(using ec
     }
 
   def forJourney(flowId: UUID, namespace: JourneyNamespace): ActionFilter[DataRequest] =
+    authorisedJourney(id => CisIdQuery(id, namespace))(flowId)
+
+  def forVerifyJourney(flowId: UUID): ActionFilter[DataRequest] =
+    authorisedJourney(VerifyCisIdQuery.apply)(flowId)
+
+  private def authorisedJourney(query: String => Gettable[String])(flowId: UUID): ActionFilter[DataRequest] =
     new ActionFilter[DataRequest] {
       override protected def executionContext: ExecutionContext = ec
 
       override protected def filter[A](request: DataRequest[A]): Future[Option[Result]] =
-        request.userAnswers.get(CisIdQuery(flowId.toString, namespace)) match {
+        request.userAnswers.get(query(flowId.toString)) match {
           case None        =>
             Future.successful(Some(Results.Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())))
           case Some(cisId) =>
