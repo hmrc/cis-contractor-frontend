@@ -2,8 +2,9 @@
 
 # Infrastructure
 ->    /subcontractor/hmrc-frontend  hmrcfrontend.Routes
-
-->    /  addCompany.Routes
+->    /                             addCompany.Routes
+->    /                             addPartnership.Routes
+->    /                             addTrust.Routes
 
 GET   /subcontractor  controllers.IndexController.onPageLoad()
 
