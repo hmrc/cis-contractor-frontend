@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.{CheckMode, Mode, UserAnswers}
 import pages.add.SubcontractorsUniqueTaxpayerReferencePage
 import play.api.i18n.Messages
@@ -29,30 +30,39 @@ import viewmodels.checkAnswers.UtrViewModel
 
 object SubcontractorsUniqueTaxpayerReferenceSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode, showActions: Boolean = true)(implicit
-    messages: Messages
-  ): Option[SummaryListRow] =
-    answers.get(SubcontractorsUniqueTaxpayerReferencePage).map { answer =>
-      val value   = UtrViewModel(answer)
-      val actions =
-        if (showActions) {
-          Seq(
-            ActionItemViewModel(
-              "site.change",
-              controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoad(mode).url
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    showActions: Boolean = true,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor)))
+      .getOrElse(answers.get(SubcontractorsUniqueTaxpayerReferencePage))
+      .map { answer =>
+        val value   = UtrViewModel(answer)
+        val actions =
+          if (showActions) {
+            Seq(
+              ActionItemViewModel(
+                "site.change",
+                changeUrl.getOrElse(
+                  controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoad(mode).url
+                )
+              )
+                .withVisuallyHiddenText(messages("subcontractorsUniqueTaxpayerReference.change.hidden"))
+                .withAttribute("id" -> "subcontractors-unique-taxpayer-reference")
             )
-              .withVisuallyHiddenText(messages("subcontractorsUniqueTaxpayerReference.change.hidden"))
-              .withAttribute("id" -> "subcontractors-unique-taxpayer-reference")
-          )
-        } else {
-          Seq.empty
-        }
-      SummaryListRowViewModel(
-        key = "subcontractorsUniqueTaxpayerReference.checkYourAnswersLabel",
-        value = value,
-        actions = actions
-      )
-    }
+          } else {
+            Seq.empty
+          }
+        SummaryListRowViewModel(
+          key = "subcontractorsUniqueTaxpayerReference.checkYourAnswersLabel",
+          value = value,
+          actions = actions
+        )
+      }
 
   def row(
     answers: IndividualAnswers
