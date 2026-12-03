@@ -437,13 +437,6 @@ class VerificationService @Inject() (
     submissionDetails: VerificationSubmissionDetails,
     subJourneyId: Option[String]
   )(implicit hc: HeaderCarrier): Future[ChrisPollResponse] =
-    pollStatusAndPersist(ua, submissionDetails, None)
-
-  def pollStatusAndPersist(
-    ua: UserAnswers,
-    submissionDetails: VerificationSubmissionDetails,
-    subJourneyId: Option[String]
-  )(implicit hc: HeaderCarrier): Future[ChrisPollResponse] =
     for {
       pollUrl          <- required(submissionDetails.pollUrl, "Poll URL missing in submission details")
       response         <- cisConnector.getSubmissionStatus(pollUrl, submissionDetails.submissionId)
