@@ -513,7 +513,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with W
         val result = route(application, FakeRequest(GET, scopedPageUrl)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual scopedPageUrl
+        redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
         // TODO: replace with the final target assertion once ContractorDetailsFinalValidationController has an ID overload
       }
     }
