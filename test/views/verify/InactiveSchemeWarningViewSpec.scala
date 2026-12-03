@@ -49,8 +49,11 @@ class InactiveSchemeWarningViewSpec extends AnyWordSpec with Matchers with Guice
 
       val manageSubcontractorsUrl = "/manage-subcontractors/test"
 
+      val continueUrl =
+        controllers.verify.routes.NewestVerificationBatchController.onContinue.url
+
       val html =
-        view(manageSubcontractorsUrl)(
+        view(manageSubcontractorsUrl, continueUrl)(
           request,
           messages
         )
@@ -86,8 +89,7 @@ class InactiveSchemeWarningViewSpec extends AnyWordSpec with Matchers with Guice
       continueButton.size() mustBe 1
       continueButton.text() mustBe
         messages("site.continue")
-      continueButton.attr("href") mustBe
-        controllers.verify.routes.NewestVerificationBatchController.onContinue.url
+      continueButton.attr("href") mustBe continueUrl
 
       val cancelLink = buttonGroup.select("a.govuk-link")
       cancelLink.size() mustBe 1

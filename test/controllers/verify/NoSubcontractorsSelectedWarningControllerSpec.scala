@@ -16,7 +16,7 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import models.UserAnswers
 import org.mockito.ArgumentCaptor
 import org.mockito.Mockito.when
@@ -27,13 +27,19 @@ import play.api.http.Status
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import views.html.verify.NoSubcontractorsSelectedWarningView
 
 import scala.concurrent.Future
 
-class NoSubcontractorsSelectedWarningControllerSpec extends SpecBase with Matchers with MockitoSugar {
+import java.util.UUID
+
+class NoSubcontractorsSelectedWarningControllerSpec
+    extends SpecBase
+    with Matchers
+    with MockitoSugar
+    with WithFakeCisTaxpayer {
 
   private val cisId             = "12345"
   private val expectedCancelUrl =
@@ -165,6 +171,39 @@ class NoSubcontractorsSelectedWarningControllerSpec extends SpecBase with Matche
         status(result) mustBe Status.SEE_OTHER
         redirectLocation(result).value mustBe
           controllers.routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+
+    "must return OK for a GET with nested answers" in {
+
+      val flowId      = UUID.randomUUID()
+      val userAnswers =
+        UserAnswers(userAnswersId).set(VerifyCisIdQuery(flowId.toString), "AB12").success.value
+
+      val application =
+        applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+      running(application) {
+        val request =
+          FakeRequest(
+            GET,
+            routes.NoSubcontractorsSelectedWarningController.onPageLoadWithId(flowId).url
+          )
+
+        val result = route(application, request).value
+
+        val view =
+          application.injector.instanceOf[NoSubcontractorsSelectedWarningView]
+
+        val expectedCancelUrl =
+          routes.NoSubcontractorsSelectedWarningController.onCancelWithId(flowId).url
+
+        val expectedSelectUrl =
+          routes.SelectSubcontractorController.onPageLoadWithId(flowId, models.NormalMode).url
+
+        status(result) mustBe Status.OK
+        contentAsString(result) mustBe
+          view(expectedCancelUrl, expectedSelectUrl)(request, messages(application)).toString
       }
     }
   }
