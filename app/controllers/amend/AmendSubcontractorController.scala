@@ -136,7 +136,7 @@ class AmendSubcontractorController @Inject() (
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
       implicit request =>
         val subJourneyId = flowId.toString
-        val ua           = request.userAnswers
+        val userAnswers  = request.userAnswers
 
         AmendJourneyType.fromString(journeyType) match {
           case None =>
@@ -147,9 +147,7 @@ class AmendSubcontractorController @Inject() (
             Future.successful(recovery)
 
           case Some(amendJourneyType) =>
-            val userAnswers =
-              ua.getOrElse(UserAnswers(request.userId))
-
+            // TODO: DTR-9463: Removed userAnswers.getOrElse (see above) - is this correct given not Option
             withAgentClientChecks(
               request.userId,
               request.isAgent,
@@ -198,7 +196,7 @@ class AmendSubcontractorController @Inject() (
             }.recover { case error =>
               logger.error(
                 s"[AmendSubcontractorController] Failed to retrieve subcontractor. " +
-                  s"cisId=${userAnswers.get(CisIdQuery(subJourneyId))}, subbieResourceRef=$subbieResourceRef",
+                  s"cisId=${userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor))}, subbieResourceRef=$subbieResourceRef",
                 error
               )
 
