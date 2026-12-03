@@ -23,7 +23,7 @@ import models.response.SubcontractorResponse
 import models.{TypeOfSubcontractor, UserAnswers}
 import play.api.Logging
 import play.api.mvc.*
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.SubcontractorService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -116,11 +116,11 @@ class SubcontractorController @Inject() (
     journeyType: String,
     flowId: UUID
   ): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async { implicit request =>
       val id          = flowId.toString
       val userAnswers = request.userAnswers
 
-      userAnswers.get(CisIdQuery(id)) match {
+      userAnswers.get(VerifyCisIdQuery(id)) match {
 
         case None =>
           logger.error(
@@ -254,32 +254,31 @@ class SubcontractorController @Inject() (
     val flowId = subjourneyId.map(UUID.fromString)
     subcontractorType match {
 
-//      TODO Uncomment onPageLoadWithId methods once UUID CYA pages implemented
       case Individualorsoletrader =>
         flowId
-          .map(id => ???
-//          controllers.info.routes.IndividualCheckYourAnswersController.onPageLoadWithId(journeyType, id)
+          .map(id =>
+            controllers.routes.JourneyRecoveryController.onPageLoad()
           )
           .getOrElse(controllers.info.routes.IndividualCheckYourAnswersController.onPageLoad(journeyType))
 
       case Limitedcompany =>
         flowId
-          .map(id => ???
-//          controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoadWithId(journeyType, id)
+          .map(id =>
+            controllers.routes.JourneyRecoveryController.onPageLoad()
           )
           .getOrElse(controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoad(journeyType))
 
       case Partnership =>
         flowId
-          .map(id => ???
-//          controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoadWithId(journeyType, id)
+          .map(id =>
+            controllers.routes.JourneyRecoveryController.onPageLoad()
           )
           .getOrElse(controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoad(journeyType))
 
       case Trust =>
         flowId
-          .map(id => ???
-//          controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoadWithId(journeyType, id)
+          .map(id =>
+          controllers.routes.JourneyRecoveryController.onPageLoad()
           )
           .getOrElse(controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoad(journeyType))
     }
