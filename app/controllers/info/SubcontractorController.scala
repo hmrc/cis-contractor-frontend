@@ -116,67 +116,68 @@ class SubcontractorController @Inject() (
     journeyType: String,
     flowId: UUID
   ): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async { implicit request =>
-      val id          = flowId.toString
-      val userAnswers = request.userAnswers
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        val id          = flowId.toString
+        val userAnswers = request.userAnswers
 
-      userAnswers.get(VerifyCisIdQuery(id)) match {
+        userAnswers.get(VerifyCisIdQuery(id)) match {
 
-        case None =>
-          logger.error(
-            "[SubcontractorController.onPageLoadWithId] CIS ID missing from UserAnswers"
-          )
-
-          Future.successful(recovery)
-
-        case Some(cisId) =>
-          subcontractorService
-            .getSubcontractor(
-              cisId,
-              subbieResourceRef
+          case None =>
+            logger.error(
+              "[SubcontractorController.onPageLoadWithId] CIS ID missing from UserAnswers"
             )
-            .flatMap { response =>
-              response.subcontractor match {
 
-                case None =>
-                  logger.error(
-                    s"[SubcontractorController.onPageLoadWithId] No subcontractor returned " +
-                      s"for cisId=$cisId, subbieResourceRef=$subbieResourceRef"
-                  )
+            Future.successful(recovery)
 
-                  Future.successful(recovery)
-
-                case Some(subcontractor) =>
-                  subcontractor.subcontractorType
-                    .flatMap(TypeOfSubcontractor.fromString)
-                    .fold[Future[Result]] {
-                      logger.error(
-                        s"[SubcontractorController.onPageLoadWithId] Unsupported subcontractor type. " +
-                          s"type=${subcontractor.subcontractorType.getOrElse("missing")}, " +
-                          s"cisId=$cisId, subbieResourceRef=$subbieResourceRef"
-                      )
-
-                      Future.successful(recovery)
-                    } { subcontractorType =>
-                      handleSubcontractor(
-                        subcontractorType = subcontractorType,
-                        userAnswers = userAnswers,
-                        subcontractor = subcontractor,
-                        journeyType = journeyType
-                      )
-                    }
-              }
-            }
-            .recover { case error =>
-              logger.error(
-                s"[SubcontractorController.onPageLoadWithId] Failed to retrieve subcontractor. " +
-                  s"cisId=$cisId, subbieResourceRef=$subbieResourceRef",
-                error
+          case Some(cisId) =>
+            subcontractorService
+              .getSubcontractor(
+                cisId,
+                subbieResourceRef
               )
+              .flatMap { response =>
+                response.subcontractor match {
 
-              recovery
-            }
-      }
+                  case None =>
+                    logger.error(
+                      s"[SubcontractorController.onPageLoadWithId] No subcontractor returned " +
+                        s"for cisId=$cisId, subbieResourceRef=$subbieResourceRef"
+                    )
+
+                    Future.successful(recovery)
+
+                  case Some(subcontractor) =>
+                    subcontractor.subcontractorType
+                      .flatMap(TypeOfSubcontractor.fromString)
+                      .fold[Future[Result]] {
+                        logger.error(
+                          s"[SubcontractorController.onPageLoadWithId] Unsupported subcontractor type. " +
+                            s"type=${subcontractor.subcontractorType.getOrElse("missing")}, " +
+                            s"cisId=$cisId, subbieResourceRef=$subbieResourceRef"
+                        )
+
+                        Future.successful(recovery)
+                      } { subcontractorType =>
+                        handleSubcontractor(
+                          subcontractorType = subcontractorType,
+                          userAnswers = userAnswers,
+                          subcontractor = subcontractor,
+                          journeyType = journeyType
+                        )
+                      }
+                }
+              }
+              .recover { case error =>
+                logger.error(
+                  s"[SubcontractorController.onPageLoadWithId] Failed to retrieve subcontractor. " +
+                    s"cisId=$cisId, subbieResourceRef=$subbieResourceRef",
+                  error
+                )
+
+                recovery
+              }
+        }
     }
 
   private def handleSubcontractor(
@@ -256,30 +257,22 @@ class SubcontractorController @Inject() (
 
       case Individualorsoletrader =>
         flowId
-          .map(id =>
-            controllers.routes.JourneyRecoveryController.onPageLoad()
-          )
+          .map(id => controllers.routes.JourneyRecoveryController.onPageLoad())
           .getOrElse(controllers.info.routes.IndividualCheckYourAnswersController.onPageLoad(journeyType))
 
       case Limitedcompany =>
         flowId
-          .map(id =>
-            controllers.routes.JourneyRecoveryController.onPageLoad()
-          )
+          .map(id => controllers.routes.JourneyRecoveryController.onPageLoad())
           .getOrElse(controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoad(journeyType))
 
       case Partnership =>
         flowId
-          .map(id =>
-            controllers.routes.JourneyRecoveryController.onPageLoad()
-          )
+          .map(id => controllers.routes.JourneyRecoveryController.onPageLoad())
           .getOrElse(controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoad(journeyType))
 
       case Trust =>
         flowId
-          .map(id =>
-          controllers.routes.JourneyRecoveryController.onPageLoad()
-          )
+          .map(id => controllers.routes.JourneyRecoveryController.onPageLoad())
           .getOrElse(controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoad(journeyType))
     }
 

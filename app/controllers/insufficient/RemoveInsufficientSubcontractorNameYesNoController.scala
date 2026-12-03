@@ -295,16 +295,18 @@ class RemoveInsufficientSubcontractorNameYesNoController @Inject() (
     val withSelectionsRemoved =
       subcontractorId.fold[Try[UserAnswers]](Success(userAnswers)) { subcontractorId =>
         for {
-          afterSelect   <- userAnswers
-                             .get(SelectSubcontractorPage(subjourneyId))
-                             .fold[Try[UserAnswers]](Success(userAnswers))(selected =>
-                               userAnswers.set(SelectSubcontractorPage(subjourneyId), selected.filterNot(_.id == subcontractorId))
-                             )
+          afterSelect   <-
+            userAnswers
+              .get(SelectSubcontractorPage(subjourneyId))
+              .fold[Try[UserAnswers]](Success(userAnswers))(selected =>
+                userAnswers.set(SelectSubcontractorPage(subjourneyId), selected.filterNot(_.id == subcontractorId))
+              )
           afterReverify <-
             afterSelect
               .get(SelectSubcontractorsToReverifyPage(subjourneyId))
               .fold[Try[UserAnswers]](Success(afterSelect))(selected =>
-                afterSelect.set(SelectSubcontractorsToReverifyPage(subjourneyId), selected.filterNot(_.id == subcontractorId))
+                afterSelect
+                  .set(SelectSubcontractorsToReverifyPage(subjourneyId), selected.filterNot(_.id == subcontractorId))
               )
         } yield afterReverify
       }

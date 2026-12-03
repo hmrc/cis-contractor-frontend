@@ -85,7 +85,7 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
     val flowId = subjourneyId.map(UUID.fromString)
 
     val name = displayName(sub)
-    
+
     val removeUrl =
       verification.verificationResourceRef
         .map { ref =>
