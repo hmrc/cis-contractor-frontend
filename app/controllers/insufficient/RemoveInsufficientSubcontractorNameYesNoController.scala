@@ -287,30 +287,30 @@ class RemoveInsufficientSubcontractorNameYesNoController @Inject() (
 
   // DTR-9569 removeSubcontractorFromSelection UUID scoped
   private def removeSubcontractorFromSelectionWithId(
-    flowId: String,
+    subjourneyId: String,
     userAnswers: UserAnswers,
     verificationResourceRef: Long,
     subcontractorId: Option[String]
   ): Try[UserAnswers] = {
     val withSelectionsRemoved =
-      subcontractorId.fold[Try[UserAnswers]](Success(userAnswers)) { id =>
+      subcontractorId.fold[Try[UserAnswers]](Success(userAnswers)) { subcontractorId =>
         for {
           afterSelect   <- userAnswers
-                             .get(SelectSubcontractorPage(flowId))
+                             .get(SelectSubcontractorPage(subjourneyId))
                              .fold[Try[UserAnswers]](Success(userAnswers))(selected =>
-                               userAnswers.set(SelectSubcontractorPage(flowId), selected.filterNot(_.id == id))
+                               userAnswers.set(SelectSubcontractorPage(subjourneyId), selected.filterNot(_.id == subcontractorId))
                              )
           afterReverify <-
             afterSelect
-              .get(SelectSubcontractorsToReverifyPage(flowId))
+              .get(SelectSubcontractorsToReverifyPage(subjourneyId))
               .fold[Try[UserAnswers]](Success(afterSelect))(selected =>
-                afterSelect.set(SelectSubcontractorsToReverifyPage(flowId), selected.filterNot(_.id == id))
+                afterSelect.set(SelectSubcontractorsToReverifyPage(subjourneyId), selected.filterNot(_.id == subcontractorId))
               )
         } yield afterReverify
       }
 
     withSelectionsRemoved.flatMap(
-      _.remove(RemoveInsufficientSubcontractorNameYesNoForFlowPage(flowId, verificationResourceRef))
+      _.remove(RemoveInsufficientSubcontractorNameYesNoForFlowPage(subjourneyId, verificationResourceRef))
     )
   }
 
