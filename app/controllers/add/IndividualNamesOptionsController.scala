@@ -114,8 +114,8 @@ class IndividualNamesOptionsController @Inject() (
             val pageToUpdate: QuestionPage[Set[IndividualNamesOptions]] =
               (
                 mode,
-                request.userAnswers.get(SubcontractorNamePage),
-                request.userAnswers.get(TradingNameOfSubcontractorPage)
+                request.userAnswers.get(SubcontractorNamePage(id, namespace)),
+                request.userAnswers.get(TradingNameOfSubcontractorPage(id, namespace))
               ) match {
                 case (AmendMode, Some(_), Some(_)) if value.size == 1 =>
                   IndividualNamesOptionsAmendPage(id, AmendSubcontractor)

@@ -26,8 +26,6 @@ import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
 
-import java.util.UUID
-
 object AddIndividualContactMethodsYesNoSummary {
 
   def row(

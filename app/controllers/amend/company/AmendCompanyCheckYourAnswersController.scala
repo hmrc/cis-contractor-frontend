@@ -430,7 +430,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
   ): Future[Result] =
     request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor)) match {
       case Some(id: String) =>
-        val redirectCall = noChangesRedirect(request.userAnswers, id)
+        val redirectCall = noChangesRedirectWithId(flowId, request.userAnswers, id)
 
         Future
           .fromTry(
@@ -665,7 +665,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
       implicit request =>
         request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor)) match {
           case Some(id: String) =>
-            val redirectCall = noChangesRedirect(request.userAnswers, id)
+            val redirectCall = noChangesRedirectWithId(flowId, request.userAnswers, id)
 
             Future
               .fromTry(

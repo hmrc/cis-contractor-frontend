@@ -17,7 +17,6 @@
 package services
 
 import connectors.ConstructionIndustrySchemeConnector
-import models.JourneyNamespace.AmendSubcontractor
 import models.agent.AgentClientData
 import models.requests.*
 import models.response.*

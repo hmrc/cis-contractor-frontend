@@ -19,13 +19,11 @@ package controllers.add.trust
 import controllers.actions.*
 import controllers.add.AddressLookupJourneyController
 import controllers.helpers.SubcontractorNameDisplayHelper
-import forms.mappings.Constants.MaxLength35
 import models.address.Address
 import models.address.AddressLookupJourneyIdentifier.trustQuestionsAddress
-import models.address.MandatoryFieldsConfigModel
 import models.*
 import models.JourneyNamespace.AmendSubcontractor
-import pages.add.trust.{TrustAddressPage, TrustNamePage}
+import pages.add.trust.TrustAddressPage
 import play.api.Logging
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}

@@ -181,8 +181,8 @@ class AmendCompanyRemoveDetailYesNoController @Inject() (
   def onPageLoadWithId(flowId: UUID, subcontractorDetail: String): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
       implicit request =>
-        val subJourneyId = flowId.toString
-        val formAction   = Some(
+
+        val formAction = Some(
           controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
             .onSubmitWithId(flowId, subcontractorDetail)
         )
@@ -191,7 +191,7 @@ class AmendCompanyRemoveDetailYesNoController @Inject() (
           .getCompanyName(request.userAnswers, AmendMode)
           .map { companyName =>
             withValidDetail(subcontractorDetail) { detailType =>
-              if (!detailIsPresent(detailType, request.userAnswers)) {
+              if (!detailIsPresentWithId(flowId, detailType, request.userAnswers)) {
                 logger.error(
                   s"[AmendCompanyRemoveDetailYesNoController][onPageLoadWithId] - detail missing, detail=$subcontractorDetail"
                 )
@@ -215,7 +215,7 @@ class AmendCompanyRemoveDetailYesNoController @Inject() (
           }
           .getOrElse {
             logger.error(
-              "[AmendCompanyRemoveDetailYesNoController][onPageLoad] - company name missing from userAnswers"
+              "[AmendCompanyRemoveDetailYesNoController][onPageLoadWithId] - company name missing from userAnswers"
             )
             Future.successful(journeyRecovery)
           }
@@ -289,7 +289,7 @@ class AmendCompanyRemoveDetailYesNoController @Inject() (
           .getCompanyName(request.userAnswers, AmendMode)
           .map { companyName =>
             withValidDetail(subcontractorDetail) { detailType =>
-              if (!detailIsPresent(detailType, request.userAnswers)) {
+              if (!detailIsPresentWithId(flowId, detailType, request.userAnswers)) {
                 logger.error(
                   s"[AmendCompanyRemoveDetailYesNoController][onSubmitWithId] - detail missing, detail=$subcontractorDetail"
                 )

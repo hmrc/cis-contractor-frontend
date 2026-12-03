@@ -107,10 +107,10 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
             val partnershipName              =
               SubcontractorNameDisplayHelper.partnershipDisplayName(ua, AmendMode, Some(subJourneyId))
             val subcontractorInformationList =
-              SummaryListViewModel(rows = subcontractorInformationRows(ua, isVerified).flatten)
+              SummaryListViewModel(rows = subcontractorInformationRowsWithId(flowId, ua, isVerified).flatten)
 
             val detailsList =
-              SummaryListViewModel(rows = detailsRows(ua, isVerified).flatten)
+              SummaryListViewModel(rows = detailsRowsWithId(flowId, ua, isVerified).flatten)
 
             val submitUrl =
               controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController
@@ -751,7 +751,8 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
     request.userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
       case Some(id) =>
         val redirectCall =
-          noChangesRedirect(
+          noChangesRedirectWithId(
+            flowId,
             request.userAnswers,
             id
           )
@@ -881,7 +882,8 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
         request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor)) match {
           case Some(id) =>
             val redirectCall =
-              noChangesRedirect(
+              noChangesRedirectWithId(
+                flowId,
                 request.userAnswers,
                 id
               )

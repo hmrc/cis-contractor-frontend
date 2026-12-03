@@ -178,7 +178,7 @@ class AmendTrustRemoveDetailYesNoController @Inject() (
           .getTrustDisplayName(request.userAnswers, AmendMode, subJourneyId, AmendSubcontractor)
           .map { trustName =>
             withValidDetail(subcontractorDetail) { detailType =>
-              if (!detailIsPresent(detailType, request.userAnswers)) {
+              if (!detailIsPresentWithId(detailType, request.userAnswers, subJourneyId)) {
                 logger.error(
                   s"[AmendTrustRemoveDetailYesNoController][onPageLoadWithId] - detail missing, detail=$subcontractorDetail"
                 )
@@ -271,7 +271,7 @@ class AmendTrustRemoveDetailYesNoController @Inject() (
           .getTrustDisplayName(request.userAnswers, AmendMode, subJourneyId, AmendSubcontractor)
           .map { trustName =>
             withValidDetail(subcontractorDetail) { detailType =>
-              if (!detailIsPresent(detailType, request.userAnswers)) {
+              if (!detailIsPresentWithId(detailType, request.userAnswers, subJourneyId)) {
                 logger.error(
                   s"[AmendTrustRemoveDetailYesNoController][onSubmitWithId] - detail missing, detail=$subcontractorDetail"
                 )

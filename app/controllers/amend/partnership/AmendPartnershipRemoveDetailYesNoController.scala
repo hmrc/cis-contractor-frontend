@@ -212,7 +212,13 @@ class AmendPartnershipRemoveDetailYesNoController @Inject() (
     block: (String, String) => Future[Result]
   )(implicit request: DataRequest[_], messages: Messages): Future[Result] =
     withValidDetail(subcontractorDetail) { detailType =>
-      if (!detailIsPresent(detailType, request.userAnswers)) {
+
+      val detailsPresent = subJourneyId match {
+        case Some(id) => detailIsPresentWithId(UUID.fromString(id), detailType, request.userAnswers)
+        case None     => detailIsPresent(detailType, request.userAnswers)
+      }
+
+      if (!detailsPresent) {
         logger.error(
           s"[AmendPartnershipRemoveDetailYesNoController][withDetailContext] - detail missing: $subcontractorDetail"
         )

@@ -394,7 +394,8 @@ class AmendSubcontractorController @Inject() (
                     .set(updatedAnswersWithJourneyType)
                     .map(_ =>
                       Redirect(
-                        onwardRoute(
+                        onwardRouteWithId(
+                          flowId,
                           subcontractorType,
                           subbieResourceRef
                         )

@@ -125,7 +125,6 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
   def onSubmitWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
       implicit request =>
-        val subJourneyId = flowId.toString
         for {
           withContext <- Future.fromTry(
                            request.userAnswers.set(

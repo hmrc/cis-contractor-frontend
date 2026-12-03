@@ -104,10 +104,18 @@ object ValidatedSubcontractor extends Validation {
       tradingName                    <- getNamesPageValue(
                                           answers,
                                           TradingNameOfSubcontractorPage(id, namespace),
-                                          IndividualNamesOptions.TradingName
+                                          IndividualNamesOptions.TradingName,
+                                          id,
+                                          namespace
                                         )
       subcontractorName              <-
-        getNamesPageValue(answers, SubcontractorNamePage(id, namespace), IndividualNamesOptions.SubcontractorName)
+        getNamesPageValue(
+          answers,
+          SubcontractorNamePage(id, namespace),
+          IndividualNamesOptions.SubcontractorName,
+          id,
+          namespace
+        )
       address                        <-
         getOptionalPageValue(answers, AddressOfSubcontractorPage(id, namespace), SubAddressYesNoPage(id, namespace))
       individualContactMethodOptions <-

@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.routes
 import models.JourneyNamespace.AmendSubcontractor
 import models.add.ValidatedSubcontractor
-import models.amend.{AmendIndividualRemoveDetail, AmendJourneyType, OriginalIndividualAnswers}
+import models.amend.{AmendJourneyType, OriginalIndividualAnswers}
 import models.requests.{CisIdDataRequest, DataRequest}
 import models.{AmendMode, UserAnswers}
 import pages.amend.{AmendCheckYourAnswersSubmittedPage, AmendJourneyTypePage}
@@ -266,7 +266,7 @@ class AmendIndividualCheckYourAnswersController @Inject() (
     flowId: UUID,
     ua: UserAnswers,
     isVerified: Boolean
-  )(implicit messages: Messages): Seq[Option[SummaryListRow]] = {
+  )(implicit messages: Messages): Seq[Option[SummaryListRow]] = { // TODO DTR-9463: Update rows with id
     val subJourneyId = flowId.toString
     val nameRows     =
       if (!isVerified) {

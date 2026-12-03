@@ -580,7 +580,8 @@ class AmendTrustCheckYourAnswersController @Inject() (
     request.userAnswers.get(CisIdQuery(flowId.toString, AmendSubcontractor)) match {
       case Some(id) =>
         val redirectCall =
-          noChangesRedirect(
+          noChangesRedirectWithId(
+            flowId,
             request.userAnswers,
             id
           )
@@ -716,7 +717,8 @@ class AmendTrustCheckYourAnswersController @Inject() (
         request.userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
           case Some(id) =>
             val redirectCall =
-              noChangesRedirect(
+              noChangesRedirectWithId(
+                flowId,
                 request.userAnswers,
                 id
               )

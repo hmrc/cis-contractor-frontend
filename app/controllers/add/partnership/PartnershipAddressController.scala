@@ -18,13 +18,12 @@ package controllers.add.partnership
 
 import controllers.actions.*
 import controllers.add.AddressLookupJourneyController
-import forms.mappings.Constants.MaxLength35
 import models.{AmendMode, CheckMode, FinalValidationMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
 import controllers.helpers.SubcontractorNameDisplayHelper
 import models.JourneyNamespace.AmendSubcontractor
-import models.address.{Address, MandatoryFieldsConfigModel}
+import models.address.Address
 import models.address.AddressLookupJourneyIdentifier.partnershipQuestionsAddress
-import pages.add.partnership.{PartnershipAddressPage, PartnershipNamePage}
+import pages.add.partnership.PartnershipAddressPage
 import play.api.Logging
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}

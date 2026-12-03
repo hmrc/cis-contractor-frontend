@@ -97,7 +97,7 @@ class AmendIndividualConfirmationController @Inject() (
 
           Future.successful(journeyRecoveryRedirect)
         } else {
-          renderConfirmation(userAnswers)
+          renderConfirmationWithId(flowId, userAnswers)
         }
     }
 
