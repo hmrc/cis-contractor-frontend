@@ -85,19 +85,7 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
     val flowId = subjourneyId.map(UUID.fromString)
 
     val name = displayName(sub)
-
-    val nameLink =
-      flowId
-        .map(id =>
-          controllers.info.routes.SubcontractorController
-            .onPageLoadWithId(sub.subbieResourceRef.get, AmendJourneyType.InsufficientInfo.routeValue, id)
-        )
-        .getOrElse(
-          controllers.info.routes.SubcontractorController
-            .onPageLoad(sub.subbieResourceRef.get, AmendJourneyType.InsufficientInfo.routeValue)
-        )
-        .url
-
+    
     val removeUrl =
       verification.verificationResourceRef
         .map { ref =>
@@ -127,8 +115,14 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
 
     MissingSubcontractorRow(
       name = name,
-      // TODO: editLink once AmendSubcontractorController has been UUID Scoped
-      nameLink = LinkViewModel(nameLink),
+      nameLink = LinkViewModel(
+        controllers.info.routes.SubcontractorController
+          .onPageLoad(
+            sub.subbieResourceRef.get,
+            AmendJourneyType.InsufficientInfo.routeValue
+          )
+          .url
+      ),
       utr = utrDisplay(sub),
       editLink = LinkViewModel(
         controllers.amend.routes.AmendSubcontractorController
