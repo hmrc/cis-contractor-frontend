@@ -18,6 +18,7 @@ package controllers.add
 
 import config.FrontendAppConfig
 import controllers.actions.*
+import models.JourneyNamespace.AddSubcontractor
 import models.TypeOfSubcontractor
 import models.TypeOfSubcontractor.*
 import models.requests.DataRequest
@@ -61,6 +62,38 @@ class SubcontractorAddedController @Inject() (
       subcontractorAdded(TypeOfSubcontractor.Limitedcompany)
     }
 
+  def companySubcontractorAddedWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AddSubcontractor)) {
+      implicit request =>
+        val id               = flowId.toString
+        def recoveryRedirect =
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+
+        if (request.userAnswers.get(CheckYourAnswersSubmittedPage(id)).contains(true)) {
+          val name  = request.userAnswers.get(CompanyNamePage(id, AddSubcontractor))
+          val cisId = request.userAnswers.get(CisIdQuery(id, AddSubcontractor))
+
+          (name, cisId) match {
+            case (Some(name), Some(cisId)) =>
+              val manageSubcontractorsUrl =
+                s"${appConfig.manageSubcontractorsUrl}/$cisId"
+
+              Ok(view(name, Messages("subcontractorAdded.company"), manageSubcontractorsUrl))
+
+            case _ =>
+              logger.error(
+                "[SubcontractorAddedController][companySubcontractorAddedWithId] - name or CIS ID missing from userAnswers"
+              )
+              recoveryRedirect
+          }
+        } else {
+          logger.error(
+            "[SubcontractorAddedController][companySubcontractorAddedWithId] - CheckYourAnswersSubmitted not true"
+          )
+          recoveryRedirect
+        }
+    }
+
   def partnershipSubcontractorAdded: Action[AnyContent] =
     (identify andThen getData andThen requireData).async { implicit request =>
       subcontractorAdded(TypeOfSubcontractor.Partnership)
@@ -71,35 +104,68 @@ class SubcontractorAddedController @Inject() (
       subcontractorAdded(TypeOfSubcontractor.Trust)
     }
 
-  def partnershipSubcontractorAddedWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id               = flowId.toString
-      def recoveryRedirect =
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+  def trustSubcontractorAddedWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AddSubcontractor)) {
+      implicit request =>
+        val id               = flowId.toString
+        def recoveryRedirect =
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
 
-      if (request.userAnswers.get(CheckYourAnswersSubmittedPage(id)).contains(true)) {
-        val name  = request.userAnswers.get(PartnershipNamePage(id))
-        val cisId = request.userAnswers.get(CisIdQuery(id))
+        if (request.userAnswers.get(CheckYourAnswersSubmittedPage(id)).contains(true)) {
+          val name  = request.userAnswers.get(TrustNamePage(id, AddSubcontractor))
+          val cisId = request.userAnswers.get(CisIdQuery(id, AddSubcontractor))
 
-        (name, cisId) match {
-          case (Some(name), Some(cisId)) =>
-            val manageSubcontractorsUrl =
-              s"${appConfig.manageSubcontractorsUrl}/$cisId"
+          (name, cisId) match {
+            case (Some(name), Some(cisId)) =>
+              val manageSubcontractorsUrl =
+                s"${appConfig.manageSubcontractorsUrl}/$cisId"
 
-            Ok(view(name, Messages("subcontractorAdded.partnership"), manageSubcontractorsUrl))
+              Ok(view(name, Messages("subcontractorAdded.trust"), manageSubcontractorsUrl))
 
-          case _ =>
-            logger.error(
-              "[SubcontractorAddedController][partnershipSubcontractorAddedWithId] - name or CIS ID missing from userAnswers"
-            )
-            recoveryRedirect
+            case _ =>
+              logger.error(
+                "[SubcontractorAddedController][trustSubcontractorAddedWithId] - name or CIS ID missing from userAnswers"
+              )
+              recoveryRedirect
+          }
+        } else {
+          logger.error(
+            "[SubcontractorAddedController][trustSubcontractorAddedWithId] - CheckYourAnswersSubmitted not true"
+          )
+          recoveryRedirect
         }
-      } else {
-        logger.error(
-          "[SubcontractorAddedController][partnershipSubcontractorAddedWithId] - CheckYourAnswersSubmitted not true"
-        )
-        recoveryRedirect
-      }
+    }
+
+  def partnershipSubcontractorAddedWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AddSubcontractor)) {
+      implicit request =>
+        val id               = flowId.toString
+        def recoveryRedirect =
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+
+        if (request.userAnswers.get(CheckYourAnswersSubmittedPage(id)).contains(true)) {
+          val name  = request.userAnswers.get(PartnershipNamePage(id, AddSubcontractor))
+          val cisId = request.userAnswers.get(CisIdQuery(id, AddSubcontractor))
+
+          (name, cisId) match {
+            case (Some(name), Some(cisId)) =>
+              val manageSubcontractorsUrl =
+                s"${appConfig.manageSubcontractorsUrl}/$cisId"
+
+              Ok(view(name, Messages("subcontractorAdded.partnership"), manageSubcontractorsUrl))
+
+            case _ =>
+              logger.error(
+                "[SubcontractorAddedController][partnershipSubcontractorAddedWithId] - name or CIS ID missing from userAnswers"
+              )
+              recoveryRedirect
+          }
+        } else {
+          logger.error(
+            "[SubcontractorAddedController][partnershipSubcontractorAddedWithId] - CheckYourAnswersSubmitted not true"
+          )
+          recoveryRedirect
+        }
     }
 
   private def subcontractorAdded(

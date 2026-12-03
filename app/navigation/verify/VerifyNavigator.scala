@@ -45,33 +45,33 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
 
   private def normalRoutes: Page => UserAnswers => Call = {
 
-    case ContractorEmailConfirmationNotStoredPage(id)                =>
+    case ContractorEmailConfirmationNotStoredPage(id)     =>
       userAnswers => navigatorFromContractorEmailConfirmationNotStoredPage(NormalMode, Some(id))(userAnswers)
-    case ContractorEmailConfirmationNotStoredPage                    =>
+    case ContractorEmailConfirmationNotStoredPage         =>
       userAnswers => navigatorFromContractorEmailConfirmationNotStoredPage(NormalMode)(userAnswers)
-    case SelectSubcontractorPage(id)                                 =>
+    case SelectSubcontractorPage(id)                      =>
       userAnswers => navigatorFromSelectSubcontractorPage(NormalMode, Some(id))(userAnswers)
-    case SelectSubcontractorPage                                     =>
+    case SelectSubcontractorPage                          =>
       userAnswers => navigatorFromSelectSubcontractorPage(NormalMode)(userAnswers)
-    case VerifyYourSubcontractorsYesNoPage(id)                       =>
+    case VerifyYourSubcontractorsYesNoPage(id)            =>
       userAnswers => navigatorFromVerifyYourSubcontractorsYesNoPage(NormalMode, Some(id))(userAnswers)
-    case VerifyYourSubcontractorsYesNoPage                           =>
+    case VerifyYourSubcontractorsYesNoPage                =>
       userAnswers => navigatorFromVerifyYourSubcontractorsYesNoPage(NormalMode)(userAnswers)
-    case ReverifyExistingSubcontractorsYesNoPage(id)                 =>
+    case ReverifyExistingSubcontractorsYesNoPage(id)      =>
       userAnswers => navigatorFromReverifyExistingSubcontractorsYesNoPage(NormalMode, Some(id))(userAnswers)
-    case ReverifyExistingSubcontractorsYesNoPage                     =>
+    case ReverifyExistingSubcontractorsYesNoPage          =>
       userAnswers => navigatorFromReverifyExistingSubcontractorsYesNoPage(NormalMode)(userAnswers)
-    case ContractorEmailConfirmationStoredPage(id)                   =>
+    case ContractorEmailConfirmationStoredPage(id)        =>
       userAnswers => navigatorFromContractorEmailConfirmationStoredPage(NormalMode, Some(id))(userAnswers)
-    case ContractorEmailConfirmationStoredPage                       =>
+    case ContractorEmailConfirmationStoredPage            =>
       userAnswers => navigatorFromContractorEmailConfirmationStoredPage(NormalMode)(userAnswers)
-    case SelectSubcontractorsToReverifyPage(id)                      =>
+    case SelectSubcontractorsToReverifyPage(id)           =>
       userAnswers => navigatorFromSelectSubcontractorsToReverifyPage(NormalMode, Some(id))(userAnswers)
-    case SelectSubcontractorsToReverifyPage                          =>
+    case SelectSubcontractorsToReverifyPage               =>
       userAnswers => navigatorFromSelectSubcontractorsToReverifyPage(NormalMode)(userAnswers)
-    case EmailAddressPage(id)                                        =>
+    case EmailAddressPage(id)                             =>
       _ => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoadWithId(UUID.fromString(id))
-    case EmailAddressPage                                            =>
+    case EmailAddressPage                                 =>
       _ => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoad()
     case VerificationDeclarationPage                                 =>
       _ => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoad()

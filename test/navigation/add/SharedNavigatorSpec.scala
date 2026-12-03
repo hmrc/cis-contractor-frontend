@@ -20,6 +20,7 @@ import base.SpecBase
 import controllers.routes
 import models.add.IndividualNamesOptions
 import models.{CheckMode, NormalMode, TypeOfSubcontractor, UserAnswers}
+import models.JourneyNamespace.AddSubcontractor
 import pages.Page
 import pages.add.TypeOfSubcontractorPage
 import pages.add.company.{CompanyCrnYesNoPage, CompanyUtrYesNoPage, CompanyWorksReferenceYesNoPage}
@@ -96,12 +97,18 @@ class SharedNavigatorSpec extends SpecBase {
         ) mustBe controllers.add.routes.IndividualNamesOptionsController.onPageLoad(NormalMode)
       }
 
-      "must go from a TypeOfSubcontractorPage to CompanyNameController when Limitedcompany is selected" in {
+      "must go from a TypeOfSubcontractorPage with id to CompanyNameController when Limitedcompany is selected" in {
+        val id = "11111111-1111-1111-1111-111111111111"
+
         navigator.nextPage(
-          TypeOfSubcontractorPage,
+          TypeOfSubcontractorPage(id, AddSubcontractor),
           NormalMode,
-          emptyUserAnswers.setOrException(TypeOfSubcontractorPage, TypeOfSubcontractor.Limitedcompany)
-        ) mustBe controllers.add.company.routes.CompanyNameController.onPageLoad(NormalMode)
+          emptyUserAnswers.setOrException(
+            TypeOfSubcontractorPage(id, AddSubcontractor),
+            TypeOfSubcontractor.Limitedcompany
+          )
+        ) mustBe controllers.add.company.routes.CompanyNameController
+          .onPageLoadWithId(java.util.UUID.fromString(id), NormalMode)
       }
 
       "must go from a TypeOfSubcontractorPage to PartnershipNameController when Partnership is selected" in {
@@ -112,22 +119,22 @@ class SharedNavigatorSpec extends SpecBase {
         ) mustBe controllers.add.partnership.routes.PartnershipNameController.onPageLoad(NormalMode)
       }
 
-      "must go from a TypeOfSubcontractorPage with id to PartnershipNameController when Partnership is selected" in {
-        val id = "11111111-1111-1111-1111-111111111111"
-        navigator.nextPage(
-          TypeOfSubcontractorPage(id),
-          NormalMode,
-          emptyUserAnswers.setOrException(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Partnership)
-        ) mustBe controllers.add.partnership.routes.PartnershipNameController
-          .onPageLoadWithId(java.util.UUID.fromString(id), NormalMode)
-      }
-
       "must go from a TypeOfSubcontractorPage to TrustNameController when Trust is selected" in {
         navigator.nextPage(
           TypeOfSubcontractorPage,
           NormalMode,
           emptyUserAnswers.setOrException(TypeOfSubcontractorPage, TypeOfSubcontractor.Trust)
         ) mustBe controllers.add.trust.routes.TrustNameController.onPageLoad(NormalMode)
+      }
+
+      "must go from a TypeOfSubcontractorPage with id to TrustNameController when Trust is selected" in {
+        val id = "11111111-1111-1111-1111-111111111111"
+        navigator.nextPage(
+          TypeOfSubcontractorPage(id, AddSubcontractor),
+          NormalMode,
+          emptyUserAnswers.setOrException(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Trust)
+        ) mustBe controllers.add.trust.routes.TrustNameController
+          .onPageLoadWithId(java.util.UUID.fromString(id), NormalMode)
       }
 
       "must go from a TypeOfSubcontractorPage to journey recovery page when incomplete info provided" in {

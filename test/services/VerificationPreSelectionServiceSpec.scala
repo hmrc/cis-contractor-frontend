@@ -104,17 +104,37 @@ class VerificationPreSelectionServiceSpec extends SpecBase {
       service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set("1")
     }
 
-    "must select all displayed subcontractors when batch status is not STARTED or VALIDATED" in {
+    "must not preselect any subcontractors when batch status is not STARTED or VALIDATED" in {
       val ua =
         emptyUserAnswers
           .set(NewestVerificationBatchResponsePage, newestBatch(Some("ACCEPTED")))
           .success
           .value
 
-      service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set("1", "2", "3")
+      service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set.empty[String]
     }
 
-    "must cap pre-selection at 100 when batch is not open and there are more than 100 subcontractors" in {
+    "must not preselect any displayed subcontractors when batch status is missing" in {
+      val ua =
+        emptyUserAnswers
+          .set(NewestVerificationBatchResponsePage, newestBatch(None))
+          .success
+          .value
+
+      service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set.empty[String]
+    }
+
+    "must select nothing when batch status is not STARTED or VALIDATED" in {
+      val ua =
+        emptyUserAnswers
+          .set(NewestVerificationBatchResponsePage, newestBatch(Some("ACCEPTED")))
+          .success
+          .value
+
+      service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set.empty
+    }
+
+    "must select nothing when batch is not open and there are more than 100 subcontractors" in {
       val manySubs = (1L to 150L).map(id => subcontractor(id, None))
 
       val ua =
@@ -123,20 +143,29 @@ class VerificationPreSelectionServiceSpec extends SpecBase {
           .success
           .value
 
-      val result = service.preSelectedSubcontractorIds(manySubs, ua)
-
-      result.size mustBe 100
-      result mustBe (1L to 100L).map(_.toString).toSet
+      service.preSelectedSubcontractorIds(manySubs, ua) mustBe Set.empty
     }
 
-    "must select all displayed subcontractors when batch status is missing" in {
+    "must select nothing when batch status is missing" in {
       val ua =
         emptyUserAnswers
           .set(NewestVerificationBatchResponsePage, newestBatch(None))
           .success
           .value
 
-      service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set("1", "2", "3")
+      service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set.empty
+    }
+
+    "must read the nested newest batch when a subJourneyId is given" in {
+      val id = "flow-1"
+      val ua =
+        emptyUserAnswers
+          .set(NewestVerificationBatchResponsePage(id), newestBatch(Some("STARTED"), Seq(newestVerification)))
+          .success
+          .value
+
+      service.preSelectedSubcontractorIds(displayedSubcontractors, ua, Some(id)) mustBe Set("1")
+      service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set.empty
     }
 
     "must read the nested newest batch when a subJourneyId is given" in {
