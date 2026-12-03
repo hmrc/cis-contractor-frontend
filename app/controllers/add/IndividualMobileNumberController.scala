@@ -41,9 +41,9 @@ class IndividualMobileNumberController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: IndividualMobileNumberFormProvider,
   subcontractorNameExtractor: SubcontractorNameExtractor,
-  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: IndividualMobileNumberView
 )(implicit ec: ExecutionContext)
@@ -69,14 +69,7 @@ class IndividualMobileNumberController @Inject() (
             case None        => form
             case Some(value) => form.fill(value)
           }
-          Ok(
-            view(
-              preparedForm,
-              mode,
-              subcontractorName,
-              controllers.add.routes.IndividualMobileNumberController.onSubmit(mode)
-            )
-          )
+          Ok(view(preparedForm, mode, subcontractorName))
 
         case (Some(_), false) =>
           Redirect(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(mode))
@@ -102,17 +95,7 @@ class IndividualMobileNumberController @Inject() (
       } yield form
         .bindFromRequest()
         .fold(
-          formWithErrors =>
-            Future.successful(
-              BadRequest(
-                view(
-                  formWithErrors,
-                  mode,
-                  subcontractorName,
-                  controllers.add.routes.IndividualMobileNumberController.onSubmit(mode)
-                )
-              )
-            ),
+          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName))),
           value =>
             for {
               updatedAnswers <- Future.fromTry(request.userAnswers.set(IndividualMobileNumberPage, value))
@@ -127,28 +110,35 @@ class IndividualMobileNumberController @Inject() (
         }
   }
 
+  // Multi-tab
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id                = flowId.toString
-      val contactOption     = request.userAnswers.get(IndividualContactMethodOptionsPage(id))
-      val subcontractorName = subcontractorNameExtractor.getSubcontractorName(request.userAnswers, mode, id)
-      val mobileIsAvailable = contactOption.exists(_.contains(ContactMethodOptions.Mobile))
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+
+      val id = flowId.toString
+
+      val contactOption =
+        request.userAnswers.get(IndividualContactMethodOptionsPage(id, namespace))
+
+      val subcontractorName =
+        subcontractorNameExtractor.getSubcontractorName(request.userAnswers, mode, id, namespace)
+
+      val mobileIsAvailable =
+        mode == FinalValidationMode ||
+          contactOption.exists(_.contains(ContactMethodOptions.Mobile))
 
       (subcontractorName, mobileIsAvailable) match {
-        case (Some(name), true) =>
-          val page         = IndividualMobileNumberPage(id)
-          val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
-          Ok(
-            view(
-              preparedForm,
-              mode,
-              name,
-              controllers.add.routes.IndividualMobileNumberController.onSubmitWithId(flowId, mode)
-            )
-          )
-        case (Some(_), false)   =>
+        case (Some(subcontractorName), true) =>
+          val preparedForm = request.userAnswers.get(IndividualMobileNumberPage(id, namespace)) match {
+            case None        => form
+            case Some(value) => form.fill(value)
+          }
+
+          Ok(view(preparedForm, mode, subcontractorName, Some(flowId)))
+
+        case (Some(_), false) =>
           Redirect(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, mode))
-        case _                  =>
+
+        case _ =>
           logger.error(
             "[IndividualMobileNumberController][onPageLoadWithId] - subcontractor name missing from userAnswers"
           )
@@ -157,25 +147,33 @@ class IndividualMobileNumberController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id                = flowId.toString
-      val submitAction      = controllers.add.routes.IndividualMobileNumberController.onSubmitWithId(flowId, mode)
-      val contactOption     = request.userAnswers.get(IndividualContactMethodOptionsPage(id))
-      val subcontractorName = subcontractorNameExtractor.getSubcontractorName(request.userAnswers, mode, id)
-      val mobileIsAvailable = contactOption.exists(_.contains(ContactMethodOptions.Mobile))
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+
+      val id   = flowId.toString
+      val page = IndividualMobileNumberPage(id, namespace)
+
+      val contactOption =
+        request.userAnswers.get(IndividualContactMethodOptionsPage(id, namespace))
+
+      val subcontractorName =
+        subcontractorNameExtractor.getSubcontractorName(request.userAnswers, mode, id, namespace)
+
+      val mobileIsAvailable =
+        mode == FinalValidationMode ||
+          contactOption.exists(_.contains(ContactMethodOptions.Mobile))
 
       (for {
-        name <- subcontractorName
+        subcontractorName <- subcontractorName
         if mobileIsAvailable
       } yield form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, name, submitAction))),
+          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, Some(flowId)))),
           value =>
             for {
-              updatedAnswers <- Future.fromTry(request.userAnswers.set(IndividualMobileNumberPage(id), value))
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
               _              <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(navigator.nextPage(IndividualMobileNumberPage(id), mode, updatedAnswers))
+            } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
         ))
         .getOrElse {
           logger.error(

@@ -18,7 +18,7 @@ package controllers.add
 
 import controllers.actions.*
 import forms.add.AddIndividualContactMethodsYesNoFormProvider
-import models.Mode
+import models.{JourneyNamespace, Mode}
 import models.requests.DataRequest
 import navigation.Navigator
 import pages.add.AddIndividualContactMethodsYesNoPage
@@ -41,10 +41,10 @@ class AddIndividualContactMethodsYesNoController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: AddIndividualContactMethodsYesNoFormProvider,
   subcontractorNameExtractor: SubcontractorNameExtractor,
   val controllerComponents: MessagesControllerComponents,
-  multiTabAction: MultiTabAction,
   view: AddIndividualContactMethodsYesNoView
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
@@ -59,6 +59,10 @@ class AddIndividualContactMethodsYesNoController @Inject() (
   private def preparedForm(implicit request: DataRequest[?]) =
     request.userAnswers.get(AddIndividualContactMethodsYesNoPage).fold(form)(form.fill)
 
+  // Multi-tab
+  private def preparedForm(id: String, namespace: JourneyNamespace)(implicit request: DataRequest[?]) =
+    request.userAnswers.get(AddIndividualContactMethodsYesNoPage(id, namespace)).fold(form)(form.fill)
+
   def onPageLoad(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData) { implicit request =>
       subcontractorNameExtractor
@@ -67,14 +71,7 @@ class AddIndividualContactMethodsYesNoController @Inject() (
           logger.error("[AddIndividualContactMethodsYesNoController][onPageLoad] - subcontractor name missing")
           recoveryRedirect
         } { subcontractorName =>
-          Ok(
-            view(
-              preparedForm,
-              mode,
-              subcontractorName,
-              routes.AddIndividualContactMethodsYesNoController.onSubmit(mode)
-            )
-          )
+          Ok(view(preparedForm, mode, subcontractorName))
         }
     }
 
@@ -89,17 +86,7 @@ class AddIndividualContactMethodsYesNoController @Inject() (
           form
             .bindFromRequest()
             .fold(
-              formWithErrors =>
-                Future.successful(
-                  BadRequest(
-                    view(
-                      formWithErrors,
-                      mode,
-                      subcontractorName,
-                      routes.AddIndividualContactMethodsYesNoController.onSubmit(mode)
-                    )
-                  )
-                ),
+              formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName))),
               value =>
                 for {
                   updatedAnswers <- Future.fromTry(request.userAnswers.set(AddIndividualContactMethodsYesNoPage, value))
@@ -110,44 +97,41 @@ class AddIndividualContactMethodsYesNoController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.AddIndividualContactMethodsYesNoController.onSubmitWithId(flowId, mode)
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+      val id = flowId.toString
+
       subcontractorNameExtractor
-        .getSubcontractorName(request.userAnswers, mode, id)
+        .getSubcontractorName(request.userAnswers, mode, id, namespace)
         .fold {
-          logger.error("[AddIndividualContactMethodsYesNoController][onPageLoad] - subcontractor name missing")
+          logger.error("[AddIndividualContactMethodsYesNoController][onPageLoadWithId] - subcontractor name missing")
           recoveryRedirect
         } { subcontractorName =>
-          val page       = AddIndividualContactMethodsYesNoPage(id)
-          val filledForm = request.userAnswers.get(page).fold(form)(form.fill)
-          Ok(view(filledForm, mode, subcontractorName, submitAction))
+          Ok(view(preparedForm(id, namespace), mode, subcontractorName, Some(flowId)))
         }
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.AddIndividualContactMethodsYesNoController.onSubmitWithId(flowId, mode)
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+
+      val id   = flowId.toString
+      val page = AddIndividualContactMethodsYesNoPage(id, namespace)
+
       subcontractorNameExtractor
-        .getSubcontractorName(request.userAnswers, mode, id)
+        .getSubcontractorName(request.userAnswers, mode, id, namespace)
         .fold {
-          logger.error("[AddIndividualContactMethodsYesNoController][onSubmit] - subcontractor name missing")
+          logger.error("[AddIndividualContactMethodsYesNoController][onSubmitWithId] - subcontractor name missing")
           Future.successful(recoveryRedirect)
         } { subcontractorName =>
           form
             .bindFromRequest()
             .fold(
               formWithErrors =>
-                Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, submitAction))),
+                Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, Some(flowId)))),
               value =>
                 for {
-                  updatedAnswers <-
-                    Future.fromTry(request.userAnswers.set(AddIndividualContactMethodsYesNoPage(id), value))
+                  updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
                   _              <- sessionRepository.set(updatedAnswers)
-                } yield Redirect(
-                  navigator.nextPage(AddIndividualContactMethodsYesNoPage(id), mode, updatedAnswers)
-                )
+                } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
             )
         }
     }

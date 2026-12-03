@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.amend.AmendIndividualRemoveDetail
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
 import pages.add.UniqueTaxpayerReferenceYesNoPage
@@ -34,7 +35,7 @@ object UniqueTaxpayerReferenceYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(UniqueTaxpayerReferenceYesNoPage(id)))
+      .map(id => answers.get(UniqueTaxpayerReferenceYesNoPage(id, AddSubcontractor)))
       .getOrElse(answers.get(UniqueTaxpayerReferenceYesNoPage))
       .map { answer =>
 

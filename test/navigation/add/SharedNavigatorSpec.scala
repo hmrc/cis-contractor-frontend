@@ -20,6 +20,7 @@ import base.SpecBase
 import controllers.routes
 import models.add.IndividualNamesOptions
 import models.{CheckMode, NormalMode, TypeOfSubcontractor, UserAnswers}
+import models.JourneyNamespace.AddSubcontractor
 import pages.Page
 import pages.add.TypeOfSubcontractorPage
 import pages.add.company.{CompanyCrnYesNoPage, CompanyUtrYesNoPage, CompanyWorksReferenceYesNoPage}
@@ -100,10 +101,10 @@ class SharedNavigatorSpec extends SpecBase {
         val id = "11111111-1111-1111-1111-111111111111"
 
         navigator.nextPage(
-          TypeOfSubcontractorPage(id),
+          TypeOfSubcontractorPage(id, AddSubcontractor),
           NormalMode,
           emptyUserAnswers.setOrException(
-            TypeOfSubcontractorPage(id),
+            TypeOfSubcontractorPage(id, AddSubcontractor),
             TypeOfSubcontractor.Limitedcompany
           )
         ) mustBe controllers.add.company.routes.CompanyNameController
@@ -117,25 +118,6 @@ class SharedNavigatorSpec extends SpecBase {
           emptyUserAnswers.setOrException(TypeOfSubcontractorPage, TypeOfSubcontractor.Partnership)
         ) mustBe controllers.add.partnership.routes.PartnershipNameController.onPageLoad(NormalMode)
       }
-      "must go from a TypeOfSubcontractorPage with id to PartnershipNameController when Partnership is selected" in {
-        val id = "11111111-1111-1111-1111-111111111111"
-        navigator.nextPage(
-          TypeOfSubcontractorPage(id),
-          NormalMode,
-          emptyUserAnswers.setOrException(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Partnership)
-        ) mustBe controllers.add.partnership.routes.PartnershipNameController
-          .onPageLoadWithId(java.util.UUID.fromString(id), NormalMode)
-      }
-
-      "must go from a TypeOfSubcontractorPage with id to IndividualNamesOptions when Individualorsoletrader is selected" in {
-        val id = "11111111-1111-1111-1111-111111111111"
-        navigator.nextPage(
-          TypeOfSubcontractorPage(id),
-          NormalMode,
-          emptyUserAnswers.setOrException(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Individualorsoletrader)
-        ) mustBe controllers.add.routes.IndividualNamesOptionsController
-          .onPageLoadWithId(java.util.UUID.fromString(id), NormalMode)
-      }
 
       "must go from a TypeOfSubcontractorPage to TrustNameController when Trust is selected" in {
         navigator.nextPage(
@@ -148,9 +130,9 @@ class SharedNavigatorSpec extends SpecBase {
       "must go from a TypeOfSubcontractorPage with id to TrustNameController when Trust is selected" in {
         val id = "11111111-1111-1111-1111-111111111111"
         navigator.nextPage(
-          TypeOfSubcontractorPage(id),
+          TypeOfSubcontractorPage(id, AddSubcontractor),
           NormalMode,
-          emptyUserAnswers.setOrException(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Trust)
+          emptyUserAnswers.setOrException(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Trust)
         ) mustBe controllers.add.trust.routes.TrustNameController
           .onPageLoadWithId(java.util.UUID.fromString(id), NormalMode)
       }
@@ -226,6 +208,44 @@ class SharedNavigatorSpec extends SpecBase {
         ) mustBe journeyRecovery
       }
 
+      "must go from TypeOfSubcontractorPage with id to individual check your answers when that tab is complete" in {
+        val id = "11111111-1111-1111-1111-111111111111"
+        navigator.nextPage(
+          TypeOfSubcontractorPage(id, AddSubcontractor),
+          CheckMode,
+          emptyUserAnswers
+            .setOrException(
+              TypeOfSubcontractorPage(id, AddSubcontractor),
+              TypeOfSubcontractor.Individualorsoletrader
+            )
+            .setOrException(
+              pages.add.IndividualNamesOptionsPage(id, AddSubcontractor),
+              Set(IndividualNamesOptions.TradingName)
+            )
+            .setOrException(pages.add.TradingNameOfSubcontractorPage(id, AddSubcontractor), "ABC Ltd")
+            .setOrException(pages.add.SubAddressYesNoPage(id, AddSubcontractor), false)
+            .setOrException(pages.add.AddIndividualContactMethodsYesNoPage(id, AddSubcontractor), false)
+            .setOrException(pages.add.UniqueTaxpayerReferenceYesNoPage(id, AddSubcontractor), false)
+            .setOrException(pages.add.NationalInsuranceNumberYesNoPage(id, AddSubcontractor), false)
+            .setOrException(pages.add.WorksReferenceNumberYesNoPage(id, AddSubcontractor), false)
+        ) mustBe controllers.add.routes.CheckYourAnswersController.onPageLoadWithId(java.util.UUID.fromString(id))
+      }
+
+    }
+
+    "in Normal mode with an individual tab" - {
+      "must go from TypeOfSubcontractorPage with id to the names page for that tab" in {
+        val id = "11111111-1111-1111-1111-111111111111"
+        navigator.nextPage(
+          TypeOfSubcontractorPage(id, AddSubcontractor),
+          NormalMode,
+          emptyUserAnswers.setOrException(
+            TypeOfSubcontractorPage(id, AddSubcontractor),
+            TypeOfSubcontractor.Individualorsoletrader
+          )
+        ) mustBe controllers.add.routes.IndividualNamesOptionsController
+          .onPageLoadWithId(java.util.UUID.fromString(id), NormalMode)
+      }
     }
 
   }

@@ -36,12 +36,7 @@ class IndividualMobileNumberViewSpec extends AnyWordSpec with Matchers with Guic
 
       val subcontractorName = "Test Name"
 
-      val html: HtmlFormat.Appendable = view(
-        form,
-        NormalMode,
-        subcontractorName,
-        controllers.add.routes.IndividualMobileNumberController.onSubmit(NormalMode)
-      )
+      val html: HtmlFormat.Appendable = view(form, NormalMode, subcontractorName)
       val doc                         = org.jsoup.Jsoup.parse(html.toString())
 
       doc.select("title").text() must include(messages("individualMobileNumber.title"))
@@ -67,12 +62,7 @@ class IndividualMobileNumberViewSpec extends AnyWordSpec with Matchers with Guic
 
       val subcontractorName = "Test Name"
 
-      val html: HtmlFormat.Appendable = view(
-        form,
-        AmendMode,
-        subcontractorName,
-        controllers.add.routes.IndividualMobileNumberController.onSubmit(AmendMode)
-      )
+      val html: HtmlFormat.Appendable = view(form, AmendMode, subcontractorName)
       val doc                         = org.jsoup.Jsoup.parse(html.toString())
 
       doc.select("title").text() must include(messages("individualMobileNumber.title"))
@@ -101,12 +91,7 @@ class IndividualMobileNumberViewSpec extends AnyWordSpec with Matchers with Guic
       val errorForm: Form[String] =
         form.withError("value", "individualMobileNumber.error.required")
 
-      val html = view(
-        errorForm,
-        NormalMode,
-        subcontractorName,
-        controllers.add.routes.IndividualMobileNumberController.onSubmit(NormalMode)
-      )
+      val html = view(errorForm, NormalMode, subcontractorName)
       val doc  = org.jsoup.Jsoup.parse(html.toString())
 
       val summary = doc.select(".govuk-error-summary")

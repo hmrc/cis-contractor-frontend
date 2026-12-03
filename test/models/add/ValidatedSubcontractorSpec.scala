@@ -19,6 +19,7 @@ package models.add
 import base.SpecBase
 import models.address.{Address, Country}
 import models.contact.ContactMethodOptions
+import models.JourneyNamespace.AddSubcontractor
 import models.{InvalidAnswer, MissingAnswer, TypeOfSubcontractor}
 import org.scalatest.Inside.inside
 import org.scalatest.freespec.AnyFreeSpec
@@ -896,38 +897,47 @@ class ValidatedSubcontractorSpec extends SpecBase with Matchers {
     }
   }
 
-  ".build with a subjourney id" - {
-
+  ".build with id" - {
     val id = "11111111-1111-1111-1111-111111111111"
 
-    val minRequiredForTab =
+    val minRequiredWithId =
       emptyUserAnswers
-        .setOrException(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Individualorsoletrader)
-        .setOrException(IndividualNamesOptionsPage(id), Set(IndividualNamesOptions.SubcontractorName))
-        .setOrException(SubcontractorNamePage(id), subcontractorName)
-        .setOrException(SubAddressYesNoPage(id), false)
-        .setOrException(AddIndividualContactMethodsYesNoPage(id), false)
-        .setOrException(UniqueTaxpayerReferenceYesNoPage(id), false)
-        .setOrException(NationalInsuranceNumberYesNoPage(id), false)
-        .setOrException(WorksReferenceNumberYesNoPage(id), false)
+        .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Individualorsoletrader)
+        .success
+        .value
+        .set(IndividualNamesOptionsPage(id, AddSubcontractor), Set(IndividualNamesOptions.TradingName))
+        .success
+        .value
+        .set(TradingNameOfSubcontractorPage(id, AddSubcontractor), "ABC Ltd")
+        .success
+        .value
+        .set(SubAddressYesNoPage(id, AddSubcontractor), false)
+        .success
+        .value
+        .set(AddIndividualContactMethodsYesNoPage(id, AddSubcontractor), false)
+        .success
+        .value
+        .set(UniqueTaxpayerReferenceYesNoPage(id, AddSubcontractor), false)
+        .success
+        .value
+        .set(NationalInsuranceNumberYesNoPage(id, AddSubcontractor), false)
+        .success
+        .value
+        .set(WorksReferenceNumberYesNoPage(id, AddSubcontractor), false)
+        .success
+        .value
 
-    "must use the tab's names options even when the root names options differ" in {
-      val ua = minRequiredForTab.setOrException(IndividualNamesOptionsPage, Set(IndividualNamesOptions.TradingName))
-
-      inside(ValidatedSubcontractor.build(ua, id)) { case Right(validated) =>
-        validated.subcontractorName mustBe Some(subcontractorName)
-        validated.tradingName mustBe None
+    "must accept answers stored on the tab" in {
+      inside(ValidatedSubcontractor.build(minRequiredWithId, id, AddSubcontractor)) { case Right(validated) =>
+        validated.tradingName mustBe Some("ABC Ltd")
+        validated.subcontractorName mustBe None
       }
     }
 
-    "must report the tab's names options page when it is missing" in {
-      val ua = minRequiredForTab
-        .remove(IndividualNamesOptionsPage(id))
-        .success
-        .value
-        .setOrException(IndividualNamesOptionsPage, Set(IndividualNamesOptions.SubcontractorName))
-
-      ValidatedSubcontractor.build(ua, id) mustBe Left(MissingAnswer(IndividualNamesOptionsPage(id)))
+    "must not read the unscoped answers" in {
+      ValidatedSubcontractor.build(minRequired, id, AddSubcontractor) mustBe Left(
+        MissingAnswer(TypeOfSubcontractorPage(id, AddSubcontractor))
+      )
     }
   }
 }

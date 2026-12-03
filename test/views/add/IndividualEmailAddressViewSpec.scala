@@ -35,12 +35,7 @@ class IndividualEmailAddressViewSpec extends AnyWordSpec with Matchers with Guic
 
     "render the page with title, heading, input and submit button" in new Setup {
       val subContractorName           = "John Smith"
-      val html: HtmlFormat.Appendable = view(
-        form,
-        NormalMode,
-        subContractorName,
-        controllers.add.routes.IndividualEmailAddressController.onSubmit(NormalMode)
-      )
+      val html: HtmlFormat.Appendable = view(form, NormalMode, subContractorName)
       val doc                         = org.jsoup.Jsoup.parse(html.toString())
 
       doc.select("title").text() must include(messages("individualEmailAddress.title"))
@@ -59,12 +54,7 @@ class IndividualEmailAddressViewSpec extends AnyWordSpec with Matchers with Guic
 
     "render the page with title, heading, input and update button for Amend journey" in new Setup {
       val subContractorName           = "John Smith"
-      val html: HtmlFormat.Appendable = view(
-        form,
-        AmendMode,
-        subContractorName,
-        controllers.add.routes.IndividualEmailAddressController.onSubmit(AmendMode)
-      )
+      val html: HtmlFormat.Appendable = view(form, AmendMode, subContractorName)
       val doc                         = org.jsoup.Jsoup.parse(html.toString())
 
       doc.select("title").text() must include(messages("individualEmailAddress.title"))
@@ -86,12 +76,7 @@ class IndividualEmailAddressViewSpec extends AnyWordSpec with Matchers with Guic
         form.withError("value", "individualEmailAddress.error.required")
 
       val subContractorName = "John Smith"
-      val html              = view(
-        errorForm,
-        NormalMode,
-        subContractorName,
-        controllers.add.routes.IndividualEmailAddressController.onSubmit(NormalMode)
-      )
+      val html              = view(errorForm, NormalMode, subContractorName)
       val doc               = org.jsoup.Jsoup.parse(html.toString())
 
       val summary = doc.select(".govuk-error-summary")

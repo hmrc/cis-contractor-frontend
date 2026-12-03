@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.amend.AmendIndividualRemoveDetail
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
 import pages.add.SubAddressYesNoPage
@@ -34,7 +35,7 @@ object SubAddressYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(SubAddressYesNoPage(id)))
+      .map(id => answers.get(SubAddressYesNoPage(id, AddSubcontractor)))
       .getOrElse(answers.get(SubAddressYesNoPage))
       .map { answer =>
 

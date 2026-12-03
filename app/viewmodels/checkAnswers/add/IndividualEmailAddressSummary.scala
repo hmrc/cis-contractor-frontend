@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.{CheckMode, Mode, UserAnswers}
 import pages.add.IndividualEmailAddressPage
 import play.api.i18n.Messages
@@ -33,7 +34,7 @@ object IndividualEmailAddressSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(IndividualEmailAddressPage(id)))
+      .map(id => answers.get(IndividualEmailAddressPage(id, AddSubcontractor)))
       .getOrElse(answers.get(IndividualEmailAddressPage))
       .map { answer =>
         SummaryListRowViewModel(

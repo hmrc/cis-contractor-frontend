@@ -16,7 +16,7 @@
 
 package pages.add
 
-import models.UserAnswers
+import models.{JourneyNamespace, UserAnswers}
 import models.add.IndividualContactMethodOptions
 import models.contact.ContactMethodOptions.{Email, Mobile, Phone}
 import pages.QuestionPage
@@ -24,12 +24,14 @@ import play.api.libs.json.JsPath
 
 import scala.util.Try
 
-case class IndividualContactMethodOptionsPage(id: String)
-    extends QuestionPage[Set[IndividualContactMethodOptions]]
+case class IndividualContactMethodOptionsPage(
+  id: String,
+  namespace: JourneyNamespace
+) extends QuestionPage[Set[IndividualContactMethodOptions]]
     with IndividualJourney
     with ContactMethodOptionsCleanup {
 
-  override def path: JsPath = JsPath \ "addSubcontractor" \ id \ toString
+  override def path: JsPath = JsPath \ namespace.key \ id \ toString
 
   override def toString: String = "individualContactMethodOptions"
 
@@ -38,13 +40,13 @@ case class IndividualContactMethodOptionsPage(id: String)
     userAnswers: UserAnswers
   ): Try[UserAnswers] =
     value match {
-
       case Some(selectedAnswers) =>
-        removeIfNotSelected(selectedAnswers, Email, IndividualEmailAddressPage(id), userAnswers)
-          .flatMap(removeIfNotSelected(selectedAnswers, Phone, IndividualPhoneNumberPage(id), _))
-          .flatMap(removeIfNotSelected(selectedAnswers, Mobile, IndividualMobileNumberPage(id), _))
+        removeIfNotSelected(selectedAnswers, Email, IndividualEmailAddressPage(id, namespace), userAnswers)
+          .flatMap(removeIfNotSelected(selectedAnswers, Phone, IndividualPhoneNumberPage(id, namespace), _))
+          .flatMap(removeIfNotSelected(selectedAnswers, Mobile, IndividualMobileNumberPage(id, namespace), _))
 
-      case _ => super.cleanup(value, userAnswers)
+      case _ =>
+        super.cleanup(value, userAnswers)
     }
 }
 

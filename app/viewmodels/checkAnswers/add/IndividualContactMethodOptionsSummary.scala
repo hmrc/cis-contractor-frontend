@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.contact.ContactMethodOptions
 import models.{CheckMode, Mode, UserAnswers}
 import pages.add.IndividualContactMethodOptionsPage
@@ -37,7 +38,7 @@ object IndividualContactMethodOptionsSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(IndividualContactMethodOptionsPage(id)))
+      .map(id => answers.get(IndividualContactMethodOptionsPage(id, AddSubcontractor)))
       .getOrElse(answers.get(IndividualContactMethodOptionsPage))
       .map { selectedMethods =>
         val options =

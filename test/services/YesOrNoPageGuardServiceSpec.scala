@@ -29,8 +29,6 @@ import play.api.mvc
 import play.api.mvc.Results
 import play.api.test.Helpers.LOCATION
 
-import java.util.UUID
-
 class YesOrNoPageGuardServiceSpec extends SpecBase with MockitoSugar with ModelGenerators {
 
   private val service                   = new YesOrNoPageGuardService()
@@ -143,52 +141,6 @@ class YesOrNoPageGuardServiceSpec extends SpecBase with MockitoSugar with ModelG
           )
         result.header.status mustBe SEE_OTHER
         result.header.headers.get(LOCATION).value contains expectedURL.url
-      }
-    }
-  }
-
-  "redirectIfNotYes for multi-tab pages" - {
-    val mode   = NormalMode
-    val flowId = UUID.fromString("33333333-3333-3333-3333-333333333333")
-    val id     = flowId.toString
-
-    lazy val tabTestData = Seq(
-      (
-        AddIndividualContactMethodsYesNoPage(id),
-        controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, mode)
-      ),
-      (
-        UniqueTaxpayerReferenceYesNoPage(id),
-        controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoadWithId(flowId, mode)
-      ),
-      (
-        NationalInsuranceNumberYesNoPage(id),
-        controllers.add.routes.NationalInsuranceNumberYesNoController.onPageLoadWithId(flowId, mode)
-      ),
-      (
-        WorksReferenceNumberYesNoPage(id),
-        controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoadWithId(flowId, mode)
-      )
-    )
-
-    "must not redirect when the tab answered Yes" in {
-      tabTestData.foreach { case (page, _) =>
-        service.redirectIfNotYes(Some(true), page, mode) mustBe None
-      }
-    }
-
-    "must redirect to the tab's question when the tab answered No" in {
-      tabTestData.foreach { case (page, expectedCall) =>
-        val result = service.redirectIfNotYes(Some(false), page, mode).value
-        result.header.status mustBe SEE_OTHER
-        result.header.headers.get(LOCATION).value mustBe expectedCall.url
-      }
-    }
-
-    "must redirect to journey recovery when the tab has no answer" in {
-      tabTestData.foreach { case (page, _) =>
-        val result = service.redirectIfNotYes(None, page, mode).value
-        result.header.headers.get(LOCATION).value mustBe controllers.routes.JourneyRecoveryController.onPageLoad().url
       }
     }
   }

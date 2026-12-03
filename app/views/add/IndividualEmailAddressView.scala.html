@@ -14,9 +14,10 @@
  * limitations under the License.
  *@
 
-@import play.api.mvc.Call
 @import viewmodels.InputWidth._
 @import viewmodels.LabelSize.Large
+@import java.util.UUID
+@import play.api.mvc.Call
 
 @this(
     layout: templates.Layout,
@@ -26,7 +27,15 @@
     govukButton: GovukButton
 )
 
-@(form: Form[_], mode: Mode, subcontractorName: String, submitAction: Call)(implicit request: Request[_], messages: Messages)
+@(form: Form[_], mode: Mode, subcontractorName: String, flowId: Option[UUID] = None)(implicit request: Request[_], messages: Messages)
+
+@submitAction = @{
+    val action: Call = flowId match {
+        case Some(id) => controllers.add.routes.IndividualEmailAddressController.onSubmitWithId(id, mode)
+        case None     => controllers.add.routes.IndividualEmailAddressController.onSubmit(mode)
+    }
+    action
+}
 
 @layout(pageTitle = title(form, messages("individualEmailAddress.title"))) {
 

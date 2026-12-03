@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.{CheckMode, Mode, UserAnswers}
 import pages.add.SubcontractorsUniqueTaxpayerReferencePage
 import play.api.i18n.Messages
@@ -37,7 +38,7 @@ object SubcontractorsUniqueTaxpayerReferenceSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(SubcontractorsUniqueTaxpayerReferencePage(id)))
+      .map(id => answers.get(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor)))
       .getOrElse(answers.get(SubcontractorsUniqueTaxpayerReferencePage))
       .map { answer =>
         val value   = UtrViewModel(answer)

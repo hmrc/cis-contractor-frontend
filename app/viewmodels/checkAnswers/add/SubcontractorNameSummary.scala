@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.add.SubcontractorName.format
 import models.{CheckMode, Mode, UserAnswers}
 import pages.add.SubcontractorNamePage
@@ -35,7 +36,7 @@ object SubcontractorNameSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(SubcontractorNamePage(id)))
+      .map(id => answers.get(SubcontractorNamePage(id, AddSubcontractor)))
       .getOrElse(answers.get(SubcontractorNamePage))
       .map { answer =>
 

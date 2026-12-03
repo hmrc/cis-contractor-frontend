@@ -16,7 +16,7 @@
 
 package controllers.add
 
-import base.{SpecBase, WithFakeCisTaxpayer}
+import base.SpecBase
 import controllers.routes
 import forms.add.SubNationalInsuranceNumberFormProvider
 import models.add.SubcontractorName
@@ -33,7 +33,7 @@ import views.html.add.SubNationalInsuranceNumberView
 
 import scala.concurrent.Future
 
-class SubNationalInsuranceNumberControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
+class SubNationalInsuranceNumberControllerSpec extends SpecBase with MockitoSugar {
 
   private val formProvider                         = new SubNationalInsuranceNumberFormProvider()
   private val form                                 = formProvider()
@@ -63,12 +63,7 @@ class SubNationalInsuranceNumberControllerSpec extends SpecBase with WithFakeCis
         val view = application.injector.instanceOf[SubNationalInsuranceNumberView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(
-          form,
-          NormalMode,
-          name,
-          controllers.add.routes.SubNationalInsuranceNumberController.onSubmit(NormalMode)
-        )(request, messages(application)).toString
+        contentAsString(result) mustEqual view(form, NormalMode, name)(request, messages(application)).toString
       }
     }
 
@@ -92,12 +87,7 @@ class SubNationalInsuranceNumberControllerSpec extends SpecBase with WithFakeCis
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(
-          form.fill("answer"),
-          NormalMode,
-          name,
-          controllers.add.routes.SubNationalInsuranceNumberController.onSubmit(NormalMode)
-        )(
+        contentAsString(result) mustEqual view(form.fill("answer"), NormalMode, name)(
           request,
           messages(application)
         ).toString
@@ -179,12 +169,7 @@ class SubNationalInsuranceNumberControllerSpec extends SpecBase with WithFakeCis
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(
-          boundForm,
-          NormalMode,
-          name,
-          controllers.add.routes.SubNationalInsuranceNumberController.onSubmit(NormalMode)
-        )(request, messages(application)).toString
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(request, messages(application)).toString
       }
     }
 
@@ -203,12 +188,7 @@ class SubNationalInsuranceNumberControllerSpec extends SpecBase with WithFakeCis
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(
-          boundForm,
-          NormalMode,
-          name,
-          controllers.add.routes.SubNationalInsuranceNumberController.onSubmit(NormalMode)
-        )(request, messages(application)).toString
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(request, messages(application)).toString
       }
     }
 
@@ -274,106 +254,6 @@ class SubNationalInsuranceNumberControllerSpec extends SpecBase with WithFakeCis
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-      }
-    }
-
-    "when using multi-tab journey" - {
-
-      val flowId            = java.util.UUID.randomUUID()
-      val id                = flowId.toString
-      lazy val routeWithId  =
-        controllers.add.routes.SubNationalInsuranceNumberController.onPageLoadWithId(flowId, NormalMode).url
-      lazy val submitWithId =
-        controllers.add.routes.SubNationalInsuranceNumberController.onSubmitWithId(flowId, NormalMode)
-
-      def uaForTab(hasNino: Boolean): UserAnswers =
-        emptyUserAnswers
-          .set(queries.CisIdQuery(id), "AB12")
-          .success
-          .value
-          .setOrException(SubcontractorNamePage(id), subcontractorName)
-          .setOrException(NationalInsuranceNumberYesNoPage(id), hasNino)
-
-      "must return OK with the flowId submit action when the tab answered Yes" in {
-        val application = applicationBuilder(userAnswers = Some(uaForTab(hasNino = true))).build()
-
-        running(application) {
-          val request = FakeRequest(GET, routeWithId)
-          val result  = route(application, request).value
-          val view    = application.injector.instanceOf[SubNationalInsuranceNumberView]
-
-          status(result) mustEqual OK
-          contentAsString(result) mustEqual view(form, NormalMode, name, submitWithId)(
-            request,
-            messages(application)
-          ).toString
-        }
-      }
-
-      "must redirect to the tab's NINO question when the tab answered No" in {
-        val application = applicationBuilder(userAnswers = Some(uaForTab(hasNino = false))).build()
-
-        running(application) {
-          val result = route(application, FakeRequest(GET, routeWithId)).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.add.routes.NationalInsuranceNumberYesNoController
-            .onPageLoadWithId(flowId, NormalMode)
-            .url
-        }
-      }
-
-      "must save under the tab and redirect to the tab's works reference question" in {
-        val mockSessionRepository = mock[SessionRepository]
-        val captor                = org.mockito.ArgumentCaptor.forClass(classOf[UserAnswers])
-        when(mockSessionRepository.set(captor.capture())) thenReturn Future.successful(true)
-
-        val application =
-          applicationBuilder(userAnswers = Some(uaForTab(hasNino = true)))
-            .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
-            .build()
-
-        running(application) {
-          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", "AA123456A"))
-          val result  = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.add.routes.WorksReferenceNumberYesNoController
-            .onPageLoadWithId(flowId, NormalMode)
-            .url
-          captor.getValue.get(SubNationalInsuranceNumberPage(id)) mustBe Some("AA123456A")
-          captor.getValue.get(SubNationalInsuranceNumberPage) mustBe None
-        }
-      }
-
-      "must return a Bad Request with the flowId submit action when invalid data is submitted" in {
-        val application = applicationBuilder(userAnswers = Some(uaForTab(hasNino = true))).build()
-
-        running(application) {
-          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", ""))
-          val result  = route(application, request).value
-          val view    = application.injector.instanceOf[SubNationalInsuranceNumberView]
-
-          status(result) mustEqual BAD_REQUEST
-          contentAsString(result) mustEqual view(form.bind(Map("value" -> "")), NormalMode, name, submitWithId)(
-            request,
-            messages(application)
-          ).toString
-        }
-      }
-
-      "must redirect to the tab's NINO question on POST when the tab answered No" in {
-        val application = applicationBuilder(userAnswers = Some(uaForTab(hasNino = false))).build()
-
-        running(application) {
-          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", "AA123456A"))
-          val result  = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.add.routes.NationalInsuranceNumberYesNoController
-            .onPageLoadWithId(flowId, NormalMode)
-            .url
-        }
       }
     }
   }

@@ -36,12 +36,7 @@ class WorksReferenceNumberYesNoViewSpec extends AnyWordSpec with Matchers with G
     "render the page with title, heading, radios and submit button" in new Setup {
       val subcontractorName = "Test Subcontractor"
 
-      val html: HtmlFormat.Appendable = view(
-        form,
-        NormalMode,
-        subcontractorName,
-        controllers.add.routes.WorksReferenceNumberYesNoController.onSubmit(NormalMode)
-      )
+      val html: HtmlFormat.Appendable = view(form, NormalMode, subcontractorName)
       val doc: Document               = org.jsoup.Jsoup.parse(html.body)
       doc.select("title").text() must include(messages("worksReferenceNumberYesNo.title"))
 
@@ -72,12 +67,7 @@ class WorksReferenceNumberYesNoViewSpec extends AnyWordSpec with Matchers with G
       val errorForm: Form[Boolean] =
         form.withError("value", "worksReferenceNumberYesNo.error.required")
 
-      val html: HtmlFormat.Appendable = view(
-        errorForm,
-        NormalMode,
-        subcontractorName,
-        controllers.add.routes.WorksReferenceNumberYesNoController.onSubmit(NormalMode)
-      )
+      val html: HtmlFormat.Appendable = view(errorForm, NormalMode, subcontractorName)
       val doc: Document               = org.jsoup.Jsoup.parse(html.body)
 
       val summary: Elements = doc.select(".govuk-error-summary")

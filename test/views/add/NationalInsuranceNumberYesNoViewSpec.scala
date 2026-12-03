@@ -41,12 +41,7 @@ class NationalInsuranceNumberYesNoViewSpec extends AnyWordSpec with Matchers wit
 
       val subcontractorName = "Test Subcontractor"
 
-      val html: HtmlFormat.Appendable = view(
-        form,
-        NormalMode,
-        subcontractorName,
-        controllers.add.routes.NationalInsuranceNumberYesNoController.onSubmit(NormalMode)
-      )
+      val html: HtmlFormat.Appendable = view(form, NormalMode, subcontractorName)
       val doc: Document               = Jsoup.parse(html.toString())
 
       doc.select("title").text() must include(messages("nationalInsuranceNumberYesNo.title"))
@@ -78,12 +73,7 @@ class NationalInsuranceNumberYesNoViewSpec extends AnyWordSpec with Matchers wit
 
       val errorForm: Form[Boolean] = form.withError("value", "nationalInsuranceNumberYesNo.error.required")
 
-      val html: HtmlFormat.Appendable = view(
-        errorForm,
-        NormalMode,
-        subcontractorName,
-        controllers.add.routes.NationalInsuranceNumberYesNoController.onSubmit(NormalMode)
-      )
+      val html: HtmlFormat.Appendable = view(errorForm, NormalMode, subcontractorName)
       val doc: Document               = Jsoup.parse(html.toString())
 
       val summary: Elements = doc.select(".govuk-error-summary")

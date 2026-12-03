@@ -18,10 +18,11 @@ package pages.finalvalidation
 
 import pages.QuestionPage
 import play.api.libs.json.JsPath
+import models.JourneyNamespace.SubcontractorFinalValidation
 
 case class FinalValidationBaseUtrPage(id: String) extends QuestionPage[String] {
 
-  override def path: JsPath = JsPath \ "addSubcontractor" \ id \ toString
+  override def path: JsPath = JsPath \ SubcontractorFinalValidation.key \ id \ toString
 
   override def toString: String = "finalValidationBaseUtr"
 

@@ -41,10 +41,8 @@ class IndividualNamesOptionsControllerSpec extends SpecBase with MockitoSugar {
   private lazy val individualNamesOptionsRoute =
     controllers.add.routes.IndividualNamesOptionsController.onPageLoad(NormalMode).url
 
-  private val formProvider      = new IndividualNamesOptionsFormProvider()
-  private val form              = formProvider()
-  private lazy val submitAction =
-    controllers.add.routes.IndividualNamesOptionsController.onSubmit(NormalMode)
+  private val formProvider = new IndividualNamesOptionsFormProvider()
+  private val form         = formProvider()
 
   val subcontractorName = SubcontractorName(
     firstName = "John",
@@ -69,10 +67,7 @@ class IndividualNamesOptionsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual OK
 
-        contentAsString(result) mustEqual view(form, NormalMode, submitAction)(
-          request,
-          messages(application)
-        ).toString
+        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -91,11 +86,7 @@ class IndividualNamesOptionsControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(
-          form.fill(IndividualNamesOptions.values.toSet),
-          NormalMode,
-          submitAction
-        )(
+        contentAsString(result) mustEqual view(form.fill(IndividualNamesOptions.values.toSet), NormalMode)(
           request,
           messages(application)
         ).toString
@@ -368,10 +359,7 @@ class IndividualNamesOptionsControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, submitAction)(
-          request,
-          messages(application)
-        ).toString
+        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -422,7 +410,7 @@ class IndividualNamesOptionsControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, submitAction)(
+        contentAsString(result) mustEqual view(boundForm, NormalMode)(
           request,
           messages(application)
         ).toString

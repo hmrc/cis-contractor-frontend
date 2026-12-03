@@ -18,7 +18,7 @@ package controllers.add
 
 import controllers.actions.*
 import forms.add.IndividualContactMethodOptionsFormProvider
-import models.Mode
+import models.{JourneyNamespace, Mode}
 import models.requests.DataRequest
 import navigation.Navigator
 import pages.add.{AddIndividualContactMethodsYesNoPage, IndividualContactMethodOptionsPage}
@@ -42,10 +42,10 @@ class IndividualContactMethodOptionsController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: IndividualContactMethodOptionsFormProvider,
   val controllerComponents: MessagesControllerComponents,
   yesOrNoPageGuardService: YesOrNoPageGuardService,
-  multiTabAction: MultiTabAction,
   view: IndividualContactMethodOptionsView,
   subcontractorNameExtractor: SubcontractorNameExtractor
 )(implicit ec: ExecutionContext)
@@ -60,6 +60,10 @@ class IndividualContactMethodOptionsController @Inject() (
   private def preparedForm(implicit request: DataRequest[?]) =
     request.userAnswers.get(IndividualContactMethodOptionsPage).fold(form)(form.fill)
 
+  // Multi-tab
+  private def preparedForm(id: String, namespace: JourneyNamespace)(implicit request: DataRequest[?]) =
+    request.userAnswers.get(IndividualContactMethodOptionsPage(id, namespace)).fold(form)(form.fill)
+
   def onPageLoad(mode: Mode): Action[AnyContent] = (identify andThen getData andThen requireData) { implicit request =>
 
     val yesOrNoPage       = AddIndividualContactMethodsYesNoPage
@@ -73,14 +77,7 @@ class IndividualContactMethodOptionsController @Inject() (
         )
         recoveryRedirect
       } { subcontractorName =>
-        val result = Ok(
-          view(
-            preparedForm,
-            mode,
-            subcontractorName,
-            routes.IndividualContactMethodOptionsController.onSubmit(mode)
-          )
-        )
+        val result = Ok(view(preparedForm, mode, subcontractorName))
 
         yesOrNoPageGuardService.yesOrNoPageRoute(result, yesOrNoPageOption, yesOrNoPage, mode)
       }
@@ -99,17 +96,7 @@ class IndividualContactMethodOptionsController @Inject() (
           form
             .bindFromRequest()
             .fold(
-              formWithErrors =>
-                Future.successful(
-                  BadRequest(
-                    view(
-                      formWithErrors,
-                      mode,
-                      subcontractorName,
-                      routes.IndividualContactMethodOptionsController.onSubmit(mode)
-                    )
-                  )
-                ),
+              formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName))),
               value =>
                 for {
                   updatedAnswers <- Future.fromTry(request.userAnswers.set(IndividualContactMethodOptionsPage, value))
@@ -119,66 +106,58 @@ class IndividualContactMethodOptionsController @Inject() (
         }
   }
 
+  // Multi-tab
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id          = flowId.toString
-      val yesOrNoPage = AddIndividualContactMethodsYesNoPage(id)
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
 
-      yesOrNoPageGuardService
-        .redirectIfNotYes(request.userAnswers.get(yesOrNoPage), yesOrNoPage, mode)
-        .getOrElse {
-          subcontractorNameExtractor
-            .getSubcontractorName(request.userAnswers, mode, id)
-            .fold {
-              logger.error(
-                "[IndividualContactMethodOptionsController][onPageLoadWithId] - subcontractor name missing from userAnswers"
-              )
-              recoveryRedirect
-            } { subcontractorName =>
-              val page         = IndividualContactMethodOptionsPage(id)
-              val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
-              Ok(
-                view(
-                  preparedForm,
-                  mode,
-                  subcontractorName,
-                  routes.IndividualContactMethodOptionsController.onSubmitWithId(flowId, mode)
-                )
-              )
-            }
+      val id                = flowId.toString
+      val yesOrNoPage       = AddIndividualContactMethodsYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      subcontractorNameExtractor
+        .getSubcontractorName(request.userAnswers, mode, id, namespace)
+        .fold {
+          logger.error(
+            "[IndividualContactMethodOptionsController][onPageLoadWithId] - subcontractor name missing from userAnswers"
+          )
+          recoveryRedirect
+        } { subcontractorName =>
+          val result = Ok(view(preparedForm(id, namespace), mode, subcontractorName, Some(flowId)))
+
+          yesOrNoPageGuardService.yesOrNoPageRoute(
+            result,
+            yesOrNoPageOption,
+            yesOrNoPage,
+            mode
+          )
         }
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.IndividualContactMethodOptionsController.onSubmitWithId(flowId, mode)
-      val yesOrNoPage  = AddIndividualContactMethodsYesNoPage(id)
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
 
-      yesOrNoPageGuardService
-        .redirectIfNotYes(request.userAnswers.get(yesOrNoPage), yesOrNoPage, mode)
+      val id   = flowId.toString
+      val page = IndividualContactMethodOptionsPage(id, namespace)
+
+      subcontractorNameExtractor
+        .getSubcontractorName(request.userAnswers, mode, id, namespace)
         .fold {
-          subcontractorNameExtractor
-            .getSubcontractorName(request.userAnswers, mode, id)
-            .fold {
-              logger.error(
-                "[IndividualContactMethodOptionsController][onSubmitWithId] - subcontractor name missing from userAnswers"
-              )
-              Future.successful(recoveryRedirect)
-            } { subcontractorName =>
-              form
-                .bindFromRequest()
-                .fold(
-                  formWithErrors =>
-                    Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, submitAction))),
-                  value =>
-                    for {
-                      updatedAnswers <-
-                        Future.fromTry(request.userAnswers.set(IndividualContactMethodOptionsPage(id), value))
-                      _              <- sessionRepository.set(updatedAnswers)
-                    } yield Redirect(navigator.nextPage(IndividualContactMethodOptionsPage(id), mode, updatedAnswers))
-                )
-            }
-        }(Future.successful)
+          logger.error(
+            "[IndividualContactMethodOptionsController][onSubmitWithId] - subcontractor name missing from userAnswers"
+          )
+          Future.successful(recoveryRedirect)
+        } { subcontractorName =>
+          form
+            .bindFromRequest()
+            .fold(
+              formWithErrors =>
+                Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, Some(flowId)))),
+              value =>
+                for {
+                  updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
+                  _              <- sessionRepository.set(updatedAnswers)
+                } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
+            )
+        }
     }
 }

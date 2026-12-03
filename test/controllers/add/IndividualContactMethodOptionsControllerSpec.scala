@@ -16,7 +16,7 @@
 
 package controllers.add
 
-import base.{SpecBase, WithFakeCisTaxpayer}
+import base.SpecBase
 import controllers.routes
 import forms.add.IndividualContactMethodOptionsFormProvider
 import models.add.{IndividualContactMethodOptions, SubcontractorName}
@@ -34,7 +34,7 @@ import views.html.add.IndividualContactMethodOptionsView
 
 import scala.concurrent.Future
 
-class IndividualContactMethodOptionsControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
+class IndividualContactMethodOptionsControllerSpec extends SpecBase with MockitoSugar {
 
   private lazy val individualContactMethodOptionsRoute =
     controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(NormalMode).url
@@ -70,12 +70,7 @@ class IndividualContactMethodOptionsControllerSpec extends SpecBase with WithFak
 
         status(result) mustEqual OK
 
-        contentAsString(result) mustEqual view(
-          form,
-          NormalMode,
-          name,
-          controllers.add.routes.IndividualContactMethodOptionsController.onSubmit(NormalMode)
-        )(
+        contentAsString(result) mustEqual view(form, NormalMode, name)(
           request,
           messages(application)
         ).toString
@@ -138,8 +133,7 @@ class IndividualContactMethodOptionsControllerSpec extends SpecBase with WithFak
         contentAsString(result) mustEqual view(
           form.fill(IndividualContactMethodOptions.values.toSet),
           NormalMode,
-          name,
-          controllers.add.routes.IndividualContactMethodOptionsController.onSubmit(NormalMode)
+          name
         )(request, messages(application)).toString
       }
     }
@@ -187,12 +181,7 @@ class IndividualContactMethodOptionsControllerSpec extends SpecBase with WithFak
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(
-          boundForm,
-          NormalMode,
-          name,
-          controllers.add.routes.IndividualContactMethodOptionsController.onSubmit(NormalMode)
-        )(
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(
           request,
           messages(application)
         ).toString
@@ -351,12 +340,7 @@ class IndividualContactMethodOptionsControllerSpec extends SpecBase with WithFak
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(
-          boundForm,
-          NormalMode,
-          name,
-          controllers.add.routes.IndividualContactMethodOptionsController.onSubmit(NormalMode)
-        )(
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(
           request,
           messages(application)
         ).toString
@@ -399,117 +383,6 @@ class IndividualContactMethodOptionsControllerSpec extends SpecBase with WithFak
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-      }
-    }
-
-    "when using multi-tab journey" - {
-
-      val flowId            = java.util.UUID.randomUUID()
-      val id                = flowId.toString
-      lazy val routeWithId  =
-        controllers.add.routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, NormalMode).url
-      lazy val submitWithId =
-        controllers.add.routes.IndividualContactMethodOptionsController.onSubmitWithId(flowId, NormalMode)
-
-      def uaForTab(addContactDetails: Boolean): UserAnswers =
-        emptyUserAnswers
-          .set(queries.CisIdQuery(id), "AB12")
-          .success
-          .value
-          .setOrException(SubcontractorNamePage(id), subcontractName)
-          .setOrException(AddIndividualContactMethodsYesNoPage(id), addContactDetails)
-
-      "must return OK with the flowId submit action when the tab chose to add contact details" in {
-        val application = applicationBuilder(userAnswers = Some(uaForTab(addContactDetails = true))).build()
-
-        running(application) {
-          val request = FakeRequest(GET, routeWithId)
-          val result  = route(application, request).value
-          val view    = application.injector.instanceOf[IndividualContactMethodOptionsView]
-
-          status(result) mustEqual OK
-          contentAsString(result) mustEqual view(form, NormalMode, name, submitWithId)(
-            request,
-            messages(application)
-          ).toString
-        }
-      }
-
-      "must redirect to the tab's add contact details question when the tab chose not to add contact details" in {
-        val application = applicationBuilder(userAnswers = Some(uaForTab(addContactDetails = false))).build()
-
-        running(application) {
-          val result = route(application, FakeRequest(GET, routeWithId)).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.add.routes.AddIndividualContactMethodsYesNoController
-            .onPageLoadWithId(flowId, NormalMode)
-            .url
-        }
-      }
-
-      "must save under the tab and redirect to the tab's first selected contact page" in {
-        val mockSessionRepository = mock[SessionRepository]
-        val captor                = org.mockito.ArgumentCaptor.forClass(classOf[UserAnswers])
-        when(mockSessionRepository.set(captor.capture())) thenReturn Future.successful(true)
-
-        val application =
-          applicationBuilder(userAnswers = Some(uaForTab(addContactDetails = true)))
-            .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
-            .build()
-
-        running(application) {
-          val request =
-            FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(
-              ("value[0]", ContactMethodOptions.Phone.toString),
-              ("value[1]", ContactMethodOptions.Mobile.toString)
-            )
-          val result  = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.add.routes.IndividualPhoneNumberController
-            .onPageLoadWithId(flowId, NormalMode)
-            .url
-          captor.getValue.get(IndividualContactMethodOptionsPage(id)) mustBe Some(
-            Set(ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
-          )
-          captor.getValue.get(IndividualContactMethodOptionsPage) mustBe None
-        }
-      }
-
-      "must return a Bad Request with the flowId submit action when invalid data is submitted" in {
-        val application = applicationBuilder(userAnswers = Some(uaForTab(addContactDetails = true))).build()
-
-        running(application) {
-          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", "invalid value"))
-          val result  = route(application, request).value
-          val view    = application.injector.instanceOf[IndividualContactMethodOptionsView]
-
-          status(result) mustEqual BAD_REQUEST
-          contentAsString(result) mustEqual view(
-            form.bind(Map("value" -> "invalid value")),
-            NormalMode,
-            name,
-            submitWithId
-          )(request, messages(application)).toString
-        }
-      }
-
-      "must redirect to the tab's add contact details question on POST when the tab chose not to add contact details" in {
-        val application = applicationBuilder(userAnswers = Some(uaForTab(addContactDetails = false))).build()
-
-        running(application) {
-          val request =
-            FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(
-              ("value[0]", ContactMethodOptions.Email.toString)
-            )
-          val result  = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.add.routes.AddIndividualContactMethodsYesNoController
-            .onPageLoadWithId(flowId, NormalMode)
-            .url
-        }
       }
     }
   }

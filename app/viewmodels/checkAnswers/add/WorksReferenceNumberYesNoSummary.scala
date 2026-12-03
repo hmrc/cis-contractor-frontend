@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.amend.AmendIndividualRemoveDetail
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
 import pages.add.WorksReferenceNumberYesNoPage
@@ -34,7 +35,7 @@ object WorksReferenceNumberYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(WorksReferenceNumberYesNoPage(id)))
+      .map(id => answers.get(WorksReferenceNumberYesNoPage(id, AddSubcontractor)))
       .getOrElse(answers.get(WorksReferenceNumberYesNoPage))
       .map { answer =>
 

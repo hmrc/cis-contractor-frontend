@@ -18,7 +18,7 @@ package controllers.add
 
 import controllers.actions.*
 import forms.add.UniqueTaxpayerReferenceYesNoFormProvider
-import models.Mode
+import models.{JourneyNamespace, Mode}
 import models.requests.DataRequest
 import navigation.Navigator
 import pages.add.UniqueTaxpayerReferenceYesNoPage
@@ -41,10 +41,10 @@ class UniqueTaxpayerReferenceYesNoController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: UniqueTaxpayerReferenceYesNoFormProvider,
   subcontractorNameExtractor: SubcontractorNameExtractor,
   redirectVerifiedSubcontractor: RedirectVerifiedSubcontractorAction,
-  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: UniqueTaxpayerReferenceYesNoView
 )(implicit ec: ExecutionContext)
@@ -60,6 +60,10 @@ class UniqueTaxpayerReferenceYesNoController @Inject() (
   private def preparedForm(implicit request: DataRequest[?]) =
     request.userAnswers.get(UniqueTaxpayerReferenceYesNoPage).fold(form)(form.fill)
 
+  // Multi-tab
+  private def preparedForm(id: String, namespace: JourneyNamespace)(implicit request: DataRequest[?]) =
+    request.userAnswers.get(UniqueTaxpayerReferenceYesNoPage(id, namespace)).fold(form)(form.fill)
+
   def onPageLoad(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen redirectVerifiedSubcontractor) { implicit request =>
       subcontractorNameExtractor
@@ -68,14 +72,7 @@ class UniqueTaxpayerReferenceYesNoController @Inject() (
           logger.error("[UniqueTaxpayerReferenceYesNoController][onPageLoad] - subcontractor name missing or invalid")
           recoveryRedirect
         } { subcontractorName =>
-          Ok(
-            view(
-              preparedForm,
-              mode,
-              subcontractorName,
-              routes.UniqueTaxpayerReferenceYesNoController.onSubmit(mode)
-            )
-          )
+          Ok(view(preparedForm, mode, subcontractorName))
         }
     }
 
@@ -90,17 +87,7 @@ class UniqueTaxpayerReferenceYesNoController @Inject() (
           form
             .bindFromRequest()
             .fold(
-              formWithErrors =>
-                Future.successful(
-                  BadRequest(
-                    view(
-                      formWithErrors,
-                      mode,
-                      subcontractorName,
-                      routes.UniqueTaxpayerReferenceYesNoController.onSubmit(mode)
-                    )
-                  )
-                ),
+              formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName))),
               value =>
                 for {
                   updatedAnswers <- Future.fromTry(request.userAnswers.set(UniqueTaxpayerReferenceYesNoPage, value))
@@ -110,40 +97,43 @@ class UniqueTaxpayerReferenceYesNoController @Inject() (
         }
     }
 
+  // Multi-tab
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id           = flowId.toString
-      val page         = UniqueTaxpayerReferenceYesNoPage(id)
-      val submitAction = routes.UniqueTaxpayerReferenceYesNoController.onSubmitWithId(flowId, mode)
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+
+      val id = flowId.toString
+
       subcontractorNameExtractor
-        .getSubcontractorName(request.userAnswers, mode, id)
+        .getSubcontractorName(request.userAnswers, mode, id, namespace)
         .fold {
           logger.error(
             "[UniqueTaxpayerReferenceYesNoController][onPageLoadWithId] - subcontractor name missing or invalid"
           )
           recoveryRedirect
         } { subcontractorName =>
-          val filledForm = request.userAnswers.get(page).fold(form)(form.fill)
-          Ok(view(filledForm, mode, subcontractorName, submitAction))
+          Ok(view(preparedForm(id, namespace), mode, subcontractorName, Some(flowId)))
         }
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id           = flowId.toString
-      val page         = UniqueTaxpayerReferenceYesNoPage(id)
-      val submitAction = routes.UniqueTaxpayerReferenceYesNoController.onSubmitWithId(flowId, mode)
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+
+      val id   = flowId.toString
+      val page = UniqueTaxpayerReferenceYesNoPage(id, namespace)
+
       subcontractorNameExtractor
-        .getSubcontractorName(request.userAnswers, mode, id)
+        .getSubcontractorName(request.userAnswers, mode, id, namespace)
         .fold {
-          logger.error("[UniqueTaxpayerReferenceYesNoController][onSubmit] - subcontractor name missing or invalid")
+          logger.error(
+            "[UniqueTaxpayerReferenceYesNoController][onSubmitWithId] - subcontractor name missing or invalid"
+          )
           Future.successful(recoveryRedirect)
         } { subcontractorName =>
           form
             .bindFromRequest()
             .fold(
               formWithErrors =>
-                Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, submitAction))),
+                Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, Some(flowId)))),
               value =>
                 for {
                   updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))

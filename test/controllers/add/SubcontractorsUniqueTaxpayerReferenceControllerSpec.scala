@@ -16,7 +16,7 @@
 
 package controllers.add
 
-import base.{SpecBase, WithFakeCisTaxpayer}
+import base.SpecBase
 import controllers.routes
 import forms.add.UtrFormProvider
 import models.add.SubcontractorName
@@ -38,12 +38,10 @@ import views.html.add.SubcontractorsUniqueTaxpayerReferenceView
 
 import scala.concurrent.Future
 
-class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
+class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with MockitoSugar {
 
-  private val formProvider      = new UtrFormProvider()
-  private val form              = formProvider()
-  private lazy val submitAction =
-    controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmit(NormalMode)
+  private val formProvider = new UtrFormProvider()
+  private val form         = formProvider()
 
   lazy private val subcontractorsUniqueTaxpayerReferenceRoute                =
     controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoad(NormalMode).url
@@ -79,10 +77,7 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val view = application.injector.instanceOf[SubcontractorsUniqueTaxpayerReferenceView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode, name, submitAction)(
-          request,
-          messages(application)
-        ).toString
+        contentAsString(result) mustEqual view(form, NormalMode, name)(request, messages(application)).toString
       }
     }
 
@@ -100,7 +95,7 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill("answer"), NormalMode, name, submitAction)(
+        contentAsString(result) mustEqual view(form.fill("answer"), NormalMode, name)(
           request,
           messages(application)
         ).toString
@@ -232,10 +227,7 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, name, submitAction)(
-          request,
-          messages(application)
-        ).toString
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(request, messages(application)).toString
       }
     }
 
@@ -270,7 +262,7 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(formWithDuplicateError, NormalMode, name, submitAction)(
+        contentAsString(result) mustEqual view(formWithDuplicateError, NormalMode, name)(
           request,
           messages(application)
         ).toString
@@ -311,12 +303,7 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(
-          formWithDuplicateError,
-          AmendMode,
-          name,
-          controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmit(AmendMode)
-        )(
+        contentAsString(result) mustEqual view(formWithDuplicateError, AmendMode, name)(
           request,
           messages(application)
         ).toString
@@ -342,10 +329,7 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, name, submitAction)(
-          request,
-          messages(application)
-        ).toString
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(request, messages(application)).toString
       }
     }
 
@@ -365,12 +349,7 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(
-          boundForm,
-          AmendMode,
-          name,
-          controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmit(AmendMode)
-        )(request, messages(application)).toString
+        contentAsString(result) mustEqual view(boundForm, AmendMode, name)(request, messages(application)).toString
       }
     }
 
@@ -529,12 +508,7 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         val view = application.injector.instanceOf[SubcontractorsUniqueTaxpayerReferenceView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(
-          form,
-          AmendMode,
-          name,
-          controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmit(AmendMode)
-        )(request, messages(application)).toString
+        contentAsString(result) mustEqual view(form, AmendMode, name)(request, messages(application)).toString
       }
     }
 
@@ -711,148 +685,6 @@ class SubcontractorsUniqueTaxpayerReferenceControllerSpec extends SpecBase with 
         )(any[HeaderCarrier])
 
       verifyNoMoreInteractions(mockSubcontractorService)
-    }
-
-    "when using multi-tab journey" - {
-
-      val flowId            = java.util.UUID.randomUUID()
-      val id                = flowId.toString
-      lazy val submitWithId =
-        controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmitWithId(flowId, NormalMode)
-      val validValue        = "5860920998"
-
-      val uaForTab: UserAnswers =
-        emptyUserAnswers
-          .set(queries.CisIdQuery(id), "AB12")
-          .success
-          .value
-          .setOrException(SubcontractorNamePage(id), subcontractorName)
-          .setOrException(UniqueTaxpayerReferenceYesNoPage(id), true)
-
-      "must check duplicates for the tab, save under the tab and redirect to the tab's NINO question" in {
-        val mockSubcontractorService = mock[SubcontractorService]
-        val mockSessionRepository    = mock[SessionRepository]
-        val captor                   = org.mockito.ArgumentCaptor.forClass(classOf[UserAnswers])
-
-        when(mockSubcontractorService.isDuplicateUTR(any[UserAnswers], any[String], any[Option[String]])(any()))
-          .thenReturn(Future.successful(false))
-        when(mockSessionRepository.set(captor.capture())) thenReturn Future.successful(true)
-
-        val application =
-          applicationBuilder(userAnswers = Some(uaForTab))
-            .overrides(
-              bind[SubcontractorService].toInstance(mockSubcontractorService),
-              bind[SessionRepository].toInstance(mockSessionRepository)
-            )
-            .build()
-
-        running(application) {
-          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", validValue))
-          val result  = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.add.routes.NationalInsuranceNumberYesNoController
-            .onPageLoadWithId(flowId, NormalMode)
-            .url
-          captor.getValue.get(SubcontractorsUniqueTaxpayerReferencePage(id)) mustBe Some(validValue)
-          captor.getValue.get(SubcontractorsUniqueTaxpayerReferencePage) mustBe None
-        }
-
-        verify(mockSubcontractorService)
-          .isDuplicateUTR(
-            any[UserAnswers],
-            org.mockito.ArgumentMatchers.eq(validValue),
-            org.mockito.ArgumentMatchers.eq(Some(id))
-          )(
-            any[HeaderCarrier]
-          )
-      }
-
-      "must return a Bad Request with the flowId submit action and not save when the UTR is a duplicate" in {
-        val mockSubcontractorService = mock[SubcontractorService]
-        val mockSessionRepository    = mock[SessionRepository]
-
-        when(mockSubcontractorService.isDuplicateUTR(any[UserAnswers], any[String], any[Option[String]])(any()))
-          .thenReturn(Future.successful(true))
-
-        val application =
-          applicationBuilder(userAnswers = Some(uaForTab))
-            .overrides(
-              bind[SubcontractorService].toInstance(mockSubcontractorService),
-              bind[SessionRepository].toInstance(mockSessionRepository)
-            )
-            .build()
-
-        running(application) {
-          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", validValue))
-          val result  = route(application, request).value
-
-          status(result) mustEqual BAD_REQUEST
-          contentAsString(result) must include(submitWithId.url)
-        }
-
-        verify(mockSessionRepository, org.mockito.Mockito.never()).set(any[UserAnswers])
-      }
-
-      lazy val tabUtrQuestion =
-        controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoadWithId(flowId, NormalMode)
-
-      "must redirect to the tab's UTR question on GET when the tab answered No" in {
-        val application =
-          applicationBuilder(userAnswers = Some(uaForTab.setOrException(UniqueTaxpayerReferenceYesNoPage(id), false)))
-            .build()
-
-        running(application) {
-          val request = FakeRequest(
-            GET,
-            controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController
-              .onPageLoadWithId(flowId, NormalMode)
-              .url
-          )
-          val result  = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual tabUtrQuestion.url
-        }
-      }
-
-      "must redirect to the tab's UTR question on POST without checking duplicates when the tab answered No" in {
-        val mockSubcontractorService = mock[SubcontractorService]
-        val mockSessionRepository    = mock[SessionRepository]
-
-        val application =
-          applicationBuilder(userAnswers = Some(uaForTab.setOrException(UniqueTaxpayerReferenceYesNoPage(id), false)))
-            .overrides(
-              bind[SubcontractorService].toInstance(mockSubcontractorService),
-              bind[SessionRepository].toInstance(mockSessionRepository)
-            )
-            .build()
-
-        running(application) {
-          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", validValue))
-          val result  = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual tabUtrQuestion.url
-        }
-
-        verifyNoMoreInteractions(mockSubcontractorService)
-        verify(mockSessionRepository, org.mockito.Mockito.never()).set(any[UserAnswers])
-      }
-
-      "must redirect to Journey Recovery on POST when the tab has not answered the UTR question" in {
-        val application =
-          applicationBuilder(userAnswers = Some(uaForTab.remove(UniqueTaxpayerReferenceYesNoPage(id)).success.value))
-            .build()
-
-        running(application) {
-          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", validValue))
-          val result  = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-        }
-      }
     }
   }
 }

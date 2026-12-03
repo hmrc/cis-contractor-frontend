@@ -16,7 +16,7 @@
 
 package pages.add
 
-import models.UserAnswers
+import models.{JourneyNamespace, UserAnswers}
 import models.add.IndividualNamesOptions
 import models.add.IndividualNamesOptions.{SubcontractorName, TradingName}
 import pages.QuestionPage
@@ -24,11 +24,13 @@ import play.api.libs.json.JsPath
 
 import scala.util.{Success, Try}
 
-case class IndividualNamesOptionsPage(id: String)
-    extends QuestionPage[Set[IndividualNamesOptions]]
+case class IndividualNamesOptionsPage(
+  id: String,
+  namespace: JourneyNamespace
+) extends QuestionPage[Set[IndividualNamesOptions]]
     with IndividualJourney {
 
-  override def path: JsPath = JsPath \ "addSubcontractor" \ id \ toString
+  override def path: JsPath = JsPath \ namespace.key \ id \ toString
 
   override def toString: String = "individualNamesOptions"
 
@@ -37,12 +39,12 @@ case class IndividualNamesOptionsPage(id: String)
     userAnswers: UserAnswers
   ): Try[UserAnswers] =
     value match {
-
       case Some(selectedAnswers) =>
-        removeIfNotSelected(selectedAnswers, SubcontractorName, SubcontractorNamePage(id), userAnswers)
-          .flatMap(removeIfNotSelected(selectedAnswers, TradingName, TradingNameOfSubcontractorPage(id), _))
+        removeIfNotSelected(selectedAnswers, SubcontractorName, SubcontractorNamePage(id, namespace), userAnswers)
+          .flatMap(removeIfNotSelected(selectedAnswers, TradingName, TradingNameOfSubcontractorPage(id, namespace), _))
 
-      case _ => super.cleanup(value, userAnswers)
+      case _ =>
+        super.cleanup(value, userAnswers)
     }
 
   private def removeIfNotSelected[A](
@@ -51,8 +53,11 @@ case class IndividualNamesOptionsPage(id: String)
     page: QuestionPage[A],
     userAnswers: UserAnswers
   ): Try[UserAnswers] =
-    if (selectedAnswers.contains(answer)) { Success(userAnswers) }
-    else { userAnswers.remove(page) }
+    if (selectedAnswers.contains(answer)) {
+      Success(userAnswers)
+    } else {
+      userAnswers.remove(page)
+    }
 }
 
 case object IndividualNamesOptionsPage extends QuestionPage[Set[IndividualNamesOptions]] with IndividualJourney {

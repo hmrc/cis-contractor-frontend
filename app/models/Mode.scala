@@ -16,7 +16,7 @@
 
 package models
 
-import play.api.mvc.{JavascriptLiteral, PathBindable}
+import play.api.mvc.*
 
 sealed trait Mode
 
@@ -62,4 +62,5 @@ object Mode {
           case FinalValidationMode => "FinalValidationMode"
         }
     }
+
 }

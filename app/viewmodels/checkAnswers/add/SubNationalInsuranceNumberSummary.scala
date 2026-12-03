@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.{CheckMode, Mode, UserAnswers}
 import pages.add.SubNationalInsuranceNumberPage
 import play.api.i18n.Messages
@@ -33,7 +34,7 @@ object SubNationalInsuranceNumberSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(SubNationalInsuranceNumberPage(id)))
+      .map(id => answers.get(SubNationalInsuranceNumberPage(id, AddSubcontractor)))
       .getOrElse(answers.get(SubNationalInsuranceNumberPage))
       .map { answer =>
         SummaryListRowViewModel(

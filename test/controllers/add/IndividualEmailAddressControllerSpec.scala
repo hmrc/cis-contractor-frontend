@@ -16,7 +16,7 @@
 
 package controllers.add
 
-import base.{SpecBase, WithFakeCisTaxpayer}
+import base.SpecBase
 import controllers.routes
 import forms.add.IndividualEmailAddressFormProvider
 import models.contact.ContactMethodOptions
@@ -38,7 +38,7 @@ import views.html.add.IndividualEmailAddressView
 
 import scala.concurrent.Future
 
-class IndividualEmailAddressControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
+class IndividualEmailAddressControllerSpec extends SpecBase with MockitoSugar {
 
   def onwardRoute: Call = Call("GET", "/foo")
 
@@ -89,12 +89,7 @@ class IndividualEmailAddressControllerSpec extends SpecBase with WithFakeCisTaxp
         val view = application.injector.instanceOf[IndividualEmailAddressView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(
-          form,
-          NormalMode,
-          name,
-          controllers.add.routes.IndividualEmailAddressController.onSubmit(NormalMode)
-        )(
+        contentAsString(result) mustEqual view(form, NormalMode, name)(
           request,
           messages(application)
         ).toString
@@ -119,12 +114,7 @@ class IndividualEmailAddressControllerSpec extends SpecBase with WithFakeCisTaxp
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(
-          form.fill("abc@test.com"),
-          NormalMode,
-          name,
-          controllers.add.routes.IndividualEmailAddressController.onSubmit(NormalMode)
-        )(
+        contentAsString(result) mustEqual view(form.fill("abc@test.com"), NormalMode, name)(
           request,
           messages(application)
         ).toString
@@ -209,12 +199,7 @@ class IndividualEmailAddressControllerSpec extends SpecBase with WithFakeCisTaxp
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(
-          boundForm,
-          NormalMode,
-          name,
-          controllers.add.routes.IndividualEmailAddressController.onSubmit(NormalMode)
-        )(
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(
           request,
           messages(application)
         ).toString
@@ -310,12 +295,7 @@ class IndividualEmailAddressControllerSpec extends SpecBase with WithFakeCisTaxp
         val view = application.injector.instanceOf[IndividualEmailAddressView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(
-          form,
-          FinalValidationMode,
-          name,
-          controllers.add.routes.IndividualEmailAddressController.onSubmit(FinalValidationMode)
-        )(
+        contentAsString(result) mustEqual view(form, FinalValidationMode, name)(
           request,
           messages(application)
         ).toString
@@ -347,103 +327,6 @@ class IndividualEmailAddressControllerSpec extends SpecBase with WithFakeCisTaxp
           controllers.finalvalidations.routes.FinalValidationCompleteController
             .onPageLoad()
             .url
-      }
-    }
-
-    "when using multi-tab journey" - {
-
-      val flowId            = java.util.UUID.randomUUID()
-      val id                = flowId.toString
-      lazy val routeWithId  =
-        controllers.add.routes.IndividualEmailAddressController.onPageLoadWithId(flowId, NormalMode).url
-      lazy val submitWithId = controllers.add.routes.IndividualEmailAddressController.onSubmitWithId(flowId, NormalMode)
-
-      def uaForTab(options: Set[ContactMethodOptions]): UserAnswers =
-        emptyUserAnswers
-          .set(queries.CisIdQuery(id), "AB12")
-          .success
-          .value
-          .setOrException(SubcontractorNamePage(id), subContractorName)
-          .setOrException(IndividualContactMethodOptionsPage(id), options)
-
-      "must return OK with the flowId submit action when Email is selected for the tab" in {
-        val application = applicationBuilder(userAnswers = Some(uaForTab(Set(ContactMethodOptions.Email)))).build()
-
-        running(application) {
-          val request = FakeRequest(GET, routeWithId)
-          val result  = route(application, request).value
-          val view    = application.injector.instanceOf[IndividualEmailAddressView]
-
-          status(result) mustEqual OK
-          contentAsString(result) mustEqual view(form, NormalMode, name, submitWithId)(
-            request,
-            messages(application)
-          ).toString
-        }
-      }
-
-      "must redirect to the tab's contact options page when Email is not selected" in {
-        val application = applicationBuilder(userAnswers = Some(uaForTab(Set(ContactMethodOptions.Phone)))).build()
-
-        running(application) {
-          val result = route(application, FakeRequest(GET, routeWithId)).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.add.routes.IndividualContactMethodOptionsController
-            .onPageLoadWithId(flowId, NormalMode)
-            .url
-        }
-      }
-
-      "must save under the tab and redirect to the tab's UTR question when Email is the only method" in {
-        val mockSessionRepository = mock[SessionRepository]
-        val captor                = org.mockito.ArgumentCaptor.forClass(classOf[UserAnswers])
-        when(mockSessionRepository.set(captor.capture())) thenReturn Future.successful(true)
-
-        val application =
-          applicationBuilder(userAnswers = Some(uaForTab(Set(ContactMethodOptions.Email))))
-            .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
-            .build()
-
-        running(application) {
-          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", "abc@test.com"))
-          val result  = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.add.routes.UniqueTaxpayerReferenceYesNoController
-            .onPageLoadWithId(flowId, NormalMode)
-            .url
-          captor.getValue.get(IndividualEmailAddressPage(id)) mustBe Some("abc@test.com")
-          captor.getValue.get(IndividualEmailAddressPage) mustBe None
-        }
-      }
-
-      "must return a Bad Request with the flowId submit action when invalid data is submitted" in {
-        val application = applicationBuilder(userAnswers = Some(uaForTab(Set(ContactMethodOptions.Email)))).build()
-
-        running(application) {
-          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", ""))
-          val result  = route(application, request).value
-          val view    = application.injector.instanceOf[IndividualEmailAddressView]
-
-          status(result) mustEqual BAD_REQUEST
-          contentAsString(result) mustEqual view(form.bind(Map("value" -> "")), NormalMode, name, submitWithId)(
-            request,
-            messages(application)
-          ).toString
-        }
-      }
-
-      "must redirect to Journey Recovery on POST when Email is not selected for the tab" in {
-        val application = applicationBuilder(userAnswers = Some(uaForTab(Set(ContactMethodOptions.Phone)))).build()
-
-        running(application) {
-          val request = FakeRequest(POST, submitWithId.url).withFormUrlEncodedBody(("value", "abc@test.com"))
-          val result  = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-        }
       }
     }
   }

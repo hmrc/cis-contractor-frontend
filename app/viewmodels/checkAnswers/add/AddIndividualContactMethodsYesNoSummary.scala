@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.amend.AmendIndividualRemoveDetail
 import models.info.IndividualAnswers
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
@@ -34,7 +35,7 @@ object AddIndividualContactMethodsYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(AddIndividualContactMethodsYesNoPage(id)))
+      .map(id => answers.get(AddIndividualContactMethodsYesNoPage(id, AddSubcontractor)))
       .getOrElse(answers.get(AddIndividualContactMethodsYesNoPage))
       .map { answer =>
 

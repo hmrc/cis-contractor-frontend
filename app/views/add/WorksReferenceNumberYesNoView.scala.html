@@ -14,9 +14,10 @@
  * limitations under the License.
  *@
 
-@import play.api.mvc.Call
 @import views.html.components._
 @import viewmodels.LegendSize.Large
+@import java.util.UUID
+@import play.api.mvc.Call
 
 @this(
     layout: templates.Layout,
@@ -28,7 +29,15 @@
     paragraph: Paragraph
 )
 
-@(form: Form[_], mode: Mode, name: String, submitAction: Call)(implicit request: Request[_], messages: Messages)
+@(form: Form[_], mode: Mode, name: String, flowId: Option[UUID] = None)(implicit request: Request[_], messages: Messages)
+
+@submitAction = @{
+    val action: Call = flowId match {
+        case Some(id) => controllers.add.routes.WorksReferenceNumberYesNoController.onSubmitWithId(id, mode)
+        case None     => controllers.add.routes.WorksReferenceNumberYesNoController.onSubmit(mode)
+    }
+    action
+}
 
 @layout(pageTitle = title(form, messages("worksReferenceNumberYesNo.title"))) {
 

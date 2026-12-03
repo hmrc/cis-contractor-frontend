@@ -18,7 +18,7 @@ package controllers.add
 
 import controllers.actions.*
 import forms.add.SubAddressYesNoFormProvider
-import models.Mode
+import models.{JourneyNamespace, Mode}
 import models.requests.DataRequest
 import navigation.Navigator
 import pages.add.SubAddressYesNoPage
@@ -41,9 +41,9 @@ class SubAddressYesNoController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: SubAddressYesNoFormProvider,
   subcontractorNameExtractor: SubcontractorNameExtractor,
-  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: SubAddressYesNoView
 )(implicit ec: ExecutionContext)
@@ -59,6 +59,10 @@ class SubAddressYesNoController @Inject() (
   private def preparedForm(implicit request: DataRequest[?]) =
     request.userAnswers.get(SubAddressYesNoPage).fold(form)(form.fill)
 
+  // Multi-tab
+  private def preparedForm(id: String, namespace: JourneyNamespace)(implicit request: DataRequest[?]) =
+    request.userAnswers.get(SubAddressYesNoPage(id, namespace)).fold(form)(form.fill)
+
   def onPageLoad(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData) { implicit request =>
       subcontractorNameExtractor
@@ -67,7 +71,7 @@ class SubAddressYesNoController @Inject() (
           logger.error("[SubAddressYesNoController][onPageLoad] - subcontractor name missing or invalid")
           recoveryRedirect
         } { subcontractorName =>
-          Ok(view(preparedForm, mode, subcontractorName, routes.SubAddressYesNoController.onSubmit(mode)))
+          Ok(view(preparedForm, mode, subcontractorName))
         }
     }
 
@@ -82,12 +86,7 @@ class SubAddressYesNoController @Inject() (
           form
             .bindFromRequest()
             .fold(
-              formWithErrors =>
-                Future.successful(
-                  BadRequest(
-                    view(formWithErrors, mode, subcontractorName, routes.SubAddressYesNoController.onSubmit(mode))
-                  )
-                ),
+              formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName))),
               value =>
                 for {
                   updatedAnswers <- Future.fromTry(request.userAnswers.set(SubAddressYesNoPage, value))
@@ -97,29 +96,30 @@ class SubAddressYesNoController @Inject() (
         }
     }
 
+  // Multi-tab
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id           = flowId.toString
-      val page         = SubAddressYesNoPage(id)
-      val submitAction = routes.SubAddressYesNoController.onSubmitWithId(flowId, mode)
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+
+      val id = flowId.toString
+
       subcontractorNameExtractor
-        .getSubcontractorName(request.userAnswers, mode, id)
+        .getSubcontractorName(request.userAnswers, mode, id, namespace)
         .fold {
           logger.error("[SubAddressYesNoController][onPageLoadWithId] - subcontractor name missing or invalid")
           recoveryRedirect
         } { subcontractorName =>
-          val filledForm = request.userAnswers.get(page).fold(form)(form.fill)
-          Ok(view(filledForm, mode, subcontractorName, submitAction))
+          Ok(view(preparedForm(id, namespace), mode, subcontractorName, Some(flowId)))
         }
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id           = flowId.toString
-      val page         = SubAddressYesNoPage(id)
-      val submitAction = routes.SubAddressYesNoController.onSubmitWithId(flowId, mode)
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+
+      val id   = flowId.toString
+      val page = SubAddressYesNoPage(id, namespace)
+
       subcontractorNameExtractor
-        .getSubcontractorName(request.userAnswers, mode, id)
+        .getSubcontractorName(request.userAnswers, mode, id, namespace)
         .fold {
           logger.error("[SubAddressYesNoController][onSubmitWithId] - subcontractor name missing or invalid")
           Future.successful(recoveryRedirect)
@@ -128,7 +128,7 @@ class SubAddressYesNoController @Inject() (
             .bindFromRequest()
             .fold(
               formWithErrors =>
-                Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, submitAction))),
+                Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, Some(flowId)))),
               value =>
                 for {
                   updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))

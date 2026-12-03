@@ -18,10 +18,9 @@ package controllers.add
 
 import controllers.actions.*
 import forms.add.UtrFormProvider
-import models.{AmendMode, FinalValidationMode, Mode}
+import models.{AmendMode, FinalValidationMode, JourneyNamespace, Mode}
 import models.requests.DataRequest
 import navigation.Navigator
-import pages.QuestionPage
 import pages.add.{SubcontractorsUniqueTaxpayerReferencePage, UniqueTaxpayerReferenceYesNoPage}
 import pages.finalvalidation.FinalValidationBaseUtrPage
 import play.api.Logging
@@ -44,11 +43,11 @@ class SubcontractorsUniqueTaxpayerReferenceController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: UtrFormProvider,
   subcontractorService: SubcontractorService,
   subcontractorNameExtractor: SubcontractorNameExtractor,
   redirectVerifiedSubcontractor: RedirectVerifiedSubcontractorAction,
-  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   yesOrNoPageGuardService: YesOrNoPageGuardService,
   view: SubcontractorsUniqueTaxpayerReferenceView
@@ -65,11 +64,35 @@ class SubcontractorsUniqueTaxpayerReferenceController @Inject() (
   private def preparedForm(implicit request: DataRequest[?]) =
     request.userAnswers.get(SubcontractorsUniqueTaxpayerReferencePage).fold(form)(form.fill)
 
-  private def saveAndContinue(page: QuestionPage[String], mode: Mode, value: String)(implicit request: DataRequest[?]) =
+  private def preparedForm(id: String, namespace: JourneyNamespace)(implicit request: DataRequest[?]) =
+    request.userAnswers.get(SubcontractorsUniqueTaxpayerReferencePage(id, namespace)).fold(form)(form.fill)
+
+  private def saveAndContinue(mode: Mode, value: String)(implicit request: DataRequest[?]) =
+    for {
+      updatedAnswers <-
+        Future.fromTry(request.userAnswers.set(SubcontractorsUniqueTaxpayerReferencePage, value))
+      _              <- sessionRepository.set(updatedAnswers)
+    } yield Redirect(
+      navigator.nextPage(SubcontractorsUniqueTaxpayerReferencePage, mode, updatedAnswers)
+    )
+
+  // Multi-tab
+  private def saveAndContinue(
+    mode: Mode,
+    value: String,
+    id: String,
+    namespace: JourneyNamespace
+  )(implicit request: DataRequest[?]) = {
+
+    val page = SubcontractorsUniqueTaxpayerReferencePage(id, namespace)
+
     for {
       updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
       _              <- sessionRepository.set(updatedAnswers)
-    } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
+    } yield Redirect(
+      navigator.nextPage(page, mode, updatedAnswers)
+    )
+  }
 
   def onPageLoad(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen redirectVerifiedSubcontractor) { implicit request =>
@@ -83,14 +106,7 @@ class SubcontractorsUniqueTaxpayerReferenceController @Inject() (
           logger.error("[SubcontractorsUniqueTaxpayerReferenceController][onPageLoad] - subcontractor name missing")
           recoveryRedirect
         } { subcontractorName =>
-          val result = Ok(
-            view(
-              preparedForm,
-              mode,
-              subcontractorName,
-              routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmit(mode)
-            )
-          )
+          val result = Ok(view(preparedForm, mode, subcontractorName))
           yesOrNoPageGuardService.yesOrNoPageRoute(result, yesOrNoPageOption, yesOrNoPage, mode)
         }
     }
@@ -106,27 +122,17 @@ class SubcontractorsUniqueTaxpayerReferenceController @Inject() (
           form
             .bindFromRequest()
             .fold(
-              formWithErrors =>
-                Future.successful(
-                  BadRequest(
-                    view(
-                      formWithErrors,
-                      mode,
-                      subcontractorName,
-                      routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmit(mode)
-                    )
-                  )
-                ),
+              formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName))),
               value =>
                 val prevValue = request.userAnswers.get(SubcontractorsUniqueTaxpayerReferencePage)
                 val baseValue = request.userAnswers.get(FinalValidationBaseUtrPage)
 
                 mode match {
                   case AmendMode if prevValue.contains(value) =>
-                    saveAndContinue(SubcontractorsUniqueTaxpayerReferencePage, mode, value)
+                    saveAndContinue(mode, value)
 
                   case FinalValidationMode if prevValue.contains(value) || baseValue.contains(value) =>
-                    saveAndContinue(SubcontractorsUniqueTaxpayerReferencePage, mode, value)
+                    saveAndContinue(mode, value)
 
                   case _ =>
                     subcontractorService.isDuplicateUTR(request.userAnswers, value).flatMap {
@@ -139,99 +145,97 @@ class SubcontractorsUniqueTaxpayerReferenceController @Inject() (
                           )
 
                         Future.successful(
-                          BadRequest(
-                            view(
-                              errorForm,
-                              mode,
-                              subcontractorName,
-                              routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmit(mode)
-                            )
-                          )
+                          BadRequest(view(errorForm, mode, subcontractorName))
                         )
 
                       case false =>
-                        saveAndContinue(SubcontractorsUniqueTaxpayerReferencePage, mode, value)
+                        saveAndContinue(mode, value)
                     }
                 }
             )
         }
     }
 
+  // Multi-tab
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+
       val id                = flowId.toString
-      val yesOrNoPage       = UniqueTaxpayerReferenceYesNoPage(id)
-      val yesOrNoPageOption = request.userAnswers.get(UniqueTaxpayerReferenceYesNoPage(id))
-      val submitAction      = routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmitWithId(flowId, mode)
+      val yesOrNoPage       = UniqueTaxpayerReferenceYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
 
       subcontractorNameExtractor
-        .getSubcontractorName(request.userAnswers, mode, id)
+        .getSubcontractorName(request.userAnswers, mode, id, namespace)
         .fold {
           logger.error(
             "[SubcontractorsUniqueTaxpayerReferenceController][onPageLoadWithId] - subcontractor name missing"
           )
           recoveryRedirect
         } { subcontractorName =>
-          val filledForm = request.userAnswers.get(SubcontractorsUniqueTaxpayerReferencePage(id)).fold(form)(form.fill)
-          val result     = Ok(view(filledForm, mode, subcontractorName, submitAction))
-          yesOrNoPageGuardService.yesOrNoPageRoute(result, yesOrNoPageOption, yesOrNoPage, mode)
+          val result = Ok(view(preparedForm(id, namespace), mode, subcontractorName, Some(flowId)))
+
+          yesOrNoPageGuardService.yesOrNoPageRoute(
+            result,
+            yesOrNoPageOption,
+            yesOrNoPage,
+            mode
+          )
         }
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.SubcontractorsUniqueTaxpayerReferenceController.onSubmitWithId(flowId, mode)
-      val yesOrNoPage  = UniqueTaxpayerReferenceYesNoPage(id)
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
 
-      yesOrNoPageGuardService
-        .redirectIfNotYes(request.userAnswers.get(yesOrNoPage), yesOrNoPage, mode)
+      val id   = flowId.toString
+      val page = SubcontractorsUniqueTaxpayerReferencePage(id, namespace)
+
+      subcontractorNameExtractor
+        .getSubcontractorName(request.userAnswers, mode, id, namespace)
         .fold {
-          subcontractorNameExtractor
-            .getSubcontractorName(request.userAnswers, mode, id)
-            .fold {
-              logger.error(
-                "[SubcontractorsUniqueTaxpayerReferenceController][onSubmitWithId] - subcontractor name missing"
-              )
-              Future.successful(recoveryRedirect)
-            } { subcontractorName =>
-              form
-                .bindFromRequest()
-                .fold(
-                  formWithErrors =>
-                    Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, submitAction))),
-                  value =>
-                    val page      = SubcontractorsUniqueTaxpayerReferencePage(id)
-                    val prevValue = request.userAnswers.get(page)
-                    val baseValue = request.userAnswers.get(FinalValidationBaseUtrPage(id))
+          logger.error("[SubcontractorsUniqueTaxpayerReferenceController][onSubmitWithId] - subcontractor name missing")
+          Future.successful(recoveryRedirect)
+        } { subcontractorName =>
+          form
+            .bindFromRequest()
+            .fold(
+              formWithErrors =>
+                Future.successful(
+                  BadRequest(view(formWithErrors, mode, subcontractorName, Some(flowId)))
+                ),
+              value =>
+                val prevValue = request.userAnswers.get(page)
+                val baseValue =
+                  if (mode == FinalValidationMode) {
+                    request.userAnswers.get(FinalValidationBaseUtrPage(id))
+                  } else {
+                    None
+                  }
 
-                    mode match {
-                      case AmendMode if prevValue.contains(value) =>
-                        saveAndContinue(page, mode, value)
+                mode match {
+                  case FinalValidationMode if prevValue.contains(value) || baseValue.contains(value) =>
+                    saveAndContinue(mode, value, id, namespace)
 
-                      case FinalValidationMode if prevValue.contains(value) || baseValue.contains(value) =>
-                        saveAndContinue(page, mode, value)
-
-                      case _ =>
-                        subcontractorService.isDuplicateUTR(request.userAnswers, value, Some(id)).flatMap {
-                          case true =>
-                            val errorForm = form
-                              .fill(value)
-                              .withError(
-                                key = "value",
-                                message = "subcontractorsUniqueTaxpayerReference.error.duplicate"
-                              )
-
-                            Future.successful(
-                              BadRequest(view(errorForm, mode, subcontractorName, submitAction))
+                  case _ =>
+                    subcontractorService
+                      .isDuplicateUTR(request.userAnswers, value, id, namespace)
+                      .flatMap {
+                        case true =>
+                          val errorForm = form
+                            .fill(value)
+                            .withError(
+                              key = "value",
+                              message = "subcontractorsUniqueTaxpayerReference.error.duplicate"
                             )
 
-                          case false =>
-                            saveAndContinue(page, mode, value)
-                        }
-                    }
-                )
-            }
-        }(Future.successful)
+                          Future.successful(
+                            BadRequest(view(errorForm, mode, subcontractorName, Some(flowId)))
+                          )
+
+                        case false =>
+                          saveAndContinue(mode, value, id, namespace)
+                      }
+                }
+            )
+        }
     }
 }

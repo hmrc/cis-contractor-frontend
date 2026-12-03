@@ -14,8 +14,8 @@
  * limitations under the License.
  *@
 
-@import play.api.mvc.Call
 @import views.html.components._
+@import play.api.mvc.Call
 
 @this(
     layout: templates.Layout,
@@ -27,7 +27,7 @@
     formHelper: FormWithCSRF
 )
 
-@(list: SummaryList, submitAction: Call)(implicit request: Request[_], messages: Messages)
+@(list: SummaryList, submitAction: Call = controllers.add.routes.CheckYourAnswersController.onSubmit())(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("checkYourAnswers.title"))) {
 

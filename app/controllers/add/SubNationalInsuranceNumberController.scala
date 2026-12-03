@@ -19,6 +19,7 @@ package controllers.add
 import controllers.actions.*
 import forms.add.SubNationalInsuranceNumberFormProvider
 import models.Mode
+import models.JourneyNamespace
 import models.requests.DataRequest
 import navigation.Navigator
 import pages.add.{NationalInsuranceNumberYesNoPage, SubNationalInsuranceNumberPage}
@@ -42,9 +43,9 @@ class SubNationalInsuranceNumberController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: SubNationalInsuranceNumberFormProvider,
   subcontractorNameExtractor: SubcontractorNameExtractor,
-  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   yesOrNoPageGuardService: YesOrNoPageGuardService,
   view: SubNationalInsuranceNumberView
@@ -61,6 +62,10 @@ class SubNationalInsuranceNumberController @Inject() (
   private def preparedForm(implicit request: DataRequest[?]) =
     request.userAnswers.get(SubNationalInsuranceNumberPage).fold(form)(form.fill)
 
+  // Multi-tab
+  private def preparedForm(id: String, namespace: JourneyNamespace)(implicit request: DataRequest[?]) =
+    request.userAnswers.get(SubNationalInsuranceNumberPage(id, namespace)).fold(form)(form.fill)
+
   def onPageLoad(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData) { implicit request =>
 
@@ -73,9 +78,7 @@ class SubNationalInsuranceNumberController @Inject() (
           logger.error("[SubNationalInsuranceNumberController][onPageLoad] - subcontractor name missing or invalid")
           recoveryRedirect
         } { subcontractorName =>
-          val result = Ok(
-            view(preparedForm, mode, subcontractorName, routes.SubNationalInsuranceNumberController.onSubmit(mode))
-          )
+          val result = Ok(view(preparedForm, mode, subcontractorName))
           yesOrNoPageGuardService.yesOrNoPageRoute(result, yesOrNoPageOption, yesOrNoPage, mode)
         }
     }
@@ -91,17 +94,7 @@ class SubNationalInsuranceNumberController @Inject() (
           form
             .bindFromRequest()
             .fold(
-              formWithErrors =>
-                Future.successful(
-                  BadRequest(
-                    view(
-                      formWithErrors,
-                      mode,
-                      subcontractorName,
-                      routes.SubNationalInsuranceNumberController.onSubmit(mode)
-                    )
-                  )
-                ),
+              formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName))),
               value =>
                 for {
                   updatedAnswers <- Future.fromTry(request.userAnswers.set(SubNationalInsuranceNumberPage, value))
@@ -111,59 +104,56 @@ class SubNationalInsuranceNumberController @Inject() (
         }
     }
 
+  // Multi-tab
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.SubNationalInsuranceNumberController.onSubmitWithId(flowId, mode)
-      val yesOrNoPage  = NationalInsuranceNumberYesNoPage(id)
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
 
-      yesOrNoPageGuardService
-        .redirectIfNotYes(request.userAnswers.get(yesOrNoPage), yesOrNoPage, mode)
-        .getOrElse {
-          subcontractorNameExtractor
-            .getSubcontractorName(request.userAnswers, mode, id)
-            .fold {
-              logger.error(
-                "[SubNationalInsuranceNumberController][onPageLoadWithId] - subcontractor name missing or invalid"
-              )
-              recoveryRedirect
-            } { subcontractorName =>
-              val filledForm = request.userAnswers.get(SubNationalInsuranceNumberPage(id)).fold(form)(form.fill)
-              Ok(view(filledForm, mode, subcontractorName, submitAction))
-            }
+      val id                = flowId.toString
+      val yesOrNoPage       = NationalInsuranceNumberYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      subcontractorNameExtractor
+        .getSubcontractorName(request.userAnswers, mode, id, namespace)
+        .fold {
+          logger.error(
+            "[SubNationalInsuranceNumberController][onPageLoadWithId] - subcontractor name missing or invalid"
+          )
+          recoveryRedirect
+        } { subcontractorName =>
+          val result = Ok(view(preparedForm(id, namespace), mode, subcontractorName, Some(flowId)))
+
+          yesOrNoPageGuardService.yesOrNoPageRoute(
+            result,
+            yesOrNoPageOption,
+            yesOrNoPage,
+            mode
+          )
         }
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.SubNationalInsuranceNumberController.onSubmitWithId(flowId, mode)
-      val yesOrNoPage  = NationalInsuranceNumberYesNoPage(id)
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
 
-      yesOrNoPageGuardService
-        .redirectIfNotYes(request.userAnswers.get(yesOrNoPage), yesOrNoPage, mode)
+      val id   = flowId.toString
+      val page = SubNationalInsuranceNumberPage(id, namespace)
+
+      subcontractorNameExtractor
+        .getSubcontractorName(request.userAnswers, mode, id, namespace)
         .fold {
-          subcontractorNameExtractor
-            .getSubcontractorName(request.userAnswers, mode, id)
-            .fold {
-              logger.error(
-                "[SubNationalInsuranceNumberController][onSubmitWithId] - subcontractor name missing or invalid"
-              )
-              Future.successful(recoveryRedirect)
-            } { subcontractorName =>
-              form
-                .bindFromRequest()
-                .fold(
-                  formWithErrors =>
-                    Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, submitAction))),
-                  value =>
-                    for {
-                      updatedAnswers <-
-                        Future.fromTry(request.userAnswers.set(SubNationalInsuranceNumberPage(id), value))
-                      _              <- sessionRepository.set(updatedAnswers)
-                    } yield Redirect(navigator.nextPage(SubNationalInsuranceNumberPage(id), mode, updatedAnswers))
-                )
-            }
-        }(Future.successful)
+          logger.error("[SubNationalInsuranceNumberController][onSubmitWithId] - subcontractor name missing or invalid")
+          Future.successful(recoveryRedirect)
+        } { subcontractorName =>
+          form
+            .bindFromRequest()
+            .fold(
+              formWithErrors =>
+                Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, Some(flowId)))),
+              value =>
+                for {
+                  updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
+                  _              <- sessionRepository.set(updatedAnswers)
+                } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
+            )
+        }
     }
 }

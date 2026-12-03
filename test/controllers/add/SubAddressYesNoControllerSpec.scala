@@ -35,9 +35,8 @@ import scala.concurrent.Future
 
 class SubAddressYesNoControllerSpec extends SpecBase with MockitoSugar {
 
-  private val formProvider      = new SubAddressYesNoFormProvider()
-  private val form              = formProvider()
-  private lazy val submitAction = controllers.add.routes.SubAddressYesNoController.onSubmit(NormalMode)
+  private val formProvider = new SubAddressYesNoFormProvider()
+  private val form         = formProvider()
 
   private lazy val subAddressYesNoRoute = controllers.add.routes.SubAddressYesNoController.onPageLoad(NormalMode).url
 
@@ -62,10 +61,7 @@ class SubAddressYesNoControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[SubAddressYesNoView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode, name, submitAction)(
-          request,
-          messages(application)
-        ).toString
+        contentAsString(result) mustEqual view(form, NormalMode, name)(request, messages(application)).toString
       }
     }
 
@@ -83,7 +79,7 @@ class SubAddressYesNoControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(true), NormalMode, name, submitAction)(
+        contentAsString(result) mustEqual view(form.fill(true), NormalMode, name)(
           request,
           messages(application)
         ).toString
@@ -160,7 +156,7 @@ class SubAddressYesNoControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, name, submitAction)(
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(
           request,
           messages(application)
         ).toString
@@ -214,7 +210,7 @@ class SubAddressYesNoControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, name, submitAction)(
+        contentAsString(result) mustEqual view(boundForm, NormalMode, name)(
           request,
           messages(application)
         ).toString

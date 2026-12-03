@@ -39,7 +39,7 @@ class TradingNameOfSubcontractorController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
-  multiTabAction: MultiTabAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: TradingNameOfSubcontractorFormProvider,
   redirectVerifiedSubcontractor: RedirectVerifiedSubcontractorAction,
   val controllerComponents: MessagesControllerComponents,
@@ -52,7 +52,6 @@ class TradingNameOfSubcontractorController @Inject() (
 
   def onPageLoad(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen redirectVerifiedSubcontractor) { implicit request =>
-      val submitAction = routes.TradingNameOfSubcontractorController.onSubmit(mode)
       mode match {
         case FinalValidationMode =>
           val preparedForm =
@@ -61,7 +60,7 @@ class TradingNameOfSubcontractorController @Inject() (
               case None        => form
             }
 
-          Ok(view(preparedForm, mode, submitAction))
+          Ok(view(preparedForm, mode))
 
         case _ =>
           val namesOptions =
@@ -75,7 +74,7 @@ class TradingNameOfSubcontractorController @Inject() (
                   case None        => form
                 }
 
-              Ok(view(preparedForm, mode, submitAction))
+              Ok(view(preparedForm, mode))
 
             case _ =>
               Redirect(
@@ -87,11 +86,10 @@ class TradingNameOfSubcontractorController @Inject() (
 
   def onSubmit(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen redirectVerifiedSubcontractor).async { implicit request =>
-      val submitAction = routes.TradingNameOfSubcontractorController.onSubmit(mode)
       form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, submitAction))),
+          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode))),
           value =>
             for {
               updatedAnswers <- Future.fromTry(request.userAnswers.set(TradingNameOfSubcontractorPage, value))
@@ -102,32 +100,50 @@ class TradingNameOfSubcontractorController @Inject() (
         )
     }
 
+  // Multi-tab
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.TradingNameOfSubcontractorController.onSubmitWithId(flowId, mode)
-      request.userAnswers.get(IndividualNamesOptionsPage(id)) match {
-        case Some(namesOptions) if namesOptions.contains(TradingName) =>
-          val preparedForm = request.userAnswers.get(TradingNameOfSubcontractorPage(id)).fold(form)(form.fill)
-          Ok(view(preparedForm, mode, submitAction))
-        case _                                                        =>
-          Redirect(controllers.add.routes.IndividualNamesOptionsController.onPageLoadWithId(flowId, mode))
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+
+      val id   = flowId.toString
+      val page = TradingNameOfSubcontractorPage(id, namespace)
+
+      val preparedForm = request.userAnswers.get(page) match {
+        case Some(value) => form.fill(value)
+        case None        => form
+      }
+
+      mode match {
+        case FinalValidationMode =>
+          Ok(view(preparedForm, mode, Some(flowId)))
+
+        case _ =>
+          request.userAnswers.get(IndividualNamesOptionsPage(id, namespace)) match {
+            case Some(namesOptions) if namesOptions.contains(TradingName) =>
+              Ok(view(preparedForm, mode, Some(flowId)))
+
+            case _ =>
+              Redirect(controllers.add.routes.IndividualNamesOptionsController.onPageLoadWithId(flowId, mode))
+          }
       }
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.TradingNameOfSubcontractorController.onSubmitWithId(flowId, mode)
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+
+      val id   = flowId.toString
+      val page = TradingNameOfSubcontractorPage(id, namespace)
+
       form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, submitAction))),
+          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, Some(flowId)))),
           value =>
             for {
-              updatedAnswers <- Future.fromTry(request.userAnswers.set(TradingNameOfSubcontractorPage(id), value))
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
               _              <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(navigator.nextPage(TradingNameOfSubcontractorPage(id), mode, updatedAnswers))
+            } yield Redirect(
+              navigator.nextPage(page, mode, updatedAnswers)
+            )
         )
     }
 }

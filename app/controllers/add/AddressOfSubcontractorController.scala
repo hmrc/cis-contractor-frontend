@@ -17,10 +17,9 @@
 package controllers.add
 
 import controllers.actions.*
-import forms.mappings.Constants.MaxLength35
+import models.address.Address
 import models.address.AddressLookupJourneyIdentifier.individualQuestionsAddress
-import models.address.{Address, MandatoryFieldsConfigModel}
-import models.{AmendMode, FinalValidationMode, Mode, NormalMode, UserAnswers}
+import models.{AmendMode, CheckMode, FinalValidationMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
 import pages.add.AddressOfSubcontractorPage
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
@@ -39,7 +38,7 @@ class AddressOfSubcontractorController @Inject() (
   override protected val identify: IdentifierAction,
   override protected val getData: DataRetrievalAction,
   override protected val requireData: DataRequiredAction,
-  multiTabAction: MultiTabAction,
+  override protected val sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   override protected val addressLookupService: AddressLookupService,
   subcontractorNameExtractor: SubcontractorNameExtractor,
   val controllerComponents: MessagesControllerComponents
@@ -88,95 +87,45 @@ class AddressOfSubcontractorController @Inject() (
         }
     }
 
-  def redirectToAddressLookupWithId(
-    flowId: UUID,
-    changeRoute: Option[String] = None
-  ): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id       = flowId.toString
-      val callback =
-        if (changeRoute.isDefined)
-          routes.AddressOfSubcontractorController
-            .addressLookupCallbackChangeWithId(flowId, id = "")
-        else
-          routes.AddressOfSubcontractorController.addressLookupCallbackWithId(flowId, id = "")
+  // Multi-tab
+  override protected def addressPage(id: String, namespace: JourneyNamespace): Settable[Address] =
+    AddressOfSubcontractorPage(id, namespace)
 
-      subcontractorNameExtractor.getSubcontractorName(request.userAnswers, NormalMode, id) match {
-        case Some(name) =>
-          addressLookupService
-            .getJourneyUrl(
-              journeyId,
-              callback,
-              optName = Some(name),
-              mandatoryFieldsConfigModel = MandatoryFieldsConfigModel(
-                addressLine1 = Some(true),
-                town = Some(true),
-                postcode = Some(true)
-              ),
-              line1MaxLength = Some(MaxLength35),
-              line2MaxLength = Some(MaxLength35),
-              line3MaxLength = Some(MaxLength35),
-              townMaxLength = Some(MaxLength35)
-            )
-            .map(Redirect)
-            .recover { case ex =>
-              logger.error(
-                "[AddressOfSubcontractorController][redirectToAddressLookupWithId] - failed to get ALF journey URL",
-                ex
-              )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-            }
-        case None       =>
-          logger.error(
-            "[AddressOfSubcontractorController][redirectToAddressLookupWithId] - subcontractor name missing from userAnswers"
-          )
-          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
-      }
-    }
+  // Multi-tab
+  override protected def subcontractorName(
+    userAnswers: UserAnswers,
+    mode: Mode,
+    id: String,
+    namespace: JourneyNamespace
+  )(implicit messages: Messages): Option[String] =
+    subcontractorNameExtractor.getSubcontractorName(userAnswers, mode, id, namespace)
 
-  def addressLookupCallbackWithId(flowId: UUID, id: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      saveAddressAndRedirectWithId(
-        flowId.toString,
-        id,
-        routes.AddIndividualContactMethodsYesNoController
-          .onPageLoadWithId(flowId, NormalMode)
-      )
-    }
+  // Multi-tab
+  override protected def standardCallback(mode: Mode, flowId: UUID): Call =
+    routes.AddressOfSubcontractorController.addressLookupCallbackWithId(flowId = flowId, id = "", mode = mode)
 
-  def addressLookupCallbackChangeWithId(flowId: UUID, id: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      saveAddressAndRedirectWithId(
-        flowId.toString,
-        id,
+  override protected def changeCallback(mode: Mode, flowId: UUID): Call =
+    routes.AddressOfSubcontractorController.addressLookupCallbackChangeWithId(flowId = flowId, id = "", mode = mode)
+
+  override protected def onCompletion(mode: Mode, flowId: UUID): Call =
+    mode match {
+      case FinalValidationMode =>
+        controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case NormalMode          =>
+        routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode)
+      case CheckMode           =>
         routes.CheckYourAnswersController.onPageLoadWithId(flowId)
-      )
+      case _                   =>
+        controllers.routes.JourneyRecoveryController.onPageLoad()
     }
 
-  private def saveAddressAndRedirectWithId(subJourneyId: String, addressId: String, onSuccess: Call)(implicit
-    request: models.requests.DataRequest[AnyContent]
-  ) =
-    (for {
-      address <- addressLookupService.getAddressById(addressId)
-      updated <-
-        addressLookupService.saveAddressDetails(
-          address,
-          AddressOfSubcontractorPage(subJourneyId),
-          request.userAnswers
-        )
-    } yield
-      if (updated) Redirect(onSuccess)
-      else {
-        logger.error(
-          "[AddressOfSubcontractorController][saveAddressAndRedirectWithId] - address not saved, update returned false"
-        )
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      })
-      .recover { case ex =>
-        logger.error(
-          "[AddressOfSubcontractorController][saveAddressAndRedirectWithId] - failed to retrieve or save address",
-          ex
-        )
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }
+  override protected def onChangeCompletion(mode: Mode, flowId: UUID): Call =
+    mode match {
+      case FinalValidationMode    =>
+        controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case NormalMode | CheckMode =>
+        routes.CheckYourAnswersController.onPageLoadWithId(flowId)
+      case _                      =>
+        controllers.routes.JourneyRecoveryController.onPageLoad()
+    }
 }

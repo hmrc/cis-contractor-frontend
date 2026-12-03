@@ -18,7 +18,7 @@ package models.add
 
 import models.address.Address
 import models.contact.ContactMethodOptions
-import models.{InvalidAnswer, MissingAnswer, TypeOfSubcontractor, UserAnswers, Validation, ValidationError}
+import models.{InvalidAnswer, JourneyNamespace, MissingAnswer, TypeOfSubcontractor, UserAnswers, Validation, ValidationError}
 import pages.QuestionPage
 import pages.add.*
 import play.api.libs.json.*
@@ -100,60 +100,74 @@ object ValidatedSubcontractor extends Validation {
       workReference
     )
 
-  def build(answers: UserAnswers, id: String): Either[ValidationError, ValidatedSubcontractor] =
+  def build(
+    answers: UserAnswers,
+    id: String,
+    namespace: JourneyNamespace
+  ): Either[ValidationError, ValidatedSubcontractor] = {
+    val namesPage = IndividualNamesOptionsPage(id, namespace)
     for {
-      typeOfSubcontractor            <- validateType(answers, id)
+      _                              <- validateType(answers, id, namespace)
       tradingName                    <- getNamesPageValue(
                                           answers,
-                                          TradingNameOfSubcontractorPage(id),
-                                          IndividualNamesOptionsPage(id),
+                                          TradingNameOfSubcontractorPage(id, namespace),
+                                          namesPage,
                                           IndividualNamesOptions.TradingName
                                         )
       subcontractorName              <- getNamesPageValue(
                                           answers,
-                                          SubcontractorNamePage(id),
-                                          IndividualNamesOptionsPage(id),
+                                          SubcontractorNamePage(id, namespace),
+                                          namesPage,
                                           IndividualNamesOptions.SubcontractorName
                                         )
-      address                        <- getOptionalPageValue(answers, AddressOfSubcontractorPage(id), SubAddressYesNoPage(id))
-      individualContactMethodOptions <-
-        getOptionalPageValue(answers, IndividualContactMethodOptionsPage(id), AddIndividualContactMethodsYesNoPage(id))
-          .flatMap {
-            case Some(methods) if methods.nonEmpty =>
-              Right(Some(methods))
-
-            case Some(_) =>
-              Left(InvalidAnswer(IndividualContactMethodOptionsPage))
-
-            case None =>
-              Right(None)
-          }
-
-      individualEmail  <- getContactPageValue(
-                            answers,
-                            individualContactMethodOptions,
-                            IndividualEmailAddressPage(id),
-                            ContactMethodOptions.Email
-                          )
-      individualPhone  <- getContactPageValue(
-                            answers,
-                            individualContactMethodOptions,
-                            IndividualPhoneNumberPage(id),
-                            ContactMethodOptions.Phone
-                          )
-      individualMobile <- getContactPageValue(
-                            answers,
-                            individualContactMethodOptions,
-                            IndividualMobileNumberPage(id),
-                            ContactMethodOptions.Mobile
-                          )
-      utr              <- getOptionalPageValue(
-                            answers,
-                            SubcontractorsUniqueTaxpayerReferencePage(id),
-                            UniqueTaxpayerReferenceYesNoPage(id)
-                          )
-      nino             <- getOptionalPageValue(answers, SubNationalInsuranceNumberPage(id), NationalInsuranceNumberYesNoPage(id))
-      workReference    <- getOptionalPageValue(answers, WorksReferenceNumberPage(id), WorksReferenceNumberYesNoPage(id))
+      address                        <- getOptionalPageValue(
+                                          answers,
+                                          AddressOfSubcontractorPage(id, namespace),
+                                          SubAddressYesNoPage(id, namespace)
+                                        )
+      individualContactMethodOptions <- getOptionalPageValue(
+                                          answers,
+                                          IndividualContactMethodOptionsPage(id, namespace),
+                                          AddIndividualContactMethodsYesNoPage(id, namespace)
+                                        ).flatMap {
+                                          case Some(methods) if methods.nonEmpty => Right(Some(methods))
+                                          case Some(_)                           =>
+                                            Left(InvalidAnswer(IndividualContactMethodOptionsPage(id, namespace)))
+                                          case None                              => Right(None)
+                                        }
+      individualEmail                <- getContactPageValue(
+                                          answers,
+                                          individualContactMethodOptions,
+                                          IndividualEmailAddressPage(id, namespace),
+                                          ContactMethodOptions.Email
+                                        )
+      individualPhone                <- getContactPageValue(
+                                          answers,
+                                          individualContactMethodOptions,
+                                          IndividualPhoneNumberPage(id, namespace),
+                                          ContactMethodOptions.Phone
+                                        )
+      individualMobile               <- getContactPageValue(
+                                          answers,
+                                          individualContactMethodOptions,
+                                          IndividualMobileNumberPage(id, namespace),
+                                          ContactMethodOptions.Mobile
+                                        )
+      utr                            <- getOptionalPageValue(
+                                          answers,
+                                          SubcontractorsUniqueTaxpayerReferencePage(id, namespace),
+                                          UniqueTaxpayerReferenceYesNoPage(id, namespace)
+                                        )
+      nino                           <- getOptionalPageValue(
+                                          answers,
+                                          SubNationalInsuranceNumberPage(id, namespace),
+                                          NationalInsuranceNumberYesNoPage(id, namespace)
+                                        )
+      workReference                  <- getOptionalPageValue(
+                                          answers,
+                                          WorksReferenceNumberPage(id, namespace),
+                                          WorksReferenceNumberYesNoPage(id, namespace)
+                                        )
     } yield ValidatedSubcontractor(
       tradingName,
       subcontractorName,
@@ -166,6 +180,7 @@ object ValidatedSubcontractor extends Validation {
       nino,
       workReference
     )
+  }
 
   private def validateType(answers: UserAnswers): Either[ValidationError, Unit] =
     getPageValue(answers, TypeOfSubcontractorPage).flatMap {
@@ -173,10 +188,14 @@ object ValidatedSubcontractor extends Validation {
       case _                                          => Left(InvalidAnswer(TypeOfSubcontractorPage))
     }
 
-  private def validateType(answers: UserAnswers, id: String): Either[ValidationError, Unit] =
-    getPageValue(answers, TypeOfSubcontractorPage(id)).flatMap {
+  private def validateType(
+    answers: UserAnswers,
+    id: String,
+    namespace: JourneyNamespace
+  ): Either[ValidationError, Unit] =
+    getPageValue(answers, TypeOfSubcontractorPage(id, namespace)).flatMap {
       case TypeOfSubcontractor.Individualorsoletrader => Right(())
-      case _                                          => Left(InvalidAnswer(TypeOfSubcontractorPage(id)))
+      case _                                          => Left(InvalidAnswer(TypeOfSubcontractorPage(id, namespace)))
     }
 
   private def getNamesPageValue[A](

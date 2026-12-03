@@ -43,9 +43,9 @@ class IndividualEmailAddressController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: IndividualEmailAddressFormProvider,
   subcontractorNameExtractor: SubcontractorNameExtractor,
-  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: IndividualEmailAddressView
 )(implicit ec: ExecutionContext)
@@ -71,14 +71,7 @@ class IndividualEmailAddressController @Inject() (
             case None        => form
             case Some(value) => form.fill(value)
           }
-          Ok(
-            view(
-              preparedForm,
-              mode,
-              subcontractorName,
-              controllers.add.routes.IndividualEmailAddressController.onSubmit(mode)
-            )
-          )
+          Ok(view(preparedForm, mode, subcontractorName))
 
         case (Some(_), false) =>
           Redirect(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(mode))
@@ -104,17 +97,7 @@ class IndividualEmailAddressController @Inject() (
       } yield form
         .bindFromRequest()
         .fold(
-          formWithErrors =>
-            Future.successful(
-              BadRequest(
-                view(
-                  formWithErrors,
-                  mode,
-                  subcontractorName,
-                  controllers.add.routes.IndividualEmailAddressController.onSubmit(mode)
-                )
-              )
-            ),
+          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName))),
           value =>
             for {
               updatedAnswers <- Future.fromTry(request.userAnswers.set(IndividualEmailAddressPage, value))
@@ -129,28 +112,35 @@ class IndividualEmailAddressController @Inject() (
         }
   }
 
+  // Multi-tab
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id                = flowId.toString
-      val contactOption     = request.userAnswers.get(IndividualContactMethodOptionsPage(id))
-      val subcontractorName = subcontractorNameExtractor.getSubcontractorName(request.userAnswers, mode, id)
-      val emailIsAvailable  = contactOption.exists(_.contains(ContactMethodOptions.Email))
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+
+      val id = flowId.toString
+
+      val contactOption =
+        request.userAnswers.get(IndividualContactMethodOptionsPage(id, namespace))
+
+      val subcontractorName =
+        subcontractorNameExtractor.getSubcontractorName(request.userAnswers, mode, id, namespace)
+
+      val emailIsAvailable =
+        mode == FinalValidationMode ||
+          contactOption.exists(_.contains(ContactMethodOptions.Email))
 
       (subcontractorName, emailIsAvailable) match {
-        case (Some(name), true) =>
-          val page         = IndividualEmailAddressPage(id)
-          val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
-          Ok(
-            view(
-              preparedForm,
-              mode,
-              name,
-              controllers.add.routes.IndividualEmailAddressController.onSubmitWithId(flowId, mode)
-            )
-          )
-        case (Some(_), false)   =>
+        case (Some(subcontractorName), true) =>
+          val preparedForm = request.userAnswers.get(IndividualEmailAddressPage(id, namespace)) match {
+            case None        => form
+            case Some(value) => form.fill(value)
+          }
+
+          Ok(view(preparedForm, mode, subcontractorName, Some(flowId)))
+
+        case (Some(_), false) =>
           Redirect(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, mode))
-        case _                  =>
+
+        case _ =>
           logger.error(
             "[IndividualEmailAddressController][onPageLoadWithId] - subcontractor name missing from userAnswers"
           )
@@ -159,25 +149,33 @@ class IndividualEmailAddressController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id                = flowId.toString
-      val submitAction      = controllers.add.routes.IndividualEmailAddressController.onSubmitWithId(flowId, mode)
-      val contactOption     = request.userAnswers.get(IndividualContactMethodOptionsPage(id))
-      val subcontractorName = subcontractorNameExtractor.getSubcontractorName(request.userAnswers, mode, id)
-      val emailIsAvailable  = contactOption.exists(_.contains(ContactMethodOptions.Email))
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+
+      val id   = flowId.toString
+      val page = IndividualEmailAddressPage(id, namespace)
+
+      val contactOption =
+        request.userAnswers.get(IndividualContactMethodOptionsPage(id, namespace))
+
+      val subcontractorName =
+        subcontractorNameExtractor.getSubcontractorName(request.userAnswers, mode, id, namespace)
+
+      val emailIsAvailable =
+        mode == FinalValidationMode ||
+          contactOption.exists(_.contains(ContactMethodOptions.Email))
 
       (for {
-        name <- subcontractorName
+        subcontractorName <- subcontractorName
         if emailIsAvailable
       } yield form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, name, submitAction))),
+          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, Some(flowId)))),
           value =>
             for {
-              updatedAnswers <- Future.fromTry(request.userAnswers.set(IndividualEmailAddressPage(id), value))
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
               _              <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(navigator.nextPage(IndividualEmailAddressPage(id), mode, updatedAnswers))
+            } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
         ))
         .getOrElse {
           logger.error(

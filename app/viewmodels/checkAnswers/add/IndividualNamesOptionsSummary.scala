@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.add.IndividualNamesOptions
 import models.info.IndividualAnswers
 import models.{CheckMode, Mode, UserAnswers}
@@ -37,7 +38,7 @@ object IndividualNamesOptionsSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(IndividualNamesOptionsPage(id)))
+      .map(id => answers.get(IndividualNamesOptionsPage(id, AddSubcontractor)))
       .getOrElse(answers.get(IndividualNamesOptionsPage))
       .map { selectedMethods =>
 
