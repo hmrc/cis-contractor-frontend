@@ -129,7 +129,7 @@ class ManageContractorDetailsController @Inject() (
         val userAnswers = request.userAnswers
 
         Future
-          .fromTry(userAnswers.remove(ContractorDetailsValidationTargetPage))
+          .fromTry(userAnswers.remove(ContractorDetailsValidationTargetPage(flowId.toString)))
           .flatMap { cleanedAnswers =>
             getCisId(cleanedAnswers, Some(flowId)).flatMap { cisId =>
               contractorDetailsService

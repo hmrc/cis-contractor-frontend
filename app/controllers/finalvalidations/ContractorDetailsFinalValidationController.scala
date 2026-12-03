@@ -24,6 +24,7 @@ import models.UserAnswers
 import models.contractordetails.ContractorDetailsValidationTarget
 import models.contractordetails.ContractorDetailsValidationTarget.*
 import pages.contractordetails.ContractorDetailsValidationTargetPage
+import queries.ContractorDetailsCisIdQuery
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
@@ -33,6 +34,7 @@ import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.finalvalidations.ReviewContractorDetailsView
 import viewmodels.contractordetails.{ContractorDetailsTaskViewModel, ReviewContractorDetailsViewModel}
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -41,6 +43,7 @@ class ContractorDetailsFinalValidationController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   finalValidationService: ContractorDetailsFinalValidationService,
   override protected val cisManageService: CisManageService,
@@ -60,6 +63,16 @@ class ContractorDetailsFinalValidationController @Inject() (
 
   def startVerifySubcontractors(): Action[AnyContent] =
     start(VerifySubcontractors)
+
+  // Multi-tab
+  def startFileMonthlyReturnWithId(cisId: String): Action[AnyContent] =
+    startWithId(cisId, FileMonthlyReturn)
+
+  def startFileNilReturnWithId(cisId: String): Action[AnyContent] =
+    startWithId(cisId, FileNilReturn)
+
+  def startVerifySubcontractorsWithId(cisId: String): Action[AnyContent] =
+    startWithId(cisId, VerifySubcontractors)
 
   private def start(target: ContractorDetailsValidationTarget): Action[AnyContent] =
     (identify andThen getData).async { implicit request =>
@@ -86,17 +99,91 @@ class ContractorDetailsFinalValidationController @Inject() (
         }
     }
 
+  private def startWithId(
+    cisId: String,
+    target: ContractorDetailsValidationTarget
+  ): Action[AnyContent] =
+    (identify andThen multiTabAction.forStart(cisId) andThen getData).async { implicit request =>
+      val userAnswers = request.userAnswers.getOrElse(UserAnswers(request.userId))
+
+      val flowId = UUID.randomUUID()
+      val id = flowId.toString
+
+      Future
+        .fromTry(userAnswers.set(ContractorDetailsCisIdQuery(id), cisId))
+        .flatMap { updatedAnswers =>
+          finalValidationService
+            .refreshAndValidateWithId(updatedAnswers, target, flowId)
+            .map { case (validatedAnswers, validation) =>
+              if (validation.allComplete) {
+                redirectToTargetWithId(target, validatedAnswers, flowId)
+              } else {
+                Redirect(routes.ContractorDetailsFinalValidationController.onPageLoadWithId(flowId))
+              }
+            }
+        }
+        .recover { case t =>
+          logger.error(
+            "[ContractorDetailsFinalValidationController.startWithId] Failed final contractor validation",
+            t
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
+    }
+
   def onPageLoad(): Action[AnyContent] =
     (identify andThen getData andThen requireData) { implicit request =>
       request.userAnswers.get(ContractorDetailsValidationTargetPage) match {
         case Some(target) =>
           val validation = finalValidationService.validate(request.userAnswers)
-          Ok(view(viewModel(validation, target), appConfig.cisReturnDashboardUrl))
+
+          Ok(
+            view(
+              viewModel(
+                validation,
+                target,
+                None,
+                routes.ContractorDetailsFinalValidationController.onContinue().url
+              ),
+              appConfig.cisReturnDashboardUrl
+            )
+          )
 
         case None =>
           logger.error("[ContractorDetailsFinalValidationController][onPageLoad] - validation target missing")
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
       }
+    }
+
+  def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)) {
+      implicit request =>
+
+        val id = flowId.toString
+
+        request.userAnswers.get(ContractorDetailsValidationTargetPage(id)) match {
+          case Some(target) =>
+            val validation =
+              finalValidationService.validateWithId(request.userAnswers, flowId)
+
+            Ok(
+              view(
+                viewModel(
+                  validation,
+                  target,
+                  Some(flowId),
+                  routes.ContractorDetailsFinalValidationController.onContinueWithId(flowId).url
+                ),
+                appConfig.cisReturnDashboardUrl
+              )
+            )
+
+          case None =>
+            logger.error(
+              "[ContractorDetailsFinalValidationController][onPageLoadWithId] - validation target missing"
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 
   def onContinue(): Action[AnyContent] =
@@ -123,9 +210,49 @@ class ContractorDetailsFinalValidationController @Inject() (
       }
     }
 
+  def onContinueWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
+
+        val id = flowId.toString
+
+        request.userAnswers.get(ContractorDetailsValidationTargetPage(id)) match {
+
+          case Some(target)
+            if finalValidationService.validateWithId(request.userAnswers, flowId).allComplete =>
+            finalValidationService
+              .updateSchemeFromAnswersWithId(request.userAnswers, flowId)
+              .map(_ => redirectToTargetWithId(target, request.userAnswers, flowId))
+              .recover { case t =>
+                logger.error(
+                  "[ContractorDetailsFinalValidationController.onContinueWithId] Failed to update final contractor details",
+                  t
+                )
+                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              }
+
+          case Some(_) =>
+            Future.successful(
+              Redirect(
+                routes.ContractorDetailsFinalValidationController.onPageLoadWithId(flowId)
+              )
+            )
+
+          case None =>
+            logger.error(
+              "[ContractorDetailsFinalValidationController][onContinueWithId] - validation target missing"
+            )
+            Future.successful(
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            )
+        }
+    }
+
   private def viewModel(
     validation: models.contractordetails.ContractorDetailsFinalValidation,
-    target: ContractorDetailsValidationTarget
+    target: ContractorDetailsValidationTarget,
+    flowId: Option[UUID],
+    continueUrl: String
   ): ReviewContractorDetailsViewModel =
     ReviewContractorDetailsViewModel(
       tasks = Seq(
@@ -133,7 +260,11 @@ class ContractorDetailsFinalValidationController @Inject() (
           titleKey = "finalValidations.reviewContractorDetails.task.utr",
           statusKey = statusKey(validation.utrComplete),
           href = Option.when(!validation.utrComplete)(
-            controllers.contractordetails.routes.ContractorUtrController.onPageLoad(NormalMode).url
+            flowId
+              .map(id =>
+                controllers.contractordetails.routes.ContractorUtrController.onPageLoadWithId(id, NormalMode).url
+              )
+              .getOrElse(controllers.contractordetails.routes.ContractorUtrController.onPageLoad(NormalMode).url)
           ),
           id = "contractor-utr"
         ),
@@ -141,7 +272,11 @@ class ContractorDetailsFinalValidationController @Inject() (
           titleKey = "finalValidations.reviewContractorDetails.task.schemeName",
           statusKey = statusKey(validation.schemeNameComplete),
           href = Option.when(!validation.schemeNameComplete)(
-            "/construction-industry-scheme/contractor-details/enter-contractors-scheme-name"
+            flowId
+              .map(id =>
+                controllers.contractordetails.routes.SchemeNameController.onPageLoadWithId(id, NormalMode).url
+              )
+              .getOrElse("/construction-industry-scheme/contractor-details/enter-contractors-scheme-name")
           ),
           id = "scheme-name"
         ),
@@ -149,9 +284,13 @@ class ContractorDetailsFinalValidationController @Inject() (
           titleKey = "finalValidations.reviewContractorDetails.task.email",
           statusKey = statusKey(validation.emailComplete),
           href = Option.when(!validation.emailComplete)(
-            controllers.contractordetails.routes.EnterContractorEmailAddressController
-              .onPageLoad(NormalMode)
-              .url
+            flowId
+              .map(id =>
+                controllers.contractordetails.routes.EnterContractorEmailAddressController.onPageLoadWithId(id, NormalMode).url
+              )
+              .getOrElse(
+                controllers.contractordetails.routes.EnterContractorEmailAddressController.onPageLoad(NormalMode).url
+              )
           ),
           id = "contractor-email"
         )
@@ -163,9 +302,7 @@ class ContractorDetailsFinalValidationController @Inject() (
             "finalValidations.reviewContractorDetails.status.incomplete"
           else
             "finalValidations.reviewContractorDetails.status.cannotStart",
-        href = Option.when(validation.allComplete)(
-          routes.ContractorDetailsFinalValidationController.onContinue().url
-        ),
+        href = Option.when(validation.allComplete)(continueUrl),
         id = "final-action"
       ),
       paragraphKey = paragraphKey(target)
@@ -202,5 +339,32 @@ class ContractorDetailsFinalValidationController @Inject() (
         Redirect(controllers.verify.routes.NewestVerificationBatchController.onPageLoad())
       case ReviewUnmatchedSubcontractors =>
         Redirect(controllers.verify.routes.ReviewUnmatchedSubcontractorsRoutingController.onPageLoad())
+    }
+
+  // Multi-tab
+  private def redirectToTargetWithId(
+    target: ContractorDetailsValidationTarget,
+    userAnswers: UserAnswers,
+    flowId: UUID
+  ): Result =
+    userAnswers.get(ContractorDetailsCisIdQuery(flowId.toString)) match {
+      case Some(cisId) =>
+        target match {
+          case FileMonthlyReturn => Redirect(s"${appConfig.fileStandardReturnUrl}/$cisId")
+          case FileNilReturn => Redirect(s"${appConfig.fileNilReturnUrl}/$cisId")
+          case VerifySubcontractors =>
+            // TODO DTR-9464: Restore the scoped Verify Subcontractors start route.
+            // Redirect(controllers.verify.routes.NewestVerificationBatchController.onPageLoadStart(cisId))
+            // TODO DTR-9569: Handle continuation from Review Insufficient Information
+            // using the existing Verify flowId.
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          case ReviewUnmatchedSubcontractors =>
+            // TODO DTR-9568: Restore the scoped Review Unmatched Subcontractors route.
+            // Redirect(controllers.verify.routes.ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId(flowId))
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
+      case None =>
+        logger.error("[ContractorDetailsFinalValidationController][redirectToTargetWithId] - scoped CIS ID missing")
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
     }
 }

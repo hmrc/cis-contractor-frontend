@@ -26,7 +26,7 @@ import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.contractordetails.{AddEmailAddressYesNoPage, AddSchemeNameYesNoPage, ContractorSchemePage, ContractorUtrPage, EnterContractorEmailAddressPage, SchemeNamePage}
+import pages.contractordetails.*
 import queries.{CisIdQuery, ContractorDetailsCisIdQuery}
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
@@ -180,10 +180,23 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
         UUID.fromString("11111111-1111-1111-1111-111111111111")
 
       val id = flowId.toString
+      val otherId = "22222222-2222-2222-2222-222222222222"
 
       val userAnswers =
         emptyUserAnswers
           .set(ContractorDetailsCisIdQuery(id), "cisId")
+          .success
+          .value
+          .set(
+            ContractorDetailsValidationTargetPage,
+            ContractorDetailsValidationTarget.VerifySubcontractors
+          )
+          .success
+          .value
+          .set(
+            ContractorDetailsValidationTargetPage(otherId),
+            ContractorDetailsValidationTarget.FileNilReturn
+          )
           .success
           .value
 
@@ -213,6 +226,15 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
 
       updatedAnswers.get(AddSchemeNameYesNoPage(id)) mustBe Some(true)
       updatedAnswers.get(AddEmailAddressYesNoPage(id)) mustBe Some(true)
+
+      updatedAnswers.get(ContractorDetailsValidationTargetPage(id)) mustBe
+        Some(ContractorDetailsValidationTarget.FileMonthlyReturn)
+
+      updatedAnswers.get(ContractorDetailsValidationTargetPage) mustBe
+        Some(ContractorDetailsValidationTarget.VerifySubcontractors)
+
+      updatedAnswers.get(ContractorDetailsValidationTargetPage(otherId)) mustBe
+        Some(ContractorDetailsValidationTarget.FileNilReturn)
 
       validation.allComplete mustBe true
 
@@ -272,6 +294,9 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
           )
           .futureValue
 
+      updatedAnswers.get(ContractorDetailsValidationTargetPage(id)) mustBe
+        Some(ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors)
+      updatedAnswers.get(ContractorDetailsValidationTargetPage) mustBe None
       updatedAnswers.get(ContractorUtrPage(id)) mustBe None
       updatedAnswers.get(SchemeNamePage(id)) mustBe None
       updatedAnswers.get(EnterContractorEmailAddressPage(id)) mustBe None
