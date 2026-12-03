@@ -246,7 +246,7 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
     val id = "testId"
 
     val amendPartnershipRemoveDetailYesNoPage =
-      AmendPartnershipRemoveDetailYesNoPage("address", id)
+      AmendPartnershipRemoveDetailYesNoPage("address", Some(id))
 
     beRetrievable[Boolean](amendPartnershipRemoveDetailYesNoPage)
 
@@ -275,7 +275,7 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
 
       val updatedUserAnswers =
         userAnswers
-          .set(AmendPartnershipRemoveDetailYesNoPage("address", id), true)
+          .set(AmendPartnershipRemoveDetailYesNoPage("address", Some(id)), true)
           .success
           .value
 
@@ -295,7 +295,7 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
 
       val updatedUserAnswers =
         userAnswers
-          .set(AmendPartnershipRemoveDetailYesNoPage("address", id), false)
+          .set(AmendPartnershipRemoveDetailYesNoPage("address", Some(id)), false)
           .success
           .value
 
@@ -307,7 +307,7 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
 
       val userAnswers = emptyUserAnswers
         .set(
-          PartnershipContactMethodOptionsPage(id),
+          PartnershipContactMethodOptionsPage(id, AmendSubcontractor),
           Set(
             ContactMethodOptions.Email,
             ContactMethodOptions.Phone,
@@ -331,7 +331,7 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
 
       val updatedUserAnswers =
         userAnswers
-          .set(AmendPartnershipRemoveDetailYesNoPage("contact-details", id), true)
+          .set(AmendPartnershipRemoveDetailYesNoPage("contact-details", Some(id)), true)
           .success
           .value
 
@@ -364,13 +364,13 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
         .set(PartnershipMobileNumberPage(id, AmendSubcontractor), "01234567890")
         .success
         .value
-        .set(AddPartnershipContactMethodsYesNoPage(id), true)
+        .set(AddPartnershipContactMethodsYesNoPage(id, AmendSubcontractor), true)
         .success
         .value
 
       val updatedUserAnswers =
         userAnswers
-          .set(AmendPartnershipRemoveDetailYesNoPage("contact-details", id), false)
+          .set(AmendPartnershipRemoveDetailYesNoPage("contact-details", Some(id)), false)
           .success
           .value
 
@@ -431,7 +431,7 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
 
         val updatedUserAnswers =
           userAnswers
-            .set(AmendPartnershipRemoveDetailYesNoPage(detail, id), true)
+            .set(AmendPartnershipRemoveDetailYesNoPage(detail, Some(id)), true)
             .success
             .value
 
@@ -451,7 +451,7 @@ class AmendPartnershipRemoveDetailYesNoPageSpec extends PageBehaviours {
 
         val updatedUserAnswers =
           userAnswers
-            .set(AmendPartnershipRemoveDetailYesNoPage(detail, id), false)
+            .set(AmendPartnershipRemoveDetailYesNoPage(detail, Some(id)), false)
             .success
             .value
 

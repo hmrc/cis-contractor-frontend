@@ -26,6 +26,7 @@ import org.scalatest.TryValues.convertTryToSuccessOrFailure
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 import pages.add.AddressOfSubcontractorPage
+import models.JourneyNamespace.AddSubcontractor
 import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.content.HtmlContent
@@ -242,7 +243,7 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
 
       val userAnswers =
         UserAnswers("id")
-          .set(AddressOfSubcontractorPage(id), address)
+          .set(AddressOfSubcontractorPage(id, AddSubcontractor), address)
           .success
           .value
 
@@ -291,7 +292,7 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
 
       val userAnswers =
         UserAnswers("id")
-          .set(AddressOfSubcontractorPage(id), address)
+          .set(AddressOfSubcontractorPage(id, AddSubcontractor), address)
           .success
           .value
 
@@ -345,7 +346,7 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
 
       val userAnswers =
         UserAnswers("id")
-          .set(AddressOfSubcontractorPage(id), address)
+          .set(AddressOfSubcontractorPage(id, AddSubcontractor), address)
           .success
           .value
 
@@ -372,7 +373,7 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
 
       val userAnswers =
         UserAnswers("id")
-          .set(AddressOfSubcontractorPage(id), address)
+          .set(AddressOfSubcontractorPage(id, AddSubcontractor), address)
           .success
           .value
 
@@ -397,7 +398,7 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
 
       val answers =
         UserAnswers("id")
-          .set(AddressOfSubcontractorPage(id), address)
+          .set(AddressOfSubcontractorPage(id, AddSubcontractor), address)
           .success
           .value
 

@@ -197,7 +197,7 @@ class AmendCompanyRemoveDetailYesNoPageSpec extends PageBehaviours {
   "AmendCompanyRemoveDetailYesNoPage with id" - {
     val id = "testId"
 
-    val amendCompanyRemoveDetailYesNoPage = AmendCompanyRemoveDetailYesNoPage(AmendCompanyRemoveDetail.Address, id)
+    val amendCompanyRemoveDetailYesNoPage = AmendCompanyRemoveDetailYesNoPage(AmendCompanyRemoveDetail.Address, Some(id))
 
     beRetrievable[Boolean](amendCompanyRemoveDetailYesNoPage)
 
@@ -224,7 +224,7 @@ class AmendCompanyRemoveDetailYesNoPageSpec extends PageBehaviours {
         .value
 
       val updatedUserAnswers =
-        userAnswers.set(AmendCompanyRemoveDetailYesNoPage(AmendCompanyRemoveDetail.Address, id), true).success.value
+        userAnswers.set(AmendCompanyRemoveDetailYesNoPage(AmendCompanyRemoveDetail.Address, Some(id)), true).success.value
 
       updatedUserAnswers.get(CompanyAddressPage(id, AmendSubcontractor)) mustBe None
       updatedUserAnswers.get(CompanyAddressYesNoPage(id, AmendSubcontractor)) mustBe Some(false)
@@ -240,7 +240,7 @@ class AmendCompanyRemoveDetailYesNoPageSpec extends PageBehaviours {
         .value
 
       val updatedUserAnswers =
-        userAnswers.set(AmendCompanyRemoveDetailYesNoPage(AmendCompanyRemoveDetail.Address, id), false).success.value
+        userAnswers.set(AmendCompanyRemoveDetailYesNoPage(AmendCompanyRemoveDetail.Address, Some(id)), false).success.value
 
       updatedUserAnswers.get(CompanyAddressPage(id, AmendSubcontractor)) mustBe Some(address)
       updatedUserAnswers.get(CompanyAddressYesNoPage(id, AmendSubcontractor)) mustBe Some(true)
@@ -269,7 +269,7 @@ class AmendCompanyRemoveDetailYesNoPageSpec extends PageBehaviours {
 
       val updatedUserAnswers =
         userAnswers
-          .set(AmendCompanyRemoveDetailYesNoPage(AmendCompanyRemoveDetail.ContactDetails, id), true)
+          .set(AmendCompanyRemoveDetailYesNoPage(AmendCompanyRemoveDetail.ContactDetails, Some(id)), true)
           .success
           .value
 
@@ -303,7 +303,7 @@ class AmendCompanyRemoveDetailYesNoPageSpec extends PageBehaviours {
 
       val updatedUserAnswers =
         userAnswers
-          .set(AmendCompanyRemoveDetailYesNoPage(AmendCompanyRemoveDetail.ContactDetails, id), false)
+          .set(AmendCompanyRemoveDetailYesNoPage(AmendCompanyRemoveDetail.ContactDetails, Some(id)), false)
           .success
           .value
 
@@ -351,7 +351,7 @@ class AmendCompanyRemoveDetailYesNoPageSpec extends PageBehaviours {
             .value
 
           val updatedUserAnswers =
-            userAnswers.set(AmendCompanyRemoveDetailYesNoPage(amendCompanyRemoveDetail, id), true).success.value
+            userAnswers.set(AmendCompanyRemoveDetailYesNoPage(amendCompanyRemoveDetail, Some(id)), true).success.value
 
           updatedUserAnswers.get(selectedDetailPage) mustBe None
           updatedUserAnswers.get(screenerPage) mustBe Some(false)
@@ -367,7 +367,7 @@ class AmendCompanyRemoveDetailYesNoPageSpec extends PageBehaviours {
             .value
 
           val updatedUserAnswers =
-            userAnswers.set(AmendCompanyRemoveDetailYesNoPage(amendCompanyRemoveDetail, id), false).success.value
+            userAnswers.set(AmendCompanyRemoveDetailYesNoPage(amendCompanyRemoveDetail, Some(id)), false).success.value
 
           updatedUserAnswers.get(selectedDetailPage) mustBe Some(dummyDetail)
           updatedUserAnswers.get(screenerPage) mustBe Some(true)

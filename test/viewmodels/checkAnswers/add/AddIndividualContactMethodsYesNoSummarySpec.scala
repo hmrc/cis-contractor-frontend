@@ -25,6 +25,7 @@ import org.scalatest.TryValues.convertTryToSuccessOrFailure
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.should.Matchers
 import pages.add.AddIndividualContactMethodsYesNoPage
+import models.JourneyNamespace.AmendSubcontractor
 import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.*
@@ -131,7 +132,7 @@ class AddIndividualContactMethodsYesNoSummarySpec extends AnyFreeSpec with Match
 
     "must return a SummaryListRow with 'Yes' when the answer is true" in {
       val answers = UserAnswers("test-id")
-        .set(AddIndividualContactMethodsYesNoPage(id), true)
+        .set(AddIndividualContactMethodsYesNoPage(id, AmendSubcontractor), true)
         .success
         .value
 
@@ -165,7 +166,7 @@ class AddIndividualContactMethodsYesNoSummarySpec extends AnyFreeSpec with Match
 
     "must return a SummaryListRow with 'Yes' when the answer is true in AmendMode" in {
       val answers = UserAnswers("test-id")
-        .set(AddIndividualContactMethodsYesNoPage(id), true)
+        .set(AddIndividualContactMethodsYesNoPage(id, AmendSubcontractor), true)
         .success
         .value
 
@@ -201,7 +202,7 @@ class AddIndividualContactMethodsYesNoSummarySpec extends AnyFreeSpec with Match
 
     "must return a SummaryListRow with 'No' when the answer is false" in {
       val answers = UserAnswers("test-id")
-        .set(AddIndividualContactMethodsYesNoPage(id), false)
+        .set(AddIndividualContactMethodsYesNoPage(id, AmendSubcontractor), false)
         .success
         .value
 

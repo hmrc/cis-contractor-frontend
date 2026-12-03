@@ -129,10 +129,10 @@ class AmendSubcontractorController @Inject() (
     }
 
   def onPageLoadWithId(
-    flowId: UUID,
-    subbieResourceRef: Long,
-    journeyType: String
-  ): Action[AnyContent] =
+                        flowId: UUID,
+                        subbieResourceRef: Long,
+                        journeyType: String
+                      ): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
       implicit request =>
         val subJourneyId = flowId.toString
@@ -147,7 +147,7 @@ class AmendSubcontractorController @Inject() (
             Future.successful(recovery)
 
           case Some(amendJourneyType) =>
-            // TODO: DTR-9463: Removed userAnswers.getOrElse (see above) - is this correct given not Option
+
             withAgentClientChecks(
               request.userId,
               request.isAgent,

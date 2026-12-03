@@ -26,294 +26,31 @@ import pages.behaviours.PageBehaviours
 
 class AmendIndividualRemoveDetailYesNoPageSpec extends PageBehaviours {
 
-  "AmendIndividualRemoveDetailYesNoPage" - {
+  private val id = "testId"
 
-    val amendIndividualRemoveDetailYesNoPage = AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.Address)
-
-    beRetrievable[Boolean](amendIndividualRemoveDetailYesNoPage)
-
-    beSettable[Boolean](amendIndividualRemoveDetailYesNoPage)
-
-    beRemovable[Boolean](amendIndividualRemoveDetailYesNoPage)
-
-    val address = Address(
-      addressLine1 = "line 1",
-      addressLine2 = Some("line 2"),
-      addressLine3 = Some("line 3"),
-      addressLine4 = Some("line 4"),
-      postcode = Some("NX1 1AA"),
-      country = Some(Country(Some("GB"), Some("United Kingdom")))
+  private val amendIndividualRemoveDetailYesNoPage =
+    AmendIndividualRemoveDetailYesNoPage(
+      AmendIndividualRemoveDetail.Address,
+      Some(id),
+      Some(AmendSubcontractor)
     )
 
-    "cleanup: must remove AddressOfSubcontractorPage userAnswers and set SubAddressYesNoPage to No when Yes is selected" in {
-      val userAnswers = emptyUserAnswers
-        .set(AddressOfSubcontractorPage, address)
-        .success
-        .value
-        .set(SubAddressYesNoPage, true)
-        .success
-        .value
-
-      val updatedUserAnswers =
-        userAnswers.set(AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.Address), true).success.value
-
-      updatedUserAnswers.get(AddressOfSubcontractorPage) mustBe None
-      updatedUserAnswers.get(SubAddressYesNoPage) mustBe Some(false)
-    }
-
-    "cleanup: must retain AddressOfSubcontractorPage userAnswers and keep SubAddressYesNoPage as Yes when No is selected" in {
-      val userAnswers = emptyUserAnswers
-        .set(AddressOfSubcontractorPage, address)
-        .success
-        .value
-        .set(SubAddressYesNoPage, true)
-        .success
-        .value
-
-      val updatedUserAnswers =
-        userAnswers.set(AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.Address), false).success.value
-
-      updatedUserAnswers.get(AddressOfSubcontractorPage) mustBe Some(address)
-      updatedUserAnswers.get(SubAddressYesNoPage) mustBe Some(true)
-    }
-
-    "cleanup: must remove all methods of contact userAnswers and set AddIndividualContactMethodsYesNoPage to No when Yes is selected" in {
-      val userAnswers = emptyUserAnswers
-        .set(
-          IndividualContactMethodOptionsPage,
-          Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
-        )
-        .success
-        .value
-        .set(IndividualEmailAddressPage, "old@email.com")
-        .success
-        .value
-        .set(IndividualPhoneNumberPage, "01234567890")
-        .success
-        .value
-        .set(IndividualMobileNumberPage, "01234567890")
-        .success
-        .value
-        .set(AddIndividualContactMethodsYesNoPage, true)
-        .success
-        .value
-
-      val updatedUserAnswers =
-        userAnswers
-          .set(AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.ContactDetails), true)
-          .success
-          .value
-
-      updatedUserAnswers.get(IndividualContactMethodOptionsPage) mustBe None
-      updatedUserAnswers.get(IndividualEmailAddressPage) mustBe None
-      updatedUserAnswers.get(IndividualPhoneNumberPage) mustBe None
-      updatedUserAnswers.get(IndividualMobileNumberPage) mustBe None
-      updatedUserAnswers.get(AddIndividualContactMethodsYesNoPage) mustBe Some(false)
-    }
-
-    "cleanup: must retain all methods of contact userAnswers and keep AddIndividualContactMethodsYesNoPage as Yes when No is selected" in {
-      val userAnswers = emptyUserAnswers
-        .set(
-          IndividualContactMethodOptionsPage,
-          Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
-        )
-        .success
-        .value
-        .set(IndividualEmailAddressPage, "old@email.com")
-        .success
-        .value
-        .set(IndividualPhoneNumberPage, "01234567890")
-        .success
-        .value
-        .set(IndividualMobileNumberPage, "01234567890")
-        .success
-        .value
-        .set(AddIndividualContactMethodsYesNoPage, true)
-        .success
-        .value
-
-      val updatedUserAnswers =
-        userAnswers
-          .set(AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.ContactDetails), false)
-          .success
-          .value
-
-      updatedUserAnswers.get(IndividualContactMethodOptionsPage) mustBe Some(
-        Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
-      )
-      updatedUserAnswers.get(IndividualEmailAddressPage) mustBe Some("old@email.com")
-      updatedUserAnswers.get(IndividualPhoneNumberPage) mustBe Some("01234567890")
-      updatedUserAnswers.get(IndividualMobileNumberPage) mustBe Some("01234567890")
-      updatedUserAnswers.get(AddIndividualContactMethodsYesNoPage) mustBe Some(true)
-    }
-
-    "cleanup: must remove SubcontractorNamePage userAnswers and record name removal when Yes is selected" in {
-      val subContractorName = SubcontractorName("John", Some("Paul"), "Smith")
-
-      val userAnswers = emptyUserAnswers
-        .set(SubcontractorNamePage, subContractorName)
-        .success
-        .value
-
-      val updatedUserAnswers =
-        userAnswers
-          .set(AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.SubcontractorName), true)
-          .success
-          .value
-
-      updatedUserAnswers.get(SubcontractorNamePage) mustBe None
-    }
-
-    "cleanup: must retain SubcontractorNamePage userAnswers and update " +
-      "IndividualNamesOptionsPage SubcontractorName and TradingName selected and clear name removal when No is selected" in {
-        val subContractorName = SubcontractorName("John", Some("Paul"), "Smith")
-
-        val userAnswers = emptyUserAnswers
-          .set(
-            IndividualNamesOptionsPage,
-            Set(IndividualNamesOptions.TradingName)
-          )
-          .success
-          .value
-          .set(SubcontractorNamePage, subContractorName)
-          .success
-          .value
-
-        val updatedUserAnswers =
-          userAnswers
-            .set(AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.SubcontractorName), false)
-            .success
-            .value
-
-        updatedUserAnswers.get(SubcontractorNamePage) mustBe Some(subContractorName)
-        updatedUserAnswers.get(IndividualNamesOptionsPage) mustBe Some(
-          Set(IndividualNamesOptions.SubcontractorName, IndividualNamesOptions.TradingName)
-        )
-      }
-
-    Seq(
-      (
-        "utr",
-        SubcontractorsUniqueTaxpayerReferencePage,
-        UniqueTaxpayerReferenceYesNoPage,
-        AmendIndividualRemoveDetail.Utr,
-        "7777777777"
-      ),
-      (
-        "national-insurance-number",
-        SubNationalInsuranceNumberPage,
-        NationalInsuranceNumberYesNoPage,
-        AmendIndividualRemoveDetail.NationalInsuranceNumber,
-        "AA123456A"
-      ),
-      (
-        "works-reference-number",
-        WorksReferenceNumberPage,
-        WorksReferenceNumberYesNoPage,
-        AmendIndividualRemoveDetail.WorksReferenceNumber,
-        "WR-001"
-      )
-    ).foreach { case (contractorDetail, selectedDetailPage, screenerPage, amendIndividualRemoveDetail, dummyDetail) =>
-      s"when contractorDetail is '$contractorDetail'" - {
-
-        s"cleanup: must remove '$selectedDetailPage' userAnswers and set '$screenerPage' to No when Yes is selected" in {
-          val userAnswers = emptyUserAnswers
-            .set(selectedDetailPage, dummyDetail)
-            .success
-            .value
-            .set(screenerPage, true)
-            .success
-            .value
-
-          val updatedUserAnswers =
-            userAnswers.set(AmendIndividualRemoveDetailYesNoPage(amendIndividualRemoveDetail), true).success.value
-
-          updatedUserAnswers.get(selectedDetailPage) mustBe None
-          updatedUserAnswers.get(screenerPage) mustBe Some(false)
-        }
-
-        s"cleanup: must retain '$selectedDetailPage' userAnswers and keep '$screenerPage' as Yes when No is selected" in {
-          val userAnswers = emptyUserAnswers
-            .set(selectedDetailPage, dummyDetail)
-            .success
-            .value
-            .set(screenerPage, true)
-            .success
-            .value
-
-          val updatedUserAnswers =
-            userAnswers.set(AmendIndividualRemoveDetailYesNoPage(amendIndividualRemoveDetail), false).success.value
-
-          updatedUserAnswers.get(selectedDetailPage) mustBe Some(dummyDetail)
-          updatedUserAnswers.get(screenerPage) mustBe Some(true)
-        }
-      }
-    }
-
-    "when contractorDetail is trading-name" - {
-
-      s"cleanup: must remove TradingNameOfSubcontractorPage userAnswers when Yes is selected" in {
-        val userAnswers = emptyUserAnswers
-          .set(TradingNameOfSubcontractorPage, "Test name")
-          .success
-          .value
-
-        val updatedUserAnswers =
-          userAnswers
-            .set(AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.TradingName), true)
-            .success
-            .value
-
-        updatedUserAnswers.get(TradingNameOfSubcontractorPage) mustBe None
-      }
-
-      s"cleanup: must retain TradingNameOfSubcontractorPage and update " +
-        s"IndividualNamesOptionsPage SubcontractorName and TradingName selected when No is selected" in {
-          val userAnswers = emptyUserAnswers
-            .set(
-              IndividualNamesOptionsPage,
-              Set(IndividualNamesOptions.SubcontractorName)
-            )
-            .success
-            .value
-            .set(TradingNameOfSubcontractorPage, "Test name")
-            .success
-            .value
-
-          val updatedUserAnswers =
-            userAnswers
-              .set(AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.TradingName), false)
-              .success
-              .value
-
-          updatedUserAnswers.get(TradingNameOfSubcontractorPage) mustBe Some("Test name")
-          updatedUserAnswers.get(IndividualNamesOptionsPage) mustBe Some(
-            Set(IndividualNamesOptions.SubcontractorName, IndividualNamesOptions.TradingName)
-          )
-        }
-    }
-  }
+  private val address = Address(
+    addressLine1 = "line 1",
+    addressLine2 = Some("line 2"),
+    addressLine3 = Some("line 3"),
+    addressLine4 = Some("line 4"),
+    postcode = Some("NX1 1AA"),
+    country = Some(Country(Some("GB"), Some("United Kingdom")))
+  )
 
   "AmendIndividualRemoveDetailYesNoPage with id" - {
-    val id = "testId"
-
-    val amendIndividualRemoveDetailYesNoPage =
-      AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.Address, id, AmendSubcontractor)
 
     beRetrievable[Boolean](amendIndividualRemoveDetailYesNoPage)
 
     beSettable[Boolean](amendIndividualRemoveDetailYesNoPage)
 
     beRemovable[Boolean](amendIndividualRemoveDetailYesNoPage)
-
-    val address = Address(
-      addressLine1 = "line 1",
-      addressLine2 = Some("line 2"),
-      addressLine3 = Some("line 3"),
-      addressLine4 = Some("line 4"),
-      postcode = Some("NX1 1AA"),
-      country = Some(Country(Some("GB"), Some("United Kingdom")))
-    )
 
     "cleanup: must remove AddressOfSubcontractorPage userAnswers and set SubAddressYesNoPage to No when Yes is selected" in {
       val userAnswers = emptyUserAnswers
@@ -326,11 +63,18 @@ class AmendIndividualRemoveDetailYesNoPageSpec extends PageBehaviours {
 
       val updatedUserAnswers =
         userAnswers
-          .set(AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.Address, id, AmendSubcontractor), true)
+          .set(
+            AmendIndividualRemoveDetailYesNoPage(
+              AmendIndividualRemoveDetail.Address,
+              Some(id),
+              Some(AmendSubcontractor)
+            ),
+            true
+          )
           .success
           .value
 
-      updatedUserAnswers.get(AddressOfSubcontractorPage) mustBe None
+      updatedUserAnswers.get(AddressOfSubcontractorPage(id, AmendSubcontractor)) mustBe None
       updatedUserAnswers.get(SubAddressYesNoPage(id, AmendSubcontractor)) mustBe Some(false)
     }
 
@@ -345,7 +89,14 @@ class AmendIndividualRemoveDetailYesNoPageSpec extends PageBehaviours {
 
       val updatedUserAnswers =
         userAnswers
-          .set(AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.Address, id, AmendSubcontractor), false)
+          .set(
+            AmendIndividualRemoveDetailYesNoPage(
+              AmendIndividualRemoveDetail.Address,
+              Some(id),
+              Some(AmendSubcontractor)
+            ),
+            false
+          )
           .success
           .value
 
@@ -356,45 +107,12 @@ class AmendIndividualRemoveDetailYesNoPageSpec extends PageBehaviours {
     "cleanup: must remove all methods of contact userAnswers and set AddIndividualContactMethodsYesNoPage to No when Yes is selected" in {
       val userAnswers = emptyUserAnswers
         .set(
-          IndividualContactMethodOptionsPage,
-          Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
-        )
-        .success
-        .value
-        .set(IndividualEmailAddressPage, "old@email.com")
-        .success
-        .value
-        .set(IndividualPhoneNumberPage, "01234567890")
-        .success
-        .value
-        .set(IndividualMobileNumberPage, "01234567890")
-        .success
-        .value
-        .set(AddIndividualContactMethodsYesNoPage, true)
-        .success
-        .value
-
-      val updatedUserAnswers =
-        userAnswers
-          .set(
-            AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.ContactDetails, id, AmendSubcontractor),
-            true
-          )
-          .success
-          .value
-
-      updatedUserAnswers.get(IndividualContactMethodOptionsPage(id, AmendSubcontractor)) mustBe None
-      updatedUserAnswers.get(IndividualEmailAddressPage(id, AmendSubcontractor)) mustBe None
-      updatedUserAnswers.get(IndividualPhoneNumberPage(id, AmendSubcontractor)) mustBe None
-      updatedUserAnswers.get(IndividualMobileNumberPage(id, AmendSubcontractor)) mustBe None
-      updatedUserAnswers.get(AddIndividualContactMethodsYesNoPage(id, AmendSubcontractor)) mustBe Some(false)
-    }
-
-    "cleanup: must retain all methods of contact userAnswers and keep AddIndividualContactMethodsYesNoPage as Yes when No is selected" in {
-      val userAnswers = emptyUserAnswers
-        .set(
           IndividualContactMethodOptionsPage(id, AmendSubcontractor),
-          Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
+          Set(
+            ContactMethodOptions.Email,
+            ContactMethodOptions.Phone,
+            ContactMethodOptions.Mobile
+          )
         )
         .success
         .value
@@ -414,33 +132,83 @@ class AmendIndividualRemoveDetailYesNoPageSpec extends PageBehaviours {
       val updatedUserAnswers =
         userAnswers
           .set(
-            AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.ContactDetails, id, AmendSubcontractor),
-            false
+            AmendIndividualRemoveDetailYesNoPage(
+              AmendIndividualRemoveDetail.ContactDetails,
+              Some(id),
+              Some(AmendSubcontractor)
+            ),
+            true
           )
           .success
           .value
 
-      updatedUserAnswers.get(IndividualContactMethodOptionsPage(id, AmendSubcontractor)) mustBe Some(
-        Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
-      )
-      updatedUserAnswers.get(IndividualEmailAddressPage(id, AmendSubcontractor)) mustBe Some("old@email.com")
-      updatedUserAnswers.get(IndividualPhoneNumberPage(id, AmendSubcontractor)) mustBe Some("01234567890")
-      updatedUserAnswers.get(IndividualMobileNumberPage(id, AmendSubcontractor)) mustBe Some("01234567890")
-      updatedUserAnswers.get(AddIndividualContactMethodsYesNoPage(id, AmendSubcontractor)) mustBe Some(true)
+      updatedUserAnswers.get(IndividualContactMethodOptionsPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(IndividualEmailAddressPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(IndividualPhoneNumberPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(IndividualMobileNumberPage(id, AmendSubcontractor)) mustBe None
+      updatedUserAnswers.get(AddIndividualContactMethodsYesNoPage(id, AmendSubcontractor)) mustBe Some(false)
     }
 
-    "cleanup: must remove SubcontractorNamePage userAnswers and record name removal when Yes is selected" in {
-      val subContractorName = SubcontractorName("John", Some("Paul"), "Smith")
+    "cleanup: must retain all methods of contact userAnswers and keep AddIndividualContactMethodsYesNoPage as Yes when No is selected" in {
+      val contactMethods: Set[ContactMethodOptions] = Set(
+        ContactMethodOptions.Email,
+        ContactMethodOptions.Phone,
+        ContactMethodOptions.Mobile
+      )
 
       val userAnswers = emptyUserAnswers
-        .set(SubcontractorNamePage(id, AmendSubcontractor), subContractorName)
+        .set(IndividualContactMethodOptionsPage(id, AmendSubcontractor), contactMethods)
+        .success
+        .value
+        .set(IndividualEmailAddressPage(id, AmendSubcontractor), "old@email.com")
+        .success
+        .value
+        .set(IndividualPhoneNumberPage(id, AmendSubcontractor), "01234567890")
+        .success
+        .value
+        .set(IndividualMobileNumberPage(id, AmendSubcontractor), "01234567890")
+        .success
+        .value
+        .set(AddIndividualContactMethodsYesNoPage(id, AmendSubcontractor), true)
         .success
         .value
 
       val updatedUserAnswers =
         userAnswers
           .set(
-            AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.SubcontractorName, id, AmendSubcontractor),
+            AmendIndividualRemoveDetailYesNoPage(
+              AmendIndividualRemoveDetail.ContactDetails,
+              Some(id),
+              Some(AmendSubcontractor)
+            ),
+            false
+          )
+          .success
+          .value
+
+      updatedUserAnswers.get(IndividualContactMethodOptionsPage(id, AmendSubcontractor)) mustBe Some(contactMethods)
+      updatedUserAnswers.get(IndividualEmailAddressPage(id, AmendSubcontractor)) mustBe Some("old@email.com")
+      updatedUserAnswers.get(IndividualPhoneNumberPage(id, AmendSubcontractor)) mustBe Some("01234567890")
+      updatedUserAnswers.get(IndividualMobileNumberPage(id, AmendSubcontractor)) mustBe Some("01234567890")
+      updatedUserAnswers.get(AddIndividualContactMethodsYesNoPage(id, AmendSubcontractor)) mustBe Some(true)
+    }
+
+    "cleanup: must remove SubcontractorNamePage userAnswers when Yes is selected" in {
+      val subcontractorName = SubcontractorName("John", Some("Paul"), "Smith")
+
+      val userAnswers = emptyUserAnswers
+        .set(SubcontractorNamePage(id, AmendSubcontractor), subcontractorName)
+        .success
+        .value
+
+      val updatedUserAnswers =
+        userAnswers
+          .set(
+            AmendIndividualRemoveDetailYesNoPage(
+              AmendIndividualRemoveDetail.SubcontractorName,
+              Some(id),
+              Some(AmendSubcontractor)
+            ),
             true
           )
           .success
@@ -449,39 +217,38 @@ class AmendIndividualRemoveDetailYesNoPageSpec extends PageBehaviours {
       updatedUserAnswers.get(SubcontractorNamePage(id, AmendSubcontractor)) mustBe None
     }
 
-    "cleanup: must retain SubcontractorNamePage userAnswers and update " +
-      "IndividualNamesOptionsPage SubcontractorName and TradingName selected and clear name removal when No is selected" in {
-        val subContractorName = SubcontractorName("John", Some("Paul"), "Smith")
+    "cleanup: must retain SubcontractorNamePage userAnswers and update IndividualNamesOptionsPage when No is selected" in {
+      val subcontractorName = SubcontractorName("John", Some("Paul"), "Smith")
 
-        val userAnswers = emptyUserAnswers
+      val userAnswers = emptyUserAnswers
+        .set(
+          IndividualNamesOptionsPage(id, AmendSubcontractor),
+          Set(IndividualNamesOptions.TradingName)
+        )
+        .success
+        .value
+        .set(SubcontractorNamePage(id, AmendSubcontractor), subcontractorName)
+        .success
+        .value
+
+      val updatedUserAnswers =
+        userAnswers
           .set(
-            IndividualNamesOptionsPage(id, AmendSubcontractor),
-            Set(IndividualNamesOptions.TradingName)
+            AmendIndividualRemoveDetailYesNoPage(
+              AmendIndividualRemoveDetail.SubcontractorName,
+              Some(id),
+              Some(AmendSubcontractor)
+            ),
+            false
           )
           .success
           .value
-          .set(SubcontractorNamePage(id, AmendSubcontractor), subContractorName)
-          .success
-          .value
 
-        val updatedUserAnswers =
-          userAnswers
-            .set(
-              AmendIndividualRemoveDetailYesNoPage(
-                AmendIndividualRemoveDetail.SubcontractorName,
-                id,
-                AmendSubcontractor
-              ),
-              false
-            )
-            .success
-            .value
-
-        updatedUserAnswers.get(SubcontractorNamePage(id, AmendSubcontractor)) mustBe Some(subContractorName)
-        updatedUserAnswers.get(IndividualNamesOptionsPage(id, AmendSubcontractor)) mustBe Some(
-          Set(IndividualNamesOptions.SubcontractorName, IndividualNamesOptions.TradingName)
-        )
-      }
+      updatedUserAnswers.get(SubcontractorNamePage(id, AmendSubcontractor)) mustBe Some(subcontractorName)
+      updatedUserAnswers.get(IndividualNamesOptionsPage(id, AmendSubcontractor)) mustBe Some(
+        Set(IndividualNamesOptions.SubcontractorName, IndividualNamesOptions.TradingName)
+      )
+    }
 
     Seq(
       (
@@ -506,95 +273,114 @@ class AmendIndividualRemoveDetailYesNoPageSpec extends PageBehaviours {
         "WR-001"
       )
     ).foreach { case (contractorDetail, selectedDetailPage, screenerPage, amendIndividualRemoveDetail, dummyDetail) =>
+
       s"when contractorDetail is '$contractorDetail'" - {
 
-        s"cleanup: must remove '$selectedDetailPage' userAnswers and set '$screenerPage' to No when Yes is selected" in {
+        s"cleanup: must remove $contractorDetail userAnswers and set its screener page to No when Yes is selected" in {
           val userAnswers = emptyUserAnswers
-            .set(selectedDetailPage(id, AmendSubcontractor), dummyDetail)
+            .set(selectedDetailPage, dummyDetail)
             .success
             .value
-            .set(screenerPage(id, AmendSubcontractor), true)
-            .success
-            .value
-
-          val updatedUserAnswers =
-            userAnswers
-              .set(AmendIndividualRemoveDetailYesNoPage(amendIndividualRemoveDetail, id, AmendSubcontractor), true)
-              .success
-              .value
-
-          updatedUserAnswers.get(selectedDetailPage(id, AmendSubcontractor)) mustBe None
-          updatedUserAnswers.get(screenerPage(id, AmendSubcontractor)) mustBe Some(false)
-        }
-
-        s"cleanup: must retain '$selectedDetailPage' userAnswers and keep '$screenerPage' as Yes when No is selected" in {
-          val userAnswers = emptyUserAnswers
-            .set(selectedDetailPage(id, AmendSubcontractor), dummyDetail)
-            .success
-            .value
-            .set(screenerPage(id, AmendSubcontractor), true)
-            .success
-            .value
-
-          val updatedUserAnswers =
-            userAnswers
-              .set(AmendIndividualRemoveDetailYesNoPage(amendIndividualRemoveDetail, id, AmendSubcontractor), false)
-              .success
-              .value
-
-          updatedUserAnswers.get(selectedDetailPage(id, AmendSubcontractor)) mustBe Some(dummyDetail)
-          updatedUserAnswers.get(screenerPage(id, AmendSubcontractor)) mustBe Some(true)
-        }
-      }
-    }
-
-    "when contractorDetail is trading-name" - {
-
-      s"cleanup: must remove TradingNameOfSubcontractorPage userAnswers when Yes is selected" in {
-        val userAnswers = emptyUserAnswers
-          .set(TradingNameOfSubcontractorPage(id, AmendSubcontractor), "Test name")
-          .success
-          .value
-
-        val updatedUserAnswers =
-          userAnswers
-            .set(
-              AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.TradingName, id, AmendSubcontractor),
-              true
-            )
-            .success
-            .value
-
-        updatedUserAnswers.get(TradingNameOfSubcontractorPage(id, AmendSubcontractor)) mustBe None
-      }
-
-      s"cleanup: must retain TradingNameOfSubcontractorPage and update " +
-        s"IndividualNamesOptionsPage SubcontractorName and TradingName selected when No is selected" in {
-          val userAnswers = emptyUserAnswers
-            .set(
-              IndividualNamesOptionsPage(id, AmendSubcontractor),
-              Set(IndividualNamesOptions.SubcontractorName)
-            )
-            .success
-            .value
-            .set(TradingNameOfSubcontractorPage(id, AmendSubcontractor), "Test name")
+            .set(screenerPage, true)
             .success
             .value
 
           val updatedUserAnswers =
             userAnswers
               .set(
-                AmendIndividualRemoveDetailYesNoPage(AmendIndividualRemoveDetail.TradingName, id, AmendSubcontractor),
+                AmendIndividualRemoveDetailYesNoPage(
+                  amendIndividualRemoveDetail,
+                  Some(id),
+                  Some(AmendSubcontractor)
+                ),
+                true
+              )
+              .success
+              .value
+
+          updatedUserAnswers.get(selectedDetailPage) mustBe None
+          updatedUserAnswers.get(screenerPage) mustBe Some(false)
+        }
+
+        s"cleanup: must retain $contractorDetail userAnswers and keep its screener page as Yes when No is selected" in {
+          val userAnswers = emptyUserAnswers
+            .set(selectedDetailPage, dummyDetail)
+            .success
+            .value
+            .set(screenerPage, true)
+            .success
+            .value
+
+          val updatedUserAnswers =
+            userAnswers
+              .set(
+                AmendIndividualRemoveDetailYesNoPage(
+                  amendIndividualRemoveDetail,
+                  Some(id),
+                  Some(AmendSubcontractor)
+                ),
                 false
               )
               .success
               .value
 
-          updatedUserAnswers.get(TradingNameOfSubcontractorPage(id, AmendSubcontractor)) mustBe Some("Test name")
-          updatedUserAnswers.get(IndividualNamesOptionsPage(id, AmendSubcontractor)) mustBe Some(
-            Set(IndividualNamesOptions.SubcontractorName, IndividualNamesOptions.TradingName)
-          )
+          updatedUserAnswers.get(selectedDetailPage) mustBe Some(dummyDetail)
+          updatedUserAnswers.get(screenerPage) mustBe Some(true)
         }
+      }
+    }
+
+    "cleanup: must remove TradingNameOfSubcontractorPage userAnswers when Yes is selected" in {
+      val userAnswers = emptyUserAnswers
+        .set(TradingNameOfSubcontractorPage(id, AmendSubcontractor), "Test name")
+        .success
+        .value
+
+      val updatedUserAnswers =
+        userAnswers
+          .set(
+            AmendIndividualRemoveDetailYesNoPage(
+              AmendIndividualRemoveDetail.TradingName,
+              Some(id),
+              Some(AmendSubcontractor)
+            ),
+            true
+          )
+          .success
+          .value
+
+      updatedUserAnswers.get(TradingNameOfSubcontractorPage(id, AmendSubcontractor)) mustBe None
+    }
+
+    "cleanup: must retain TradingNameOfSubcontractorPage and update IndividualNamesOptionsPage when No is selected" in {
+      val userAnswers = emptyUserAnswers
+        .set(
+          IndividualNamesOptionsPage(id, AmendSubcontractor),
+          Set(IndividualNamesOptions.SubcontractorName)
+        )
+        .success
+        .value
+        .set(TradingNameOfSubcontractorPage(id, AmendSubcontractor), "Test name")
+        .success
+        .value
+
+      val updatedUserAnswers =
+        userAnswers
+          .set(
+            AmendIndividualRemoveDetailYesNoPage(
+              AmendIndividualRemoveDetail.TradingName,
+              Some(id),
+              Some(AmendSubcontractor)
+            ),
+            false
+          )
+          .success
+          .value
+
+      updatedUserAnswers.get(TradingNameOfSubcontractorPage(id, AmendSubcontractor)) mustBe Some("Test name")
+      updatedUserAnswers.get(IndividualNamesOptionsPage(id, AmendSubcontractor)) mustBe Some(
+        Set(IndividualNamesOptions.SubcontractorName, IndividualNamesOptions.TradingName)
+      )
     }
   }
 }
