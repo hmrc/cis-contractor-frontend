@@ -165,7 +165,7 @@ class VerificationPreSelectionServiceSpec extends SpecBase {
           .value
 
       service.preSelectedSubcontractorIds(displayedSubcontractors, ua, Some(id)) mustBe Set("1")
-      service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set("1", "2", "3")
+      service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set.empty
     }
   }
 }
