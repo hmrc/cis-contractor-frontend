@@ -29,7 +29,7 @@ import pages.verify.{CurrentVerificationBatchResponsePage, SelectSubcontractorPa
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import services.{CisManageService, VerificationService}
+import services.{CisManageService, CisTaxpayerService, VerificationService}
 import connectors.ConstructionIndustrySchemeConnector
 import utils.SubmissionUtils
 
@@ -470,7 +470,8 @@ class CreateVerificationBatchAndVerificationsControllerSpec extends SpecBase wit
         mockBuilder,
         mockRepo,
         mock[SubmissionUtils],
-        Clock.systemUTC()
+        Clock.systemUTC(),
+        mock[CisTaxpayerService]
       )
 
     val currentBatchResponse =

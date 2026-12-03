@@ -25,7 +25,7 @@
         link: Link
     )
 
-@(manageSubcontractorsUrl: String)(implicit request: Request[_], messages: Messages)
+@(manageSubcontractorsUrl: String, continueUrl: String)(implicit request: Request[_], messages: Messages)
 
     @layout(pageTitle = titleNoForm(messages("verify.inactiveSchemeWarning.title"))) {
 
@@ -38,7 +38,7 @@
 
 <div class="govuk-button-group">
     @govukButton(
-        ButtonViewModel(messages("site.continue")).asLink(controllers.verify.routes.NewestVerificationBatchController.onContinue.url).withAttribute("id" -> "continue-button")
+        ButtonViewModel(messages("site.continue")).asLink(continueUrl).withAttribute("id" -> "continue-button")
     )
     @link(
     linkTextKey = "verify.inactiveSchemeWarning.cancel",
