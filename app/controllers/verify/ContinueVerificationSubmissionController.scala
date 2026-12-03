@@ -222,7 +222,7 @@ class ContinueVerificationSubmissionController @Inject() (
         }
     }
 
-  def existingSelectedIds(
+  private def existingSelectedIds(
     userAnswers: UserAnswers
   ): Set[String] = existingSelectedIds(userAnswers, None)
 
