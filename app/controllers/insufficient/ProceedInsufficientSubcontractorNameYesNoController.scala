@@ -247,7 +247,7 @@ class ProceedInsufficientSubcontractorNameYesNoController @Inject() (
         }
         .getOrElse {
           logger.error(
-            "[ProceedInsufficientSubcontractorNameYesNoController][onPageLoad] - " +
+            "[ProceedInsufficientSubcontractorNameYesNoController][onPageLoadWithId] - " +
               s"CurrentVerificationBatchResponsePage missing or subcontractor not in batch, subcontractorId=$subcontractorId"
           )
           recoveryRedirect
@@ -333,7 +333,7 @@ class ProceedInsufficientSubcontractorNameYesNoController @Inject() (
                 }
                 .getOrElse {
                   logger.error(
-                    "[ProceedInsufficientSubcontractorNameYesNoController][onSubmit] - " +
+                    "[ProceedInsufficientSubcontractorNameYesNoController][onSubmitWithId] - " +
                       s"subcontractor not in CurrentVerificationBatchResponsePage, subcontractorId=$subcontractorId"
                   )
                   Future.successful(recoveryRedirect)
@@ -341,15 +341,15 @@ class ProceedInsufficientSubcontractorNameYesNoController @Inject() (
 
             case _ =>
               logger.error(
-                "[ProceedInsufficientSubcontractorNameYesNoController][onSubmit] - " +
-                  "CisIdQuery or CurrentVerificationBatchResponsePage missing from userAnswers"
+                "[ProceedInsufficientSubcontractorNameYesNoController][onSubmitWithId] - " +
+                  "VerifyCisIdQuery or CurrentVerificationBatchResponsePage missing from userAnswers"
               )
               Future.successful(recoveryRedirect)
           }
 
         result.recover { case ex =>
           logger.error(
-            s"[ProceedInsufficientSubcontractorNameYesNoController][onSubmit] Failed to submit insufficient verification for subcontractorId=$subcontractorId",
+            s"[ProceedInsufficientSubcontractorNameYesNoController][onSubmitWithId] Failed to submit insufficient verification for subcontractorId=$subcontractorId",
             ex
           )
 
