@@ -17,6 +17,7 @@
 package controllers.actions
 
 import models.requests.{DataRequest, IdentifierRequest}
+import models.JourneyNamespace
 import play.api.Logging
 import play.api.mvc.{ActionFilter, Result, Results}
 import queries.{CisIdQuery, Gettable, VerifyCisIdQuery}
@@ -41,8 +42,8 @@ class MultiTabAction @Inject() (cisTaxpayerService: CisTaxpayerService)(using ec
         }
     }
 
-  def forJourney(flowId: UUID): ActionFilter[DataRequest] =
-    authorisedJourney(flowId, CisIdQuery.apply)
+  def forJourney(flowId: UUID, namespace: JourneyNamespace): ActionFilter[DataRequest] =
+    authorisedJourney(flowId, id => CisIdQuery(id, namespace))
 
   def forVerifyJourney(flowId: UUID): ActionFilter[DataRequest] =
     authorisedJourney(flowId, VerifyCisIdQuery.apply)

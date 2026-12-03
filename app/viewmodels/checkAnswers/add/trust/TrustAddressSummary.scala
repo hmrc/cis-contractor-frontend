@@ -18,6 +18,7 @@ package viewmodels.checkAnswers.add.trust
 
 import models.info.trust.TrustAnswers
 import models.{AmendMode, CheckMode, Mode, NormalMode, UserAnswers}
+import models.JourneyNamespace.AddSubcontractor
 import pages.add.trust.TrustAddressPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -25,20 +26,32 @@ import viewmodels.checkAnswers.add.AddressSummaryRow
 
 object TrustAddressSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(TrustAddressPage).map { answer =>
-      AddressSummaryRow.row(
-        address = answer,
-        key = "trustAddress.checkYourAnswersLabel",
-        changeCall = if (mode == AmendMode) {
-          controllers.add.trust.routes.TrustAddressController.redirectToAmendAddressLookup()
-        } else {
-          controllers.add.trust.routes.TrustAddressController.redirectToAddressLookup(NormalMode, Some("change"))
-        },
-        hiddenTextKey = "trustAddress.change.hidden",
-        id = "address-of-trust"
-      )
-    }
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(TrustAddressPage(id, AddSubcontractor)))
+      .getOrElse(answers.get(TrustAddressPage))
+      .map { answer =>
+        AddressSummaryRow.row(
+          address = answer,
+          key = "trustAddress.checkYourAnswersLabel",
+          changeCall = changeUrl
+            .map(url => play.api.mvc.Call("GET", url))
+            .getOrElse(
+              if (mode == AmendMode) {
+                controllers.add.trust.routes.TrustAddressController.redirectToAmendAddressLookup()
+              } else {
+                controllers.add.trust.routes.TrustAddressController.redirectToAddressLookup(NormalMode, Some("change"))
+              }
+            ),
+          hiddenTextKey = "trustAddress.change.hidden",
+          id = "address-of-trust"
+        )
+      }
 
   def row(
     answers: TrustAnswers

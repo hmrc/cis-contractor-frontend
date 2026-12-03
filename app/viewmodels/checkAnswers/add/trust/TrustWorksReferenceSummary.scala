@@ -18,6 +18,7 @@ package viewmodels.checkAnswers.add.trust
 
 import models.info.trust.TrustAnswers
 import models.{CheckMode, Mode, UserAnswers}
+import models.JourneyNamespace.AddSubcontractor
 import pages.add.trust.TrustWorksReferencePage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -26,21 +27,29 @@ import viewmodels.implicits.*
 
 object TrustWorksReferenceSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(TrustWorksReferencePage).map { answer =>
-      SummaryListRowViewModel(
-        key = "trustWorksReference.checkYourAnswersLabel",
-        value = ValueViewModel(answer),
-        actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            controllers.add.trust.routes.TrustWorksReferenceController.onPageLoad(mode).url
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(TrustWorksReferencePage(id, AddSubcontractor)))
+      .getOrElse(answers.get(TrustWorksReferencePage))
+      .map { answer =>
+        SummaryListRowViewModel(
+          key = "trustWorksReference.checkYourAnswersLabel",
+          value = ValueViewModel(answer),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(controllers.add.trust.routes.TrustWorksReferenceController.onPageLoad(mode).url)
+            )
+              .withVisuallyHiddenText(messages("trustWorksReference.change.hidden"))
+              .withAttribute("id" -> "trust-works-reference")
           )
-            .withVisuallyHiddenText(messages("trustWorksReference.change.hidden"))
-            .withAttribute("id" -> "trust-works-reference")
         )
-      )
-    }
+      }
 
   def row(
     answers: TrustAnswers

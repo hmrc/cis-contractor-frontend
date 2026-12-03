@@ -18,7 +18,7 @@ package models.add.trust
 
 import models.address.Address
 import models.contact.ContactMethodOptions
-import models.{InvalidAnswer, TypeOfSubcontractor, UserAnswers, Validation, ValidationError}
+import models.*
 import pages.add.TypeOfSubcontractorPage
 import pages.add.trust.*
 import play.api.libs.json.Reads
@@ -38,6 +38,68 @@ object ValidatedTrust extends Validation {
 
   def build(answers: UserAnswers): Either[ValidationError, ValidatedTrust] =
     buildTrust(answers, getPageValue(answers, TrustNamePage))
+
+  // Multi-tab
+  def build(
+    answers: UserAnswers,
+    id: String,
+    namespace: JourneyNamespace
+  ): Either[ValidationError, ValidatedTrust] =
+    for {
+      _                         <- validateType(answers, id, namespace)
+      trustName                 <- getPageValue(answers, TrustNamePage(id, namespace))
+      trustAddress              <- getOptionalPageValue(
+                                     answers,
+                                     TrustAddressPage(id, namespace),
+                                     TrustAddressYesNoPage(id, namespace)
+                                   )
+      trustContactMethodOptions <- getOptionalPageValue(
+                                     answers,
+                                     TrustContactMethodOptionsPage(id, namespace),
+                                     AddTrustContactMethodsYesNoPage(id, namespace)
+                                   ).flatMap {
+                                     case Some(methods) if methods.nonEmpty => Right(Some(methods))
+                                     case Some(_)                           => Left(InvalidAnswer(TrustContactMethodOptionsPage(id, namespace)))
+                                     case None                              => Right(None)
+                                   }
+      trustEmail                <- getContactPageValue(
+                                     answers,
+                                     trustContactMethodOptions,
+                                     TrustEmailAddressPage(id, namespace),
+                                     ContactMethodOptions.Email
+                                   )
+      trustPhone                <- getContactPageValue(
+                                     answers,
+                                     trustContactMethodOptions,
+                                     TrustPhoneNumberPage(id, namespace),
+                                     ContactMethodOptions.Phone
+                                   )
+      trustMobile               <- getContactPageValue(
+                                     answers,
+                                     trustContactMethodOptions,
+                                     TrustMobileNumberPage(id, namespace),
+                                     ContactMethodOptions.Mobile
+                                   )
+      trustUtr                  <- getOptionalPageValue(
+                                     answers,
+                                     TrustUtrPage(id, namespace),
+                                     TrustUtrYesNoPage(id, namespace)
+                                   )
+      trustWorkRefNumber        <- getOptionalPageValue(
+                                     answers,
+                                     TrustWorksReferencePage(id, namespace),
+                                     TrustWorksReferenceYesNoPage(id, namespace)
+                                   )
+    } yield ValidatedTrust(
+      trustName = trustName,
+      trustAddress = trustAddress,
+      trustContactMethodOptions = trustContactMethodOptions,
+      trustEmail = trustEmail,
+      trustPhone = trustPhone,
+      trustMobile = trustMobile,
+      trustUtr = trustUtr,
+      trustWorkRefNumber = trustWorkRefNumber
+    )
 
   def buildForAmend(answers: UserAnswers): Either[ValidationError, ValidatedTrust] =
     buildTrust(answers, getAmendPageValue(answers, TrustNamePage))
@@ -91,5 +153,16 @@ object ValidatedTrust extends Validation {
     getPageValue(answers, TypeOfSubcontractorPage).flatMap {
       case TypeOfSubcontractor.Trust => Right(())
       case _                         => Left(InvalidAnswer(TypeOfSubcontractorPage))
+    }
+
+  // Multi-tab
+  private def validateType(
+    answers: UserAnswers,
+    id: String,
+    namespace: JourneyNamespace
+  ): Either[ValidationError, Unit] =
+    getPageValue(answers, TypeOfSubcontractorPage(id, namespace)).flatMap {
+      case TypeOfSubcontractor.Trust => Right(())
+      case _                         => Left(InvalidAnswer(TypeOfSubcontractorPage(id, namespace)))
     }
 }

@@ -19,19 +19,20 @@ package controllers.add.company
 import controllers.actions.*
 import forms.add.company.CompanyUtrFormProvider
 import models.requests.DataRequest
-import models.{AmendMode, FinalValidationMode, Mode}
+import models.{AmendMode, FinalValidationMode, JourneyNamespace, Mode}
 import navigation.Navigator
 import pages.add.company.{CompanyUtrPage, CompanyUtrYesNoPage}
 import pages.finalvalidation.FinalValidationBaseUtrPage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
 import services.{SubcontractorService, YesOrNoPageGuardService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
-import utils.SubcontractorNameExtractor
+import controllers.helpers.SubcontractorNameDisplayHelper
 import views.html.add.company.CompanyUtrView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -42,11 +43,11 @@ class CompanyUtrController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: CompanyUtrFormProvider,
   subcontractorService: SubcontractorService,
   yesOrNoPageGuardService: YesOrNoPageGuardService,
   redirectVerifiedSubcontractor: RedirectVerifiedSubcontractorAction,
-  subcontractorNameExtractor: SubcontractorNameExtractor,
   val controllerComponents: MessagesControllerComponents,
   view: CompanyUtrView
 )(implicit ec: ExecutionContext)
@@ -56,78 +57,232 @@ class CompanyUtrController @Inject() (
 
   val form = formProvider()
 
-  private def saveAndContinue(mode: Mode, value: String)(implicit request: DataRequest[?]) =
+  private def saveAndContinue(
+    mode: Mode,
+    value: String
+  )(implicit request: DataRequest[?]) =
     for {
       updatedAnswers <-
-        Future.fromTry(request.userAnswers.set(CompanyUtrPage, value))
+        Future.fromTry(
+          request.userAnswers.set(
+            CompanyUtrPage,
+            value
+          )
+        )
       _              <- sessionRepository.set(updatedAnswers)
     } yield Redirect(
-      navigator.nextPage(CompanyUtrPage, mode, updatedAnswers)
+      navigator.nextPage(
+        CompanyUtrPage,
+        mode,
+        updatedAnswers
+      )
     )
+
+  // Multi-tab
+  private def saveAndContinue(
+    mode: Mode,
+    value: String,
+    id: String,
+    namespace: JourneyNamespace
+  )(implicit request: DataRequest[?]): Future[Result] =
+    for {
+      updatedAnswers <- Future.fromTry(request.userAnswers.set(CompanyUtrPage(id, namespace), value))
+      _              <- sessionRepository.set(updatedAnswers)
+    } yield Redirect(navigator.nextPage(CompanyUtrPage(id, namespace), mode, updatedAnswers))
 
   def onPageLoad(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen redirectVerifiedSubcontractor) { implicit request =>
 
       val yesOrNoPage       = CompanyUtrYesNoPage
       val yesOrNoPageOption = request.userAnswers.get(CompanyUtrYesNoPage)
+      val submitAction      = routes.CompanyUtrController.onSubmit(mode)
 
-      subcontractorNameExtractor
-        .getCompanyName(request.userAnswers, mode)
+      SubcontractorNameDisplayHelper
+        .getCompanyDisplayName(request.userAnswers, mode)
         .map { companyName =>
           val preparedForm = request.userAnswers.get(CompanyUtrPage) match {
             case None        => form
             case Some(value) => form.fill(value)
           }
 
-          val result = Ok(view(preparedForm, mode, companyName))
-          yesOrNoPageGuardService.yesOrNoPageRoute(result, yesOrNoPageOption, yesOrNoPage, mode)
+          val result =
+            Ok(
+              view(
+                preparedForm,
+                mode,
+                companyName,
+                submitAction
+              )
+            )
+
+          yesOrNoPageGuardService.yesOrNoPageRoute(
+            result,
+            yesOrNoPageOption,
+            yesOrNoPage,
+            mode
+          )
         }
         .getOrElse {
-          logger.error("[CompanyUtrController][onPageLoad] - CompanyNamePage missing from userAnswers")
+          logger.error(
+            "[CompanyUtrController][onPageLoad] - CompanyNamePage missing from userAnswers"
+          )
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
-
     }
 
   def onSubmit(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen redirectVerifiedSubcontractor).async { implicit request =>
-      subcontractorNameExtractor
-        .getCompanyName(request.userAnswers, mode)
+
+      val submitAction =
+        routes.CompanyUtrController.onSubmit(mode)
+
+      SubcontractorNameDisplayHelper
+        .getCompanyDisplayName(request.userAnswers, mode)
         .map { companyName =>
           form
             .bindFromRequest()
             .fold(
-              formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, companyName))),
+              formWithErrors =>
+                Future.successful(
+                  BadRequest(
+                    view(
+                      formWithErrors,
+                      mode,
+                      companyName,
+                      submitAction
+                    )
+                  )
+                ),
               value =>
-                val prevValue = request.userAnswers.get(CompanyUtrPage)
-                val baseValue = request.userAnswers.get(FinalValidationBaseUtrPage)
+                val prevValue =
+                  request.userAnswers.get(CompanyUtrPage)
+
+                val baseValue =
+                  request.userAnswers.get(FinalValidationBaseUtrPage)
 
                 mode match {
-                  case AmendMode if prevValue.contains(value)                                        =>
+                  case AmendMode if prevValue.contains(value) =>
                     saveAndContinue(mode, value)
+
                   case FinalValidationMode if prevValue.contains(value) || baseValue.contains(value) =>
                     saveAndContinue(mode, value)
-                  case _                                                                             =>
-                    subcontractorService.isDuplicateUTR(request.userAnswers, value).flatMap {
-                      case true  =>
-                        val errorForm = form
-                          .fill(value)
-                          .withError(
-                            key = "value",
-                            message = "companyUtr.error.duplicate"
+
+                  case _ =>
+                    subcontractorService
+                      .isDuplicateUTR(request.userAnswers, value)
+                      .flatMap {
+                        case true =>
+                          val errorForm =
+                            form
+                              .fill(value)
+                              .withError(
+                                key = "value",
+                                message = "companyUtr.error.duplicate"
+                              )
+
+                          Future.successful(
+                            BadRequest(
+                              view(
+                                errorForm,
+                                mode,
+                                companyName,
+                                submitAction
+                              )
+                            )
                           )
-                        Future.successful(
-                          BadRequest(view(errorForm, mode, companyName))
-                        )
-                      case false =>
-                        saveAndContinue(mode, value)
-                    }
+
+                        case false =>
+                          saveAndContinue(mode, value)
+                      }
                 }
             )
         }
         .getOrElse {
-          logger.error("[CompanyUtrController][onSubmit] - CompanyNamePage missing from userAnswers")
-          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+          logger.error(
+            "[CompanyUtrController][onSubmit] - CompanyNamePage missing from userAnswers"
+          )
+          Future.successful(
+            Redirect(
+              controllers.routes.JourneyRecoveryController.onPageLoad()
+            )
+          )
         }
+    }
+
+  def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+      val id = flowId.toString
+      if (!request.userAnswers.get(CompanyUtrYesNoPage(id, namespace)).contains(true)) {
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      } else {
+        SubcontractorNameDisplayHelper
+          .getCompanyDisplayName(request.userAnswers, mode, id, namespace)
+          .map { companyName =>
+            val page         = CompanyUtrPage(id, namespace)
+            val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+            Ok(
+              view(
+                preparedForm,
+                mode,
+                companyName,
+                routes.CompanyUtrController.onSubmitWithId(flowId, mode)
+              )
+            )
+          }
+          .getOrElse {
+            logger.error(
+              "[CompanyUtrController][onPageLoadWithId] - CompanyNamePage missing from userAnswers"
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+      }
+    }
+
+  def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+      val id           = flowId.toString
+      val submitAction = routes.CompanyUtrController.onSubmitWithId(flowId, mode)
+      if (!request.userAnswers.get(CompanyUtrYesNoPage(id, namespace)).contains(true)) {
+        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+      } else {
+        SubcontractorNameDisplayHelper
+          .getCompanyDisplayName(request.userAnswers, mode, id, namespace)
+          .map { companyName =>
+            form
+              .bindFromRequest()
+              .fold(
+                formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, companyName, submitAction))),
+                value =>
+                  val prevValue = request.userAnswers.get(CompanyUtrPage(id, namespace))
+                  val baseValue = request.userAnswers.get(FinalValidationBaseUtrPage(id))
+
+                  mode match {
+                    case AmendMode if prevValue.contains(value)                                        =>
+                      saveAndContinue(mode, value, id, namespace)
+                    case FinalValidationMode if prevValue.contains(value) || baseValue.contains(value) =>
+                      saveAndContinue(mode, value, id, namespace)
+                    case _                                                                             =>
+                      subcontractorService.isDuplicateUTR(request.userAnswers, value, id, namespace).flatMap {
+                        case true  =>
+                          val errorForm = form
+                            .fill(value)
+                            .withError(
+                              key = "value",
+                              message = "companyUtr.error.duplicate"
+                            )
+                          Future.successful(BadRequest(view(errorForm, mode, companyName, submitAction)))
+                        case false =>
+                          saveAndContinue(mode, value, id, namespace)
+                      }
+                  }
+              )
+          }
+          .getOrElse {
+            logger.error(
+              "[CompanyUtrController][onSubmitWithId] - CompanyNamePage missing from userAnswers"
+            )
+            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+          }
+      }
     }
 }

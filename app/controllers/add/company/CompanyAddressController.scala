@@ -18,17 +18,20 @@ package controllers.add.company
 
 import controllers.actions.*
 import controllers.add.AddressLookupJourneyController
-import models.{AmendMode, FinalValidationMode, Mode, UserAnswers}
-import models.address.Address
+import forms.mappings.Constants.MaxLength35
+import models.{AmendMode, CheckMode, FinalValidationMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
+import models.address.{Address, MandatoryFieldsConfigModel}
 import models.address.AddressLookupJourneyIdentifier.companyQuestionsAddress
-import pages.add.company.CompanyAddressPage
+import pages.add.company.{CompanyAddressPage, CompanyNamePage}
+import play.api.Logging
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
 import queries.{AddressLookupAmendReturnQuery, Settable}
 import repositories.SessionRepository
 import services.AddressLookupService
-import utils.SubcontractorNameExtractor
+import controllers.helpers.SubcontractorNameDisplayHelper
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -38,11 +41,12 @@ class CompanyAddressController @Inject() (
   override protected val identify: IdentifierAction,
   override protected val getData: DataRetrievalAction,
   override protected val requireData: DataRequiredAction,
+  override protected val sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   override protected val addressLookupService: AddressLookupService,
-  subcontractorNameExtractor: SubcontractorNameExtractor,
   val controllerComponents: MessagesControllerComponents
 )(implicit override protected val executionContext: ExecutionContext)
-    extends AddressLookupJourneyController {
+    extends AddressLookupJourneyController
+    with Logging {
 
   override protected def journeyId = companyQuestionsAddress
 
@@ -51,8 +55,7 @@ class CompanyAddressController @Inject() (
   override protected def subcontractorName(userAnswers: UserAnswers, mode: Mode)(implicit
     messages: Messages
   ): Option[String] =
-    subcontractorNameExtractor
-      .getCompanyName(userAnswers, mode)
+    SubcontractorNameDisplayHelper.getCompanyDisplayName(userAnswers, mode)
 
   override protected def standardCallback(mode: Mode): Call =
     routes.CompanyAddressController.addressLookupCallback(id = "", mode = mode)
@@ -90,4 +93,43 @@ class CompanyAddressController @Inject() (
         }
     }
 
+  // Multi-tab
+  override protected def addressPage(id: String, namespace: JourneyNamespace): Settable[Address] =
+    CompanyAddressPage(id, namespace)
+
+  override protected def subcontractorName(
+    userAnswers: UserAnswers,
+    mode: Mode,
+    id: String,
+    namespace: JourneyNamespace
+  )(implicit messages: Messages): Option[String] =
+    SubcontractorNameDisplayHelper.getCompanyDisplayName(userAnswers, mode, id, namespace)
+
+  override protected def standardCallback(mode: Mode, flowId: UUID): Call =
+    routes.CompanyAddressController.addressLookupCallbackWithId(flowId = flowId, id = "", mode = mode)
+
+  override protected def changeCallback(mode: Mode, flowId: UUID): Call =
+    routes.CompanyAddressController.addressLookupCallbackChangeWithId(flowId = flowId, id = "", mode = mode)
+
+  override protected def onCompletion(mode: Mode, flowId: UUID): Call =
+    mode match {
+      case FinalValidationMode =>
+        controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case NormalMode          =>
+        routes.AddCompanyContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode)
+      case CheckMode           =>
+        routes.CompanyCheckYourAnswersController.onPageLoadWithId(flowId)
+      case _                   =>
+        controllers.routes.JourneyRecoveryController.onPageLoad()
+    }
+
+  override protected def onChangeCompletion(mode: Mode, flowId: UUID): Call =
+    mode match {
+      case FinalValidationMode    =>
+        controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case NormalMode | CheckMode =>
+        routes.CompanyCheckYourAnswersController.onPageLoadWithId(flowId)
+      case _                      =>
+        controllers.routes.JourneyRecoveryController.onPageLoad()
+    }
 }

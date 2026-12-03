@@ -18,7 +18,7 @@ package models.add.company
 
 import models.address.Address
 import models.contact.ContactMethodOptions
-import models.{InvalidAnswer, TypeOfSubcontractor, UserAnswers, Validation, ValidationError}
+import models.*
 import pages.add.TypeOfSubcontractorPage
 import pages.add.company.*
 import play.api.libs.json.Reads
@@ -43,6 +43,77 @@ object ValidatedCompany extends Validation {
       getPageValue(answers, CompanyNamePage)
     )
 
+  def build(answers: UserAnswers, id: String, namespace: JourneyNamespace): Either[ValidationError, ValidatedCompany] =
+    for {
+      _                           <- validateType(answers, id, namespace)
+      companyName                 <- getPageValue(answers, CompanyNamePage(id, namespace))
+      companyAddress              <- getOptionalPageValue(
+                                       answers,
+                                       CompanyAddressPage(id, namespace),
+                                       CompanyAddressYesNoPage(id, namespace)
+                                     )
+      companyContactMethodOptions <-
+        getOptionalPageValue(
+          answers,
+          CompanyContactMethodOptionsPage(id, namespace),
+          AddCompanyContactMethodsYesNoPage(id, namespace)
+        ).flatMap {
+          case Some(methods) if methods.nonEmpty =>
+            Right(Some(methods))
+          case Some(_)                           =>
+            Left(InvalidAnswer(CompanyContactMethodOptionsPage(id, namespace)))
+          case None                              =>
+            Right(None)
+        }
+      companyEmail                <- getContactPageValue(
+                                       answers,
+                                       companyContactMethodOptions,
+                                       CompanyEmailAddressPage(id, namespace),
+                                       ContactMethodOptions.Email
+                                     )
+      companyPhone                <- getContactPageValue(
+                                       answers,
+                                       companyContactMethodOptions,
+                                       CompanyPhoneNumberPage(id, namespace),
+                                       ContactMethodOptions.Phone
+                                     )
+      companyMobile               <- getContactPageValue(
+                                       answers,
+                                       companyContactMethodOptions,
+                                       CompanyMobileNumberPage(id, namespace),
+                                       ContactMethodOptions.Mobile
+                                     )
+      companyUtr                  <-
+        getOptionalPageValue(
+          answers,
+          CompanyUtrPage(id, namespace),
+          CompanyUtrYesNoPage(id, namespace)
+        )
+      companyCrn                  <-
+        getOptionalPageValue(
+          answers,
+          CompanyCrnPage(id, namespace),
+          CompanyCrnYesNoPage(id, namespace)
+        )
+      companyWorksReferenceNumber <-
+        getOptionalPageValue(
+          answers,
+          CompanyWorksReferencePage(id, namespace),
+          CompanyWorksReferenceYesNoPage(id, namespace)
+        )
+
+    } yield ValidatedCompany(
+      companyName,
+      companyAddress,
+      companyContactMethodOptions,
+      companyEmail,
+      companyPhone,
+      companyMobile,
+      companyUtr,
+      companyCrn,
+      companyWorksReferenceNumber
+    )
+
   def buildForAmend(answers: UserAnswers): Either[ValidationError, ValidatedCompany] =
     buildCompany(
       answers,
@@ -56,47 +127,86 @@ object ValidatedCompany extends Validation {
     for {
       _                           <- validateType(answers)
       companyName                 <- companyName
-      companyAddress              <- getOptionalPageValue(answers, CompanyAddressPage, CompanyAddressYesNoPage)
+      companyAddress              <- getOptionalPageValue(
+                                       answers,
+                                       CompanyAddressPage,
+                                       CompanyAddressYesNoPage
+                                     )
       companyContactMethodOptions <-
-        getOptionalPageValue(answers, CompanyContactMethodOptionsPage, AddCompanyContactMethodsYesNoPage).flatMap {
+        getOptionalPageValue(
+          answers,
+          CompanyContactMethodOptionsPage,
+          AddCompanyContactMethodsYesNoPage
+        ).flatMap {
           case Some(methods) if methods.nonEmpty =>
             Right(Some(methods))
-
-          case Some(_) =>
+          case Some(_)                           =>
             Left(InvalidAnswer(CompanyContactMethodOptionsPage))
-
-          case None =>
+          case None                              =>
             Right(None)
         }
-
-      companyEmail  <-
-        getContactPageValue(answers, companyContactMethodOptions, CompanyEmailAddressPage, ContactMethodOptions.Email)
-      companyPhone  <-
-        getContactPageValue(answers, companyContactMethodOptions, CompanyPhoneNumberPage, ContactMethodOptions.Phone)
-      companyMobile <-
-        getContactPageValue(answers, companyContactMethodOptions, CompanyMobileNumberPage, ContactMethodOptions.Mobile)
-
-      companyUtr <- getOptionalPageValue(answers, CompanyUtrPage, CompanyUtrYesNoPage)
-      companyCrn <- getOptionalPageValue(answers, CompanyCrnPage, CompanyCrnYesNoPage)
-
+      companyEmail                <- getContactPageValue(
+                                       answers,
+                                       companyContactMethodOptions,
+                                       CompanyEmailAddressPage,
+                                       ContactMethodOptions.Email
+                                     )
+      companyPhone                <- getContactPageValue(
+                                       answers,
+                                       companyContactMethodOptions,
+                                       CompanyPhoneNumberPage,
+                                       ContactMethodOptions.Phone
+                                     )
+      companyMobile               <- getContactPageValue(
+                                       answers,
+                                       companyContactMethodOptions,
+                                       CompanyMobileNumberPage,
+                                       ContactMethodOptions.Mobile
+                                     )
+      companyUtr                  <-
+        getOptionalPageValue(
+          answers,
+          CompanyUtrPage,
+          CompanyUtrYesNoPage
+        )
+      companyCrn                  <-
+        getOptionalPageValue(
+          answers,
+          CompanyCrnPage,
+          CompanyCrnYesNoPage
+        )
       companyWorksReferenceNumber <-
-        getOptionalPageValue(answers, CompanyWorksReferencePage, CompanyWorksReferenceYesNoPage)
+        getOptionalPageValue(
+          answers,
+          CompanyWorksReferencePage,
+          CompanyWorksReferenceYesNoPage
+        )
 
     } yield ValidatedCompany(
-      companyName = companyName,
-      companyAddress = companyAddress,
-      companyContactMethodOptions = companyContactMethodOptions,
-      companyEmail = companyEmail,
-      companyPhone = companyPhone,
-      companyMobile = companyMobile,
-      companyUtr = companyUtr,
-      companyCrn = companyCrn,
-      companyWorksReferenceNumber = companyWorksReferenceNumber
+      companyName,
+      companyAddress,
+      companyContactMethodOptions,
+      companyEmail,
+      companyPhone,
+      companyMobile,
+      companyUtr,
+      companyCrn,
+      companyWorksReferenceNumber
     )
 
   private def validateType(answers: UserAnswers): Either[ValidationError, Unit] =
     getPageValue(answers, TypeOfSubcontractorPage).flatMap {
       case TypeOfSubcontractor.Limitedcompany => Right(())
       case _                                  => Left(InvalidAnswer(TypeOfSubcontractorPage))
+    }
+
+  private def validateType(
+    answers: UserAnswers,
+    id: String,
+    namespace: JourneyNamespace
+  ): Either[ValidationError, Unit] =
+    getPageValue(answers, TypeOfSubcontractorPage(id, namespace)).flatMap {
+      case TypeOfSubcontractor.Limitedcompany => Right(())
+      case _                                  => Left(InvalidAnswer(TypeOfSubcontractorPage(id, namespace)))
     }
 }

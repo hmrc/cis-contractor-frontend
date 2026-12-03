@@ -594,6 +594,7 @@ class VerificationService @Inject() (
       case Some(id) =>
         SubcontractorCleanup
           .removeVerifyJourney(userAnswers, id)
+          .flatMap(_.remove(VerificationSubmissionDetailsPage(id)))
           .fold(
             ex => {
               logger.error("[VerificationService][resetUserAnswers] - failed to remove nested verify journey", ex)
@@ -607,15 +608,13 @@ class VerificationService @Inject() (
             logger.warn("CisId not found in session data, skipping UserAnswers reset")
             Future.successful(())
 
-          case Some(cisId) =>
-            UserAnswers(userAnswers.id)
-              .set(CisIdQuery, cisId)
+          case Some(_) =>
+            SubcontractorCleanup
+              .removeVerifyJourney(userAnswers)
+              .flatMap(_.remove(VerificationSubmissionDetailsPage))
               .fold(
                 ex => {
-                  logger.error(
-                    "[VerificationService][resetUserAnswers] - failed to set CisIdQuery on reset userAnswers",
-                    ex
-                  )
+                  logger.error("[VerificationService][resetUserAnswers] - failed to reset userAnswers", ex)
                   Future.successful(())
                 },
                 persistResetAnswers

@@ -27,15 +27,17 @@ import repositories.SessionRepository
 import services.CisManageService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import controllers.add.routes as addSubcontractorRoutes
+import utils.DefaultSubcontractorCleanupService
 
 import javax.inject.Inject
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
 class IndexController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   identify: IdentifierAction,
   getData: DataRetrievalAction,
+  subcontractorCleanupService: DefaultSubcontractorCleanupService,
   override protected val sessionRepository: SessionRepository,
   override protected val cisManageService: CisManageService
 )(implicit ec: ExecutionContext)
@@ -45,9 +47,16 @@ class IndexController @Inject() (
     with Logging {
 
   def onPageLoad(): Action[AnyContent] = (identify andThen getData).async { implicit request =>
-    val userAnswers = UserAnswers(request.userId)
 
-    withAgentClientChecks(request.userId, request.isAgent, userAnswers)
+    val userAnswers = request.userAnswers match {
+      case Some(existingAnswers) =>
+        Future.fromTry(subcontractorCleanupService.clean(existingAnswers))
+      case None                  =>
+        Future.successful(UserAnswers(request.userId))
+    }
+
+    userAnswers
+      .flatMap(answers => withAgentClientChecks(request.userId, request.isAgent, answers))
       .map {
         case Left(redirect) => redirect
         case Right(_)       => Redirect(addSubcontractorRoutes.TypeOfSubcontractorController.onPageLoad(NormalMode))

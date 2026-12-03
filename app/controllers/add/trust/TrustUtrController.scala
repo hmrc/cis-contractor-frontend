@@ -20,18 +20,19 @@ import controllers.actions.*
 import controllers.helpers.SubcontractorNameDisplayHelper
 import forms.add.trust.TrustUtrFormProvider
 import models.requests.DataRequest
-import models.{AmendMode, FinalValidationMode, Mode}
+import models.*
 import navigation.Navigator
 import pages.add.trust.{TrustUtrPage, TrustUtrYesNoPage}
 import pages.finalvalidation.FinalValidationBaseUtrPage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
 import services.{SubcontractorService, YesOrNoPageGuardService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.add.trust.TrustUtrView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -42,6 +43,7 @@ class TrustUtrController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: TrustUtrFormProvider,
   subcontractorService: SubcontractorService,
   redirectVerifiedSubcontractor: RedirectVerifiedSubcontractorAction,
@@ -64,6 +66,18 @@ class TrustUtrController @Inject() (
       navigator.nextPage(TrustUtrPage, mode, updatedAnswers)
     )
 
+  // Multi-tab
+  private def saveAndContinue(
+    mode: Mode,
+    value: String,
+    id: String,
+    namespace: JourneyNamespace
+  )(implicit request: DataRequest[?]): Future[Result] =
+    for {
+      updatedAnswers <- Future.fromTry(request.userAnswers.set(TrustUtrPage(id, namespace), value))
+      _              <- sessionRepository.set(updatedAnswers)
+    } yield Redirect(navigator.nextPage(TrustUtrPage(id, namespace), mode, updatedAnswers))
+
   def onPageLoad(mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen redirectVerifiedSubcontractor) { implicit request =>
       val yesOrNoPage       = TrustUtrYesNoPage
@@ -76,7 +90,7 @@ class TrustUtrController @Inject() (
             case None        => form
             case Some(value) => form.fill(value)
           }
-          val result       = Ok(view(preparedForm, mode, trustName))
+          val result       = Ok(view(preparedForm, mode, trustName, routes.TrustUtrController.onSubmit(mode)))
           yesOrNoPageGuardService.yesOrNoPageRoute(result, yesOrNoPageOption, yesOrNoPage, mode)
         }
         .getOrElse {
@@ -93,7 +107,10 @@ class TrustUtrController @Inject() (
           form
             .bindFromRequest()
             .fold(
-              formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, trustName))),
+              formWithErrors =>
+                Future.successful(
+                  BadRequest(view(formWithErrors, mode, trustName, routes.TrustUtrController.onSubmit(mode)))
+                ),
               value =>
                 val prevValue = request.userAnswers.get(TrustUtrPage)
                 val baseValue = request.userAnswers.get(FinalValidationBaseUtrPage)
@@ -112,7 +129,9 @@ class TrustUtrController @Inject() (
                             key = "value",
                             message = "trustUtr.error.duplicate"
                           )
-                        Future.successful(BadRequest(view(errorForm, mode, trustName)))
+                        Future.successful(
+                          BadRequest(view(errorForm, mode, trustName, routes.TrustUtrController.onSubmit(mode)))
+                        )
                       case false =>
                         saveAndContinue(mode, value)
                     }
@@ -123,5 +142,80 @@ class TrustUtrController @Inject() (
           logger.error(s"[TrustUtrController][onSubmit] - TrustNamePage missing from userAnswers")
           Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
         }
+    }
+
+  def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+      val id = flowId.toString
+      if (!request.userAnswers.get(TrustUtrYesNoPage(id, namespace)).contains(true)) {
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      } else {
+        SubcontractorNameDisplayHelper
+          .getTrustDisplayName(request.userAnswers, mode, id, namespace)
+          .map { trustName =>
+            val page         = TrustUtrPage(id, namespace)
+            val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+            Ok(
+              view(
+                preparedForm,
+                mode,
+                trustName,
+                routes.TrustUtrController.onSubmitWithId(flowId, mode)
+              )
+            )
+          }
+          .getOrElse {
+            logger.error(
+              s"[TrustUtrController][onPageLoadWithId] - TrustNamePage missing from userAnswers"
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+      }
+    }
+
+  def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+      val id           = flowId.toString
+      val submitAction = routes.TrustUtrController.onSubmitWithId(flowId, mode)
+      if (!request.userAnswers.get(TrustUtrYesNoPage(id, namespace)).contains(true)) {
+        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+      } else {
+        SubcontractorNameDisplayHelper
+          .getTrustDisplayName(request.userAnswers, mode, id, namespace)
+          .map { name =>
+            form
+              .bindFromRequest()
+              .fold(
+                formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, name, submitAction))),
+                value =>
+                  val prevValue = request.userAnswers.get(TrustUtrPage(id, namespace))
+                  val baseValue = request.userAnswers.get(FinalValidationBaseUtrPage(id))
+
+                  mode match {
+                    case AmendMode if prevValue.contains(value)                                        =>
+                      saveAndContinue(mode, value, id, namespace)
+                    case FinalValidationMode if prevValue.contains(value) || baseValue.contains(value) =>
+                      saveAndContinue(mode, value, id, namespace)
+                    case _                                                                             =>
+                      subcontractorService.isDuplicateUTR(request.userAnswers, value, id, namespace).flatMap {
+                        case true  =>
+                          val errorForm = form
+                            .fill(value)
+                            .withError(
+                              key = "value",
+                              message = "trustUtr.error.duplicate"
+                            )
+                          Future.successful(BadRequest(view(errorForm, mode, name, submitAction)))
+                        case false =>
+                          saveAndContinue(mode, value, id, namespace)
+                      }
+                  }
+              )
+          }
+          .getOrElse {
+            logger.error(s"[TrustUtrController][onSubmitWithId] - TrustNamePage missing from userAnswers")
+            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+          }
+      }
     }
 }
