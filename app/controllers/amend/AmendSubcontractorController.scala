@@ -147,7 +147,6 @@ class AmendSubcontractorController @Inject() (
             Future.successful(recovery)
 
           case Some(amendJourneyType) =>
-
             withAgentClientChecks(
               request.userId,
               request.isAgent,
