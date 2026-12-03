@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers.add
 
 import models.amend.AmendIndividualRemoveDetail
-import models.{AmendMode, CheckMode, Mode, UserAnswers}
+import models.{AmendMode, CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.WorksReferenceNumberYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -27,8 +27,20 @@ import models.info.IndividualAnswers
 
 object WorksReferenceNumberYesNoSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(WorksReferenceNumberYesNoPage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+
+    val worksReferenceNumberYesNoPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(WorksReferenceNumberYesNoPage(id, namespace))
+      case _                           => answers.get(WorksReferenceNumberYesNoPage)
+    }
+
+    worksReferenceNumberYesNoPage.map { answer =>
 
       val value = if (answer) "site.yes" else "site.no"
 
@@ -38,11 +50,13 @@ object WorksReferenceNumberYesNoSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            if answer && mode == AmendMode then
-              controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-                .onPageLoad(AmendIndividualRemoveDetail.WorksReferenceNumber.key)
-                .url
-            else controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoad(mode).url
+            changeUrl.getOrElse(
+              if answer && mode == AmendMode then
+                controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                  .onPageLoad(AmendIndividualRemoveDetail.WorksReferenceNumber.key)
+                  .url
+              else controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoad(mode).url
+            )
           )
             .withVisuallyHiddenText(messages("worksReferenceNumberYesNo.change.hidden"))
             .withAttribute("id" -> "works-reference-number-yes-no")

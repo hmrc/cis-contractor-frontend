@@ -16,24 +16,39 @@
 
 package viewmodels.checkAnswers.add
 
-import models.{AmendMode, CheckMode, Mode, NormalMode, UserAnswers}
+import models.{AmendMode, CheckMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
 import pages.add.AddressOfSubcontractorPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import models.info.IndividualAnswers
+import play.api.mvc.Call
 
 object AddressOfSubcontractorSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(AddressOfSubcontractorPage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[Call] = None,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+
+    val addressOfSubcontractorPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(AddressOfSubcontractorPage(id, namespace))
+      case _                           => answers.get(AddressOfSubcontractorPage)
+    }
+
+    addressOfSubcontractorPage.map { answer =>
       AddressSummaryRow.row(
         address = answer,
         key = "addressOfSubcontractor.checkYourAnswersLabel",
-        changeCall = if (mode == AmendMode) {
-          controllers.add.routes.AddressOfSubcontractorController.redirectToAmendAddressLookup()
-        } else {
-          controllers.add.routes.AddressOfSubcontractorController.redirectToAddressLookup(NormalMode, Some("change"))
-        },
+        changeCall = changeUrl.getOrElse(
+          if (mode == AmendMode) {
+            controllers.add.routes.AddressOfSubcontractorController.redirectToAmendAddressLookup()
+          } else {
+            controllers.add.routes.AddressOfSubcontractorController.redirectToAddressLookup(NormalMode, Some("change"))
+          }
+        ),
         hiddenTextKey = "addressOfSubcontractor.change.hidden",
         id = "address-of-subcontractor"
       )

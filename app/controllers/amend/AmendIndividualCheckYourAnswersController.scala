@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.routes
 import models.JourneyNamespace.AmendSubcontractor
 import models.add.ValidatedSubcontractor
-import models.amend.{AmendJourneyType, OriginalIndividualAnswers}
+import models.amend.{AmendIndividualRemoveDetail, AmendJourneyType, OriginalIndividualAnswers}
 import models.requests.{CisIdDataRequest, DataRequest}
 import models.{AmendMode, UserAnswers}
 import pages.amend.{AmendCheckYourAnswersSubmittedPage, AmendJourneyTypePage}
@@ -267,13 +267,35 @@ class AmendIndividualCheckYourAnswersController @Inject() (
     ua: UserAnswers,
     isVerified: Boolean
   )(implicit messages: Messages): Seq[Option[SummaryListRow]] = { // TODO DTR-9463: Update rows with id
-    val subJourneyId = flowId.toString
-    val nameRows     =
+
+    val id        = Some(flowId.toString)
+    val namespace = Some(AmendSubcontractor)
+    val mode      = AmendMode
+
+    val nameRows =
       if (!isVerified) {
         Seq(
-          IndividualNamesOptionsSummary.row(ua, AmendMode),
-          SubcontractorNameSummary.row(ua, AmendMode),
-          TradingNameOfSubcontractorSummary.row(ua, AmendMode)
+          IndividualNamesOptionsSummary.row(
+            ua,
+            AmendMode,
+            Some(controllers.add.routes.IndividualNamesOptionsController.onPageLoadWithId(flowId, mode).url),
+            id,
+            namespace
+          ),
+          SubcontractorNameSummary.row(
+            ua,
+            AmendMode,
+            Some(controllers.add.routes.SubcontractorNameController.onPageLoadWithId(flowId, mode).url),
+            id,
+            namespace
+          ),
+          TradingNameOfSubcontractorSummary.row(
+            ua,
+            AmendMode,
+            Some(controllers.add.routes.TradingNameOfSubcontractorController.onPageLoadWithId(flowId, mode).url),
+            id,
+            namespace
+          )
         )
       } else {
         Nil
@@ -281,15 +303,50 @@ class AmendIndividualCheckYourAnswersController @Inject() (
 
     val addressRows =
       Seq(
-        SubAddressYesNoSummary.row(ua, AmendMode),
-        AddressOfSubcontractorSummary.row(ua, AmendMode)
+        SubAddressYesNoSummary.row(
+          ua,
+          AmendMode,
+          Some(
+            controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+              .onPageLoad(AmendIndividualRemoveDetail.Address.key)
+              .url
+          ),
+          id,
+          namespace
+        ),
+        AddressOfSubcontractorSummary.row(
+          ua,
+          AmendMode,
+          Some(controllers.add.routes.AddressOfSubcontractorController.redirectToAmendAddressLookupWithId(flowId)),
+          id,
+          namespace
+        )
       )
 
     val utrRows =
       if (!isVerified) {
         Seq(
-          UniqueTaxpayerReferenceYesNoSummary.row(ua, AmendMode),
-          SubcontractorsUniqueTaxpayerReferenceSummary.row(ua, AmendMode)
+          UniqueTaxpayerReferenceYesNoSummary.row(
+            ua,
+            AmendMode,
+            Some(
+              controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.Utr.key)
+                .url
+            ),
+            id,
+            namespace
+          ),
+          SubcontractorsUniqueTaxpayerReferenceSummary.row(
+            ua,
+            AmendMode,
+            true,
+            Some(
+              controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoadWithId(flowId, mode).url
+            ),
+            id,
+            namespace
+          )
         )
       } else {
         Nil
@@ -297,19 +354,85 @@ class AmendIndividualCheckYourAnswersController @Inject() (
 
     val contactRows =
       Seq(
-        AddIndividualContactMethodsYesNoSummary.row(ua, AmendMode),
-        IndividualContactMethodOptionsSummary.row(ua, AmendMode),
-        IndividualEmailAddressSummary.row(ua, AmendMode),
-        IndividualPhoneNumberSummary.row(ua, AmendMode),
-        IndividualMobileNumberSummary.row(ua, AmendMode)
+        AddIndividualContactMethodsYesNoSummary.row(
+          ua,
+          AmendMode,
+          Some(
+            controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+              .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.ContactDetails.key)
+              .url
+          ),
+          id,
+          namespace
+        ),
+        IndividualContactMethodOptionsSummary.row(
+          ua,
+          AmendMode,
+          Some(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, mode).url),
+          id,
+          namespace
+        ),
+        IndividualEmailAddressSummary.row(
+          ua,
+          AmendMode,
+          Some(controllers.add.routes.IndividualEmailAddressController.onPageLoadWithId(flowId, mode).url),
+          id,
+          namespace
+        ),
+        IndividualPhoneNumberSummary.row(
+          ua,
+          AmendMode,
+          Some(controllers.add.routes.IndividualPhoneNumberController.onPageLoadWithId(flowId, mode).url),
+          id,
+          namespace
+        ),
+        IndividualMobileNumberSummary.row(
+          ua,
+          AmendMode,
+          Some(controllers.add.routes.IndividualMobileNumberController.onPageLoadWithId(flowId, mode).url),
+          id,
+          namespace
+        )
       )
 
     val additionalRows =
       Seq(
-        NationalInsuranceNumberYesNoSummary.row(ua, AmendMode),
-        SubNationalInsuranceNumberSummary.row(ua, AmendMode),
-        WorksReferenceNumberYesNoSummary.row(ua, AmendMode),
-        WorksReferenceNumberSummary.row(ua, AmendMode)
+        NationalInsuranceNumberYesNoSummary.row(
+          ua,
+          AmendMode,
+          Some(
+            controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+              .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.NationalInsuranceNumber.key)
+              .url
+          ),
+          id,
+          namespace
+        ),
+        SubNationalInsuranceNumberSummary.row(
+          ua,
+          AmendMode,
+          Some(controllers.add.routes.SubNationalInsuranceNumberController.onPageLoadWithId(flowId, mode).url),
+          id,
+          namespace
+        ),
+        WorksReferenceNumberYesNoSummary.row(
+          ua,
+          AmendMode,
+          Some(
+            controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+              .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.WorksReferenceNumber.key)
+              .url
+          ),
+          id,
+          namespace
+        ),
+        WorksReferenceNumberSummary.row(
+          ua,
+          AmendMode,
+          Some(controllers.add.routes.WorksReferenceNumberController.onPageLoadWithId(flowId, mode).url),
+          id,
+          namespace
+        )
       )
 
     nameRows ++ addressRows ++ contactRows ++ utrRows ++ additionalRows

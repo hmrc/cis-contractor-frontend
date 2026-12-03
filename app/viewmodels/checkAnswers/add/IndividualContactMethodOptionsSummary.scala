@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers.add
 
 import models.contact.ContactMethodOptions
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.IndividualContactMethodOptionsPage
 import play.api.i18n.Messages
 import play.twirl.api.HtmlFormat
@@ -30,8 +30,20 @@ import models.info.IndividualAnswers
 
 object IndividualContactMethodOptionsSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(IndividualContactMethodOptionsPage).map { selectedMethods =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+
+    val individualContactMethodOptionsPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(IndividualContactMethodOptionsPage(id, namespace))
+      case _                           => answers.get(IndividualContactMethodOptionsPage)
+    }
+
+    individualContactMethodOptionsPage.map { selectedMethods =>
       val options =
         ContactMethodOptions
           .ordered(selectedMethods)
@@ -44,7 +56,7 @@ object IndividualContactMethodOptionsSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(mode).url
+            changeUrl.getOrElse(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(mode).url)
           )
             .withVisuallyHiddenText(messages("individualContactMethodOptions.change.hidden"))
             .withAttribute("id" -> "individual-methods-of-contact")

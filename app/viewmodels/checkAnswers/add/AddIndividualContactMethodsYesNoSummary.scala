@@ -16,10 +16,9 @@
 
 package viewmodels.checkAnswers.add
 
-import models.JourneyNamespace.AmendSubcontractor
 import models.amend.AmendIndividualRemoveDetail
 import models.info.IndividualAnswers
-import models.{AmendMode, CheckMode, Mode, UserAnswers}
+import models.{AmendMode, CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.AddIndividualContactMethodsYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -32,33 +31,37 @@ object AddIndividualContactMethodsYesNoSummary {
     answers: UserAnswers,
     mode: Mode = CheckMode,
     changeUrl: Option[String] = None,
-    subJourneyId: Option[String] = None
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
-    subJourneyId
-      .map(id => answers.get(AddIndividualContactMethodsYesNoPage(id, AmendSubcontractor)))
-      .getOrElse(answers.get(AddIndividualContactMethodsYesNoPage))
-      .map { answer =>
-        val value = if (answer) "site.yes" else "site.no"
 
-        SummaryListRowViewModel(
-          key = "addIndividualContactMethodsYesNo.checkYourAnswersLabel",
-          value = ValueViewModel(value),
-          actions = Seq(
-            ActionItemViewModel(
-              "site.change",
-              changeUrl.getOrElse(
-                if answer && mode == AmendMode then
-                  controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-                    .onPageLoad(AmendIndividualRemoveDetail.ContactDetails.key)
-                    .url
-                else controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoad(mode).url
-              )
+    val addIndividualContactMethodsYesNoPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(AddIndividualContactMethodsYesNoPage(id, namespace))
+      case _                           => answers.get(AddIndividualContactMethodsYesNoPage)
+    }
+
+    addIndividualContactMethodsYesNoPage.map { answer =>
+      val value = if (answer) "site.yes" else "site.no"
+
+      SummaryListRowViewModel(
+        key = "addIndividualContactMethodsYesNo.checkYourAnswersLabel",
+        value = ValueViewModel(value),
+        actions = Seq(
+          ActionItemViewModel(
+            "site.change",
+            changeUrl.getOrElse(
+              if answer && mode == AmendMode then
+                controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                  .onPageLoad(AmendIndividualRemoveDetail.ContactDetails.key)
+                  .url
+              else controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoad(mode).url
             )
-              .withVisuallyHiddenText(messages("addIndividualContactMethodsYesNo.change.hidden"))
-              .withAttribute("id" -> "add-individual-contact-details")
           )
+            .withVisuallyHiddenText(messages("addIndividualContactMethodsYesNo.change.hidden"))
+            .withAttribute("id" -> "add-individual-contact-details")
         )
-      }
+      )
+    }
 
   def row(
     answers: IndividualAnswers

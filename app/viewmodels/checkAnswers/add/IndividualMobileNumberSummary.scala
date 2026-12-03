@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.IndividualMobileNumberPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -26,15 +26,27 @@ import models.info.IndividualAnswers
 
 object IndividualMobileNumberSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(IndividualMobileNumberPage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+
+    val individualMobileNumberPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(IndividualMobileNumberPage(id, namespace))
+      case _                           => answers.get(IndividualMobileNumberPage)
+    }
+
+    individualMobileNumberPage.map { answer =>
       SummaryListRowViewModel(
         key = "individualMobileNumber.checkYourAnswersLabel",
         value = ValueViewModel(answer),
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            controllers.add.routes.IndividualMobileNumberController.onPageLoad(mode).url
+            changeUrl.getOrElse(controllers.add.routes.IndividualMobileNumberController.onPageLoad(mode).url)
           )
             .withVisuallyHiddenText(messages("individualMobileNumber.change.hidden"))
             .withAttribute("id" -> "individual-mobile-number")

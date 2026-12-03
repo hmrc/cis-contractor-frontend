@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.TradingNameOfSubcontractorPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.content.Text
@@ -27,21 +27,34 @@ import models.info.IndividualAnswers
 
 object TradingNameOfSubcontractorSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(TradingNameOfSubcontractorPage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] = {
+
+    val tradingNameOfSubcontractorPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(TradingNameOfSubcontractorPage(id, namespace))
+      case _                           => answers.get(TradingNameOfSubcontractorPage)
+    }
+
+    tradingNameOfSubcontractorPage.map { answer =>
       SummaryListRowViewModel(
         key = "tradingNameOfSubcontractor.checkYourAnswersLabel",
         value = ValueViewModel(Text(answer)),
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            controllers.add.routes.TradingNameOfSubcontractorController.onPageLoad(mode).url
+            changeUrl.getOrElse(controllers.add.routes.TradingNameOfSubcontractorController.onPageLoad(mode).url)
           )
             .withVisuallyHiddenText(messages("tradingNameOfSubcontractor.change.hidden"))
             .withAttribute("id" -> "trading-name-of-subcontractor")
         )
       )
     }
+  }
 
   def row(
     answers: IndividualAnswers

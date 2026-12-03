@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers.add
 
 import models.amend.AmendIndividualRemoveDetail
-import models.{AmendMode, CheckMode, Mode, UserAnswers}
+import models.{AmendMode, CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.UniqueTaxpayerReferenceYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -27,8 +27,20 @@ import models.info.IndividualAnswers
 
 object UniqueTaxpayerReferenceYesNoSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(UniqueTaxpayerReferenceYesNoPage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+
+    val uniqueTaxpayerReferenceYesNoPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(UniqueTaxpayerReferenceYesNoPage(id, namespace))
+      case _                           => answers.get(UniqueTaxpayerReferenceYesNoPage)
+    }
+
+    uniqueTaxpayerReferenceYesNoPage.map { answer =>
 
       val value = if (answer) "site.yes" else "site.no"
 
@@ -38,11 +50,13 @@ object UniqueTaxpayerReferenceYesNoSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            if answer && mode == AmendMode then
-              controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-                .onPageLoad(AmendIndividualRemoveDetail.Utr.key)
-                .url
-            else controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoad(mode).url
+            changeUrl.getOrElse(
+              if answer && mode == AmendMode then
+                controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                  .onPageLoad(AmendIndividualRemoveDetail.Utr.key)
+                  .url
+              else controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoad(mode).url
+            )
           )
             .withVisuallyHiddenText(messages("uniqueTaxpayerReferenceYesNo.change.hidden"))
             .withAttribute("id" -> "unique-taxpayer-reference-yes-no")

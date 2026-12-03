@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.SubcontractorsUniqueTaxpayerReferencePage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -29,17 +29,32 @@ import viewmodels.checkAnswers.UtrViewModel
 
 object SubcontractorsUniqueTaxpayerReferenceSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode, showActions: Boolean = true)(implicit
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    showActions: Boolean = true,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit
     messages: Messages
   ): Option[SummaryListRow] =
-    answers.get(SubcontractorsUniqueTaxpayerReferencePage).map { answer =>
+
+    val subcontractorsUniqueTaxpayerReferencePage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(SubcontractorsUniqueTaxpayerReferencePage(id, namespace))
+      case _                           => answers.get(SubcontractorsUniqueTaxpayerReferencePage)
+    }
+
+    subcontractorsUniqueTaxpayerReferencePage.map { answer =>
       val value   = UtrViewModel(answer)
       val actions =
         if (showActions) {
           Seq(
             ActionItemViewModel(
               "site.change",
-              controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoad(mode).url
+              changeUrl.getOrElse(
+                controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoad(mode).url
+              )
             )
               .withVisuallyHiddenText(messages("subcontractorsUniqueTaxpayerReference.change.hidden"))
               .withAttribute("id" -> "subcontractors-unique-taxpayer-reference")

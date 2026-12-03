@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers.add
 
 import models.add.SubcontractorName.format
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.SubcontractorNamePage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.content.Text
@@ -28,8 +28,20 @@ import models.info.IndividualAnswers
 
 object SubcontractorNameSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(SubcontractorNamePage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] = {
+
+    val subcontractorNamePage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(SubcontractorNamePage(id, namespace))
+      case _                           => answers.get(SubcontractorNamePage)
+    }
+
+    subcontractorNamePage.map { answer =>
 
       val fullName = Seq(
         Some(answer.firstName),
@@ -43,12 +55,13 @@ object SubcontractorNameSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            controllers.add.routes.SubcontractorNameController.onPageLoad(mode).url
+            changeUrl.getOrElse(controllers.add.routes.SubcontractorNameController.onPageLoad(mode).url)
           ).withVisuallyHiddenText(messages("subcontractorName.change.hidden"))
             .withAttribute("id" -> "subcontractor-name")
         )
       )
     }
+  }
 
   def row(
     answers: IndividualAnswers
