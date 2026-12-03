@@ -22,7 +22,7 @@ import forms.insufficient.RemoveInsufficientSubcontractorNameYesNoFormProvider
 import models.TypeOfSubcontractor.*
 import models.requests.DataRequest
 import models.{Mode, NormalMode, SubcontractorCurrentVerification, TypeOfSubcontractor, UserAnswers}
-import pages.insufficient.RemoveInsufficientSubcontractorNameYesNoPage
+import pages.insufficient.{RemoveInsufficientSubcontractorNameYesNoForFlowPage, RemoveInsufficientSubcontractorNameYesNoPage}
 import pages.verify.{CurrentVerificationBatchResponsePage, SelectSubcontractorPage, SelectSubcontractorsToReverifyPage, UnverifiedSubcontractorsPage}
 import play.api.Logging
 import play.api.data.Form
@@ -33,6 +33,7 @@ import services.VerificationService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.insufficient.RemoveInsufficientSubcontractorNameYesNoView
 
+import java.util.UUID
 import scala.util.{Success, Try}
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
@@ -46,6 +47,7 @@ class RemoveInsufficientSubcontractorNameYesNoController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   formProvider: RemoveInsufficientSubcontractorNameYesNoFormProvider,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: RemoveInsufficientSubcontractorNameYesNoView
 )(implicit ec: ExecutionContext)
@@ -61,6 +63,12 @@ class RemoveInsufficientSubcontractorNameYesNoController @Inject() (
   private def preparedForm(verificationResourceRef: Long)(implicit request: DataRequest[?]) =
     request.userAnswers
       .get(RemoveInsufficientSubcontractorNameYesNoPage(verificationResourceRef))
+      .fold(form)(form.fill)
+
+  // DTR-9569 Multitab preparedForm
+  private def preparedFormWithId(id: String, verificationResourceRef: Long)(implicit request: DataRequest[?]) =
+    request.userAnswers
+      .get(RemoveInsufficientSubcontractorNameYesNoForFlowPage(id, verificationResourceRef))
       .fold(form)(form.fill)
 
   def onPageLoad(
@@ -147,6 +155,110 @@ class RemoveInsufficientSubcontractorNameYesNoController @Inject() (
         )
     }
 
+  // DTR-9569 MultiTab onPageLoad
+  def onPageLoadWithId(
+    flowId: UUID,
+    verificationResourceRef: Long = -1L,
+    mode: Mode = NormalMode
+  ): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) { implicit request =>
+      val id         = flowId.toString
+      val formAction =
+        Some(routes.RemoveInsufficientSubcontractorNameYesNoController.onSubmitWithId(flowId, verificationResourceRef))
+
+      val subcontractorName =
+        getSubcontractorNameWithId(id, request, verificationResourceRef)
+
+      Ok(
+        view(
+          preparedFormWithId(id, verificationResourceRef),
+          mode,
+          subcontractorName,
+          verificationResourceRef,
+          formAction
+        )
+      )
+    }
+
+  def onSubmitWithId(
+    flowId: UUID,
+    verificationResourceRef: Long = -1L,
+    mode: Mode = NormalMode
+  ): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        val id         = flowId.toString
+        val formAction =
+          Some(
+            routes.RemoveInsufficientSubcontractorNameYesNoController.onSubmitWithId(flowId, verificationResourceRef)
+          )
+
+        val subcontractorName =
+          getSubcontractorNameWithId(id, request, verificationResourceRef)
+
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors =>
+              Future.successful(
+                BadRequest(
+                  view(
+                    formWithErrors,
+                    mode,
+                    subcontractorName,
+                    verificationResourceRef,
+                    formAction
+                  )
+                )
+              ),
+            value =>
+              val subcontractorIdOpt = for {
+                batch        <- request.userAnswers.get(CurrentVerificationBatchResponsePage(id))
+                verification <- batch.verifications.find(_.verificationResourceRef.contains(verificationResourceRef))
+                subId        <- verification.subcontractorId
+              } yield subId.toString
+
+              for {
+                updatedAnswers <-
+                  Future.fromTry(
+                    request.userAnswers.set(
+                      RemoveInsufficientSubcontractorNameYesNoForFlowPage(id, verificationResourceRef),
+                      value
+                    )
+                  )
+
+                cleanedAnswers <-
+                  Future.fromTry(
+                    if (value) {
+                      removeSubcontractorFromSelectionWithId(
+                        id,
+                        updatedAnswers,
+                        verificationResourceRef,
+                        subcontractorIdOpt
+                      )
+                    } else {
+                      updatedAnswers
+                        .remove(RemoveInsufficientSubcontractorNameYesNoForFlowPage(id, verificationResourceRef))
+                    }
+                  )
+
+                _ <- sessionRepository.set(cleanedAnswers)
+
+                redirect <-
+                  if (value) {
+                    deleteAndRedirectWithId(flowId, cleanedAnswers, verificationResourceRef)
+                  } else {
+                    Future.successful(
+                      Redirect(
+                        controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController
+                          .onPageLoadWithId(flowId)
+                      )
+                    )
+                  }
+              } yield redirect
+          )
+    }
+
   private def removeSubcontractorFromSelection(
     userAnswers: UserAnswers,
     verificationResourceRef: Long,
@@ -170,6 +282,37 @@ class RemoveInsufficientSubcontractorNameYesNoController @Inject() (
 
     withSelectionsRemoved.flatMap(
       _.remove(RemoveInsufficientSubcontractorNameYesNoPage(verificationResourceRef))
+    )
+  }
+
+  // DTR-9569 removeSubcontractorFromSelection UUID scoped
+  private def removeSubcontractorFromSelectionWithId(
+    subjourneyId: String,
+    userAnswers: UserAnswers,
+    verificationResourceRef: Long,
+    subcontractorId: Option[String]
+  ): Try[UserAnswers] = {
+    val withSelectionsRemoved =
+      subcontractorId.fold[Try[UserAnswers]](Success(userAnswers)) { subcontractorId =>
+        for {
+          afterSelect   <-
+            userAnswers
+              .get(SelectSubcontractorPage(subjourneyId))
+              .fold[Try[UserAnswers]](Success(userAnswers))(selected =>
+                userAnswers.set(SelectSubcontractorPage(subjourneyId), selected.filterNot(_.id == subcontractorId))
+              )
+          afterReverify <-
+            afterSelect
+              .get(SelectSubcontractorsToReverifyPage(subjourneyId))
+              .fold[Try[UserAnswers]](Success(afterSelect))(selected =>
+                afterSelect
+                  .set(SelectSubcontractorsToReverifyPage(subjourneyId), selected.filterNot(_.id == subcontractorId))
+              )
+        } yield afterReverify
+      }
+
+    withSelectionsRemoved.flatMap(
+      _.remove(RemoveInsufficientSubcontractorNameYesNoForFlowPage(subjourneyId, verificationResourceRef))
     )
   }
 
@@ -224,6 +367,65 @@ class RemoveInsufficientSubcontractorNameYesNoController @Inject() (
         }
     }
 
+  // DTR-9569 deleteAndRedirect ID overload
+  private def deleteAndRedirectWithId(
+    flowId: UUID,
+    userAnswers: models.UserAnswers,
+    verificationResourceRef: Long
+  )(implicit request: DataRequest[?]): Future[play.api.mvc.Result] = {
+    val id = flowId.toString
+
+    if (verificationResourceRef < 0) {
+      logger.error(
+        s"[RemoveInsufficientSubcontractorNameYesNoController][deleteAndRedirectWithId] - invalid verificationResourceRef=$verificationResourceRef"
+      )
+      Future.successful(recoveryRedirect)
+    } else {
+      verificationService
+        .deleteVerification(userAnswers, verificationResourceRef, Some(id))
+        .flatMap {
+          case response if response.verificationsCounter.exists(_ > 0) =>
+            checkVerificationBatchReadinessWithId(flowId).flatMap {
+              case Some(updatedAnswers) =>
+                verificationService
+                  .refreshNewestVerificationBatch(updatedAnswers, Some(id))
+                  .map(_ =>
+                    Redirect(
+                      controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController
+                        .onPageLoadWithId(flowId)
+                    )
+                  )
+
+              case None =>
+                logger.error(
+                  "[RemoveInsufficientSubcontractorNameYesNoController][deleteAndRedirectWithId] - " +
+                    s"userAnswers missing or batch readiness check failed, verificationResourceRef=$verificationResourceRef"
+                )
+                Future.successful(recoveryRedirect)
+            }
+
+          case response if response.verificationsCounter.contains(0L) =>
+            verificationService
+              .getCurrentVerificationBatch(userAnswers, Some(id))
+              .flatMap(refreshNewestBatchAndRedirectToVerificationSelectionWithId(flowId, _))
+
+          case _ =>
+            logger.error(
+              s"[RemoveInsufficientSubcontractorNameYesNoController][deleteAndRedirectWithId] - " +
+                s"unexpected verificationsCounter after delete, verificationResourceRef=$verificationResourceRef"
+            )
+            Future.successful(recoveryRedirect)
+        }
+        .recover { case e =>
+          logger.error(
+            s"[RemoveInsufficientSubcontractorNameYesNoController.deleteAndRedirectWithId] Failed to delete verificationResourceRef=$verificationResourceRef",
+            e
+          )
+          recoveryRedirect
+        }
+    }
+  }
+
   private def checkVerificationBatchReadiness()(implicit request: DataRequest[?]): Future[Option[models.UserAnswers]] =
     sessionRepository
       .get(request.userId)
@@ -231,6 +433,22 @@ class RemoveInsufficientSubcontractorNameYesNoController @Inject() (
         case Some(updatedAnswers) =>
           logger.info("Remove Insufficient verification batch readiness check")
           checkVerificationBatchReadinessController.updateVerificationBatchReadiness(updatedAnswers)
+
+        case None =>
+          Future.successful(None)
+      }
+
+  // DTR-9569 checkVerificationBatchReadiness ID overload
+  private def checkVerificationBatchReadinessWithId(
+    flowId: UUID
+  )(implicit request: DataRequest[?]): Future[Option[models.UserAnswers]] =
+    sessionRepository
+      .get(request.userId)
+      .flatMap {
+        case Some(updatedAnswers) =>
+          logger.info(s"Remove Insufficient verification batch readiness check, flowId=$flowId")
+          checkVerificationBatchReadinessController
+            .updateVerificationBatchReadiness(updatedAnswers, Some(flowId.toString))
 
         case None =>
           Future.successful(None)
@@ -252,11 +470,40 @@ class RemoveInsufficientSubcontractorNameYesNoController @Inject() (
         Redirect(redirect)
       }
 
+  // DTR-9569 refreshNewestBatchAndRedirectToVerificationSelection ID overload
+  private def refreshNewestBatchAndRedirectToVerificationSelectionWithId(
+    flowId: UUID,
+    userAnswers: models.UserAnswers
+  )(implicit request: DataRequest[?]): Future[play.api.mvc.Result] = {
+    val id = flowId.toString
+    verificationService
+      .refreshNewestVerificationBatch(userAnswers, Some(id))
+      .map { updatedAnswers =>
+        val redirect =
+          if (updatedAnswers.get(UnverifiedSubcontractorsPage(id)).exists(_.nonEmpty)) {
+            controllers.verify.routes.SelectSubcontractorController.onPageLoadWithId(flowId, NormalMode)
+          } else {
+            controllers.verify.routes.SelectSubcontractorsToReverifyController.onPageLoadWithId(flowId, NormalMode)
+          }
+
+        Redirect(redirect)
+      }
+  }
+
   private def getSubcontractorName(
     request: DataRequest[?],
     verificationResourceRef: Long
   )(implicit messages: Messages): String =
     nameFromCurrentBatch(request, verificationResourceRef)
+      .getOrElse(messages("verify.noName"))
+
+  // DTR-9569 getSubcontractorName ID overload
+  private def getSubcontractorNameWithId(
+    id: String,
+    request: DataRequest[?],
+    verificationResourceRef: Long
+  )(implicit messages: Messages): String =
+    nameFromCurrentBatchWithId(id, request, verificationResourceRef)
       .getOrElse(messages("verify.noName"))
 
   private def nameFromCurrentBatch(request: DataRequest[?], verificationResourceRef: Long): Option[String] =
@@ -265,6 +512,24 @@ class RemoveInsufficientSubcontractorNameYesNoController @Inject() (
     } else {
       for {
         batch         <- request.userAnswers.get(CurrentVerificationBatchResponsePage)
+        verification  <- batch.verifications.find(_.verificationResourceRef.contains(verificationResourceRef))
+        subId         <- verification.subcontractorId
+        subcontractor <- batch.subcontractors.find(_.subcontractorId == subId)
+        name          <- displayName(subcontractor)
+      } yield name
+    }
+
+  // DTR-9569 nameFromCurrentBatch ID overload
+  private def nameFromCurrentBatchWithId(
+    id: String,
+    request: DataRequest[?],
+    verificationResourceRef: Long
+  ): Option[String] =
+    if (verificationResourceRef < 0) {
+      None
+    } else {
+      for {
+        batch         <- request.userAnswers.get(CurrentVerificationBatchResponsePage(id))
         verification  <- batch.verifications.find(_.verificationResourceRef.contains(verificationResourceRef))
         subId         <- verification.subcontractorId
         subcontractor <- batch.subcontractors.find(_.subcontractorId == subId)

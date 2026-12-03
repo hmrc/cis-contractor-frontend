@@ -20,18 +20,19 @@ import controllers.actions.*
 import forms.insufficient.ProceedInsufficientSubcontractorNameYesNoFormProvider
 import models.Mode
 import navigation.verify.VerifyNavigator
-import pages.insufficient.ProceedInsufficientSubcontractorNameYesNoPage
+import pages.insufficient.{ProceedInsufficientSubcontractorNameYesNoForFlowPage, ProceedInsufficientSubcontractorNameYesNoPage}
 import pages.verify.CurrentVerificationBatchResponsePage
 import play.api.Logging
 import play.api.data.Form
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.VerificationService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.insufficient.ProceedInsufficientSubcontractorNameYesNoView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -44,6 +45,7 @@ class ProceedInsufficientSubcontractorNameYesNoController @Inject() (
   requireData: DataRequiredAction,
   formProvider: ProceedInsufficientSubcontractorNameYesNoFormProvider,
   verificationBatchService: VerificationService,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: ProceedInsufficientSubcontractorNameYesNoView
 )(implicit ec: ExecutionContext)
@@ -58,7 +60,6 @@ class ProceedInsufficientSubcontractorNameYesNoController @Inject() (
 
   def onPageLoad(subcontractorId: Long, mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData) { implicit request =>
-
       val page =
         ProceedInsufficientSubcontractorNameYesNoPage(subcontractorId.toString)
 
@@ -196,4 +197,164 @@ class ProceedInsufficientSubcontractorNameYesNoController @Inject() (
         recoveryRedirect
       }
     }
+
+  //  DTR-9569: MultiTab
+  def onPageLoadWithId(flowId: UUID, subcontractorId: Long, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) { implicit request =>
+      val id         = flowId.toString
+      val formAction =
+        Some(routes.ProceedInsufficientSubcontractorNameYesNoController.onSubmitWithId(flowId, subcontractorId))
+      val page       =
+        ProceedInsufficientSubcontractorNameYesNoForFlowPage(id, subcontractorId.toString)
+
+      request.userAnswers
+        .get(CurrentVerificationBatchResponsePage(id))
+        .flatMap { batch =>
+          batch.subcontractors
+            .find(_.subcontractorId == subcontractorId)
+            .map { subcontractor =>
+
+              val verification =
+                batch.verifications.find(
+                  _.subcontractorId.contains(subcontractorId)
+                )
+
+              if (verification.exists(_.proceed.exists(_.trim.equalsIgnoreCase("Y")))) {
+                Redirect(
+                  navigator.nextPage(
+                    page,
+                    mode,
+                    request.userAnswers
+                  )
+                )
+              } else {
+                val preparedForm =
+                  request.userAnswers
+                    .get(page)
+                    .fold(form)(form.fill)
+
+                Ok(
+                  view(
+                    preparedForm,
+                    mode,
+                    subcontractor.displayName,
+                    subcontractorId,
+                    formAction
+                  )
+                )
+              }
+            }
+        }
+        .getOrElse {
+          logger.error(
+            "[ProceedInsufficientSubcontractorNameYesNoController][onPageLoadWithId] - " +
+              s"CurrentVerificationBatchResponsePage missing or subcontractor not in batch, subcontractorId=$subcontractorId"
+          )
+          recoveryRedirect
+        }
+    }
+
+  def onSubmitWithId(flowId: UUID, subcontractorId: Long, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        val id         = flowId.toString
+        val formAction =
+          Some(routes.ProceedInsufficientSubcontractorNameYesNoController.onSubmitWithId(flowId, subcontractorId))
+        val result     =
+          (
+            request.userAnswers.get(VerifyCisIdQuery(id)),
+            request.userAnswers.get(CurrentVerificationBatchResponsePage(id))
+          ) match {
+            case (Some(cisId), Some(batch)) =>
+              batch.subcontractors
+                .find(_.subcontractorId == subcontractorId)
+                .map { subcontractor =>
+                  form
+                    .bindFromRequest()
+                    .fold(
+                      formWithErrors =>
+                        Future.successful(
+                          BadRequest(
+                            view(
+                              formWithErrors,
+                              mode,
+                              subcontractor.displayName,
+                              subcontractorId,
+                              formAction
+                            )
+                          )
+                        ),
+                      value =>
+                        if (value) {
+                          for {
+                            _                         <-
+                              verificationBatchService.proceedInsufficientVerification(cisId, subcontractorId, batch)
+                            updatedAnswers            <-
+                              Future.fromTry(
+                                request.userAnswers
+                                  .set(
+                                    ProceedInsufficientSubcontractorNameYesNoForFlowPage(id, subcontractorId.toString),
+                                    value
+                                  )
+                              )
+                            uaWithUpdatedCurrentBatch <-
+                              verificationBatchService.getCurrentVerificationBatch(updatedAnswers, Some(id))
+                            uaWithNewestBatch         <-
+                              verificationBatchService
+                                .refreshNewestVerificationBatch(uaWithUpdatedCurrentBatch, Some(id))
+                            _                         <- sessionRepository.set(uaWithNewestBatch)
+                          } yield Redirect(
+                            navigator.nextPage(
+                              ProceedInsufficientSubcontractorNameYesNoForFlowPage(id, subcontractorId.toString),
+                              mode,
+                              uaWithNewestBatch
+                            )
+                          )
+                        } else {
+                          for {
+                            updatedAnswers <-
+                              Future.fromTry(
+                                request.userAnswers
+                                  .set(
+                                    ProceedInsufficientSubcontractorNameYesNoForFlowPage(id, subcontractorId.toString),
+                                    value
+                                  )
+                              )
+                            _              <- sessionRepository.set(updatedAnswers)
+                          } yield Redirect(
+                            navigator.nextPage(
+                              ProceedInsufficientSubcontractorNameYesNoForFlowPage(id, subcontractorId.toString),
+                              mode,
+                              updatedAnswers
+                            )
+                          )
+                        }
+                    )
+                }
+                .getOrElse {
+                  logger.error(
+                    "[ProceedInsufficientSubcontractorNameYesNoController][onSubmitWithId] - " +
+                      s"subcontractor not in CurrentVerificationBatchResponsePage, subcontractorId=$subcontractorId"
+                  )
+                  Future.successful(recoveryRedirect)
+                }
+
+            case _ =>
+              logger.error(
+                "[ProceedInsufficientSubcontractorNameYesNoController][onSubmitWithId] - " +
+                  "VerifyCisIdQuery or CurrentVerificationBatchResponsePage missing from userAnswers"
+              )
+              Future.successful(recoveryRedirect)
+          }
+
+        result.recover { case ex =>
+          logger.error(
+            s"[ProceedInsufficientSubcontractorNameYesNoController][onSubmitWithId] Failed to submit insufficient verification for subcontractorId=$subcontractorId",
+            ex
+          )
+
+          recoveryRedirect
+        }
+    }
+
 }
