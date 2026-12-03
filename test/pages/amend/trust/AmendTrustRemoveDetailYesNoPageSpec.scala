@@ -262,7 +262,10 @@ class AmendTrustRemoveDetailYesNoPageSpec extends PageBehaviours {
         .value
 
       val updatedUserAnswers =
-        userAnswers.set(AmendTrustRemoveDetailYesNoPage(AmendTrustRemoveDetail.ContactDetails, Some(id)), true).success.value
+        userAnswers
+          .set(AmendTrustRemoveDetailYesNoPage(AmendTrustRemoveDetail.ContactDetails, Some(id)), true)
+          .success
+          .value
 
       updatedUserAnswers.get(TrustContactMethodOptionsPage(id, journeyNamespace)) mustBe None
       updatedUserAnswers.get(TrustEmailAddressPage(id, journeyNamespace)) mustBe None
@@ -293,7 +296,10 @@ class AmendTrustRemoveDetailYesNoPageSpec extends PageBehaviours {
         .value
 
       val updatedUserAnswers =
-        userAnswers.set(AmendTrustRemoveDetailYesNoPage(AmendTrustRemoveDetail.ContactDetails, Some(id)), false).success.value
+        userAnswers
+          .set(AmendTrustRemoveDetailYesNoPage(AmendTrustRemoveDetail.ContactDetails, Some(id)), false)
+          .success
+          .value
 
       updatedUserAnswers.get(TrustContactMethodOptionsPage(id, journeyNamespace)) mustBe Some(
         Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)

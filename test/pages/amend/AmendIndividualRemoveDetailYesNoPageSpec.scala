@@ -273,7 +273,6 @@ class AmendIndividualRemoveDetailYesNoPageSpec extends PageBehaviours {
         "WR-001"
       )
     ).foreach { case (contractorDetail, selectedDetailPage, screenerPage, amendIndividualRemoveDetail, dummyDetail) =>
-
       s"when contractorDetail is '$contractorDetail'" - {
 
         s"cleanup: must remove $contractorDetail userAnswers and set its screener page to No when Yes is selected" in {

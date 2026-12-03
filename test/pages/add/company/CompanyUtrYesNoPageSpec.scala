@@ -39,7 +39,7 @@ class CompanyUtrYesNoPageSpec extends PageBehaviours {
   }
 
   "CompanyUtrYesNoPage with id" - {
-    val id = "testId"
+    val id        = "testId"
     val namespace = JourneyNamespace.AddSubcontractor
 
     beRetrievable[Boolean](CompanyUtrYesNoPage(id, namespace))
@@ -50,12 +50,14 @@ class CompanyUtrYesNoPageSpec extends PageBehaviours {
       val userAnswers =
         emptyUserAnswers
           .set(CompanyUtrPage(id, namespace), "7777777777")
-          .success.value
+          .success
+          .value
 
       val updatedUserAnswers =
         userAnswers
           .set(CompanyUtrYesNoPage(id, namespace), false)
-          .success.value
+          .success
+          .value
 
       updatedUserAnswers.get(CompanyUtrPage(id, namespace)) mustBe None
     }

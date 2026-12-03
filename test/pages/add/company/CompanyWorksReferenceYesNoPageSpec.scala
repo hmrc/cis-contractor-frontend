@@ -33,19 +33,21 @@ class CompanyWorksReferenceYesNoPageSpec extends PageBehaviours {
       val userAnswers =
         emptyUserAnswers
           .set(CompanyWorksReferencePage, "WR-001")
-          .success.value
+          .success
+          .value
 
       val updatedUserAnswers =
         userAnswers
           .set(CompanyWorksReferenceYesNoPage, false)
-          .success.value
+          .success
+          .value
 
       updatedUserAnswers.get(CompanyWorksReferencePage) mustBe None
     }
   }
 
   "CompanyWorksReferenceYesNoPage with id" - {
-    val id = "testId"
+    val id        = "testId"
     val namespace = JourneyNamespace.AddSubcontractor
 
     beRetrievable[Boolean](CompanyWorksReferenceYesNoPage(id, namespace))
@@ -58,12 +60,14 @@ class CompanyWorksReferenceYesNoPageSpec extends PageBehaviours {
       val userAnswers =
         emptyUserAnswers
           .set(CompanyWorksReferencePage(id, namespace), "WR-001")
-          .success.value
+          .success
+          .value
 
       val updatedUserAnswers =
         userAnswers
           .set(CompanyWorksReferenceYesNoPage(id, namespace), false)
-          .success.value
+          .success
+          .value
 
       updatedUserAnswers.get(CompanyWorksReferencePage(id, namespace)) mustBe None
     }

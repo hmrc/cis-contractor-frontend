@@ -31,7 +31,7 @@ class CompanyUtrPageSpec extends PageBehaviours {
   }
 
   "CompanyUtrPage with id" - {
-    val id = "testId"
+    val id        = "testId"
     val namespace = JourneyNamespace.AddSubcontractor
 
     beRetrievable[String](CompanyUtrPage(id, namespace))

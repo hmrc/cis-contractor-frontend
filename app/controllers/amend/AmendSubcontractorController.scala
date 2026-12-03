@@ -129,10 +129,10 @@ class AmendSubcontractorController @Inject() (
     }
 
   def onPageLoadWithId(
-                        flowId: UUID,
-                        subbieResourceRef: Long,
-                        journeyType: String
-                      ): Action[AnyContent] =
+    flowId: UUID,
+    subbieResourceRef: Long,
+    journeyType: String
+  ): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
       implicit request =>
         val subJourneyId = flowId.toString
