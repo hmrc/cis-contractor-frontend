@@ -17,7 +17,7 @@
 package controllers.actions
 
 import base.SpecBase
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace.{AddSubcontractor, AmendSubcontractor}
 import models.{EmployerReference, UserAnswers}
 import models.requests.{DataRequest, IdentifierRequest}
 import models.response.CisTaxpayerResponse
@@ -229,7 +229,7 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
       val answers = emptyUserAnswers.set(AmendCisIdQuery(flowId.toString), cisId).success.value
 
       val result = new MultiTabAction(service)
-        .forAmendJourney(flowId)
+        .forJourney(flowId, AmendSubcontractor)
         .invokeBlock(
           journeyRequest(answers),
           _ => Future.successful(Results.Ok)
@@ -240,10 +240,10 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
 
     "sends the user to Journey Recovery when add cisId is present but amend cisId is missing" in {
       val service = mock[CisTaxpayerService]
-      val answers = emptyUserAnswers.set(CisIdQuery(flowId.toString), cisId).success.value
+      val answers = emptyUserAnswers.set(CisIdQuery(flowId.toString, AmendSubcontractor), cisId).success.value
 
       val result = new MultiTabAction(service)
-        .forAmendJourney(flowId)
+        .forJourney(flowId, AmendSubcontractor)
         .invokeBlock(
           journeyRequest(answers),
           _ => Future.successful(Results.Ok)
