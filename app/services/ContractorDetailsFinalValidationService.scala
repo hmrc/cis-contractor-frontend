@@ -157,7 +157,7 @@ class ContractorDetailsFinalValidationService @Inject() (
              )
            )
     } yield ()
-  
+
   private def populate(
     userAnswers: UserAnswers,
     target: ContractorDetailsValidationTarget,

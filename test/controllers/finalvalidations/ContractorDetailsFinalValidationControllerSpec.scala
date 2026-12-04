@@ -60,7 +60,7 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
   private val flowId =
     UUID.fromString("11111111-1111-1111-1111-111111111111")
 
-  private val id = flowId.toString
+  private val id    = flowId.toString
   private val cisId = "AB12"
 
   private def scopedAnswers(target: ContractorDetailsValidationTarget): UserAnswers =
@@ -451,7 +451,6 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
           routes.ContractorDetailsFinalValidationController.startVerifySubcontractorsWithId(cisId)
         )
       ).foreach { case (journey, target, startRoute) =>
-
         s"must initialise a scoped $journey journey and redirect to review contractor details when validations fail" in {
           val mockFinalValidationService =
             mock[ContractorDetailsFinalValidationService]
@@ -507,6 +506,85 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
                 .url
           }
         }
+      }
+
+      "must redirect to scoped verify journey when contractor validations pass" in {
+        val mockFinalValidationService =
+          mock[ContractorDetailsFinalValidationService]
+
+        when(
+          mockFinalValidationService.refreshAndValidateWithId(
+            any[UserAnswers],
+            any[ContractorDetailsValidationTarget],
+            any[UUID]
+          )(any[HeaderCarrier])
+        ).thenAnswer { invocation =>
+          Future.successful(
+            (
+              invocation.getArgument[UserAnswers](0),
+              ContractorDetailsFinalValidation(true, true, true)
+            )
+          )
+        }
+
+        val application = app(emptyUserAnswers, mockFinalValidationService)
+
+        running(application) {
+          val result = route(
+            application,
+            FakeRequest(
+              GET,
+              routes.ContractorDetailsFinalValidationController
+                .startVerifySubcontractorsWithId(cisId).url
+            )
+          ).value
+
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe
+            controllers.verify.routes.NewestVerificationBatchController
+              .onPageLoadStart(cisId).url
+        }
+      }
+
+      "must update scheme and redirect to scoped verify journey when all tasks are complete" in {
+        val userAnswers =
+          scopedAnswers(ContractorDetailsValidationTarget.VerifySubcontractors)
+
+        val mockFinalValidationService =
+          mock[ContractorDetailsFinalValidationService]
+
+        when(mockFinalValidationService.validateWithId(any[UserAnswers], any[UUID]))
+          .thenReturn(ContractorDetailsFinalValidation(true, true, true))
+
+        when(
+          mockFinalValidationService.updateSchemeFromAnswersWithId(
+            any[UserAnswers],
+            any[UUID]
+          )(any[HeaderCarrier])
+        ).thenReturn(Future.successful(()))
+
+        val application = app(userAnswers, mockFinalValidationService)
+
+        running(application) {
+          val result = route(
+            application,
+            FakeRequest(
+              GET,
+              routes.ContractorDetailsFinalValidationController
+                .onContinueWithId(flowId).url
+            )
+          ).value
+
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe
+            controllers.verify.routes.NewestVerificationBatchController
+              .onPageLoadStart(cisId).url
+        }
+
+        verify(mockFinalValidationService).updateSchemeFromAnswersWithId(
+          any[UserAnswers],
+          any[UUID]
+        )(any[HeaderCarrier])
       }
 
       "must render scoped correction links when contractor details are incomplete" in {

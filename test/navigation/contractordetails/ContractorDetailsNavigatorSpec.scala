@@ -240,7 +240,7 @@ class ContractorDetailsNavigatorSpec extends SpecBase {
       "must go to review contractor details from ContractorUtrPage with id when final validations are active" in {
         val flowId =
           java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
-        val id = flowId.toString
+        val id     = flowId.toString
 
         val userAnswers =
           emptyUserAnswers.setOrException(
@@ -256,7 +256,7 @@ class ContractorDetailsNavigatorSpec extends SpecBase {
       "must go to review contractor details from SchemeNamePage with id when final validations are active" in {
         val flowId =
           java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
-        val id = flowId.toString
+        val id     = flowId.toString
 
         val userAnswers =
           emptyUserAnswers.setOrException(
@@ -272,7 +272,7 @@ class ContractorDetailsNavigatorSpec extends SpecBase {
       "must go to review contractor details from EnterContractorEmailAddressPage with id when final validations are active" in {
         val flowId =
           java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
-        val id = flowId.toString
+        val id     = flowId.toString
 
         val userAnswers =
           emptyUserAnswers.setOrException(
@@ -286,9 +286,9 @@ class ContractorDetailsNavigatorSpec extends SpecBase {
       }
 
       "must ignore final validation targets belonging to the legacy journey or another id" in {
-        val flowId =
+        val flowId  =
           java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
-        val id = flowId.toString
+        val id      = flowId.toString
         val otherId = "22222222-2222-2222-2222-222222222222"
 
         val userAnswers =

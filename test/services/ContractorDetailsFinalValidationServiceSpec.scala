@@ -179,7 +179,7 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
       val flowId =
         UUID.fromString("11111111-1111-1111-1111-111111111111")
 
-      val id = flowId.toString
+      val id      = flowId.toString
       val otherId = "22222222-2222-2222-2222-222222222222"
 
       val userAnswers =

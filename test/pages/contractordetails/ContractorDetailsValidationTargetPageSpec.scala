@@ -38,7 +38,7 @@ class ContractorDetailsValidationTargetPageSpec extends PageBehaviours {
   // Multi-tab
   "ContractorDetailsValidationTargetPage with id" - {
 
-    val id = "uuid-1"
+    val id   = "uuid-1"
     val page = ContractorDetailsValidationTargetPage(id)
 
     beRetrievable[ContractorDetailsValidationTarget](page)

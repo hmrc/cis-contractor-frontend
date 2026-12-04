@@ -107,7 +107,7 @@ class ContractorDetailsFinalValidationController @Inject() (
       val userAnswers = request.userAnswers.getOrElse(UserAnswers(request.userId))
 
       val flowId = UUID.randomUUID()
-      val id = flowId.toString
+      val id     = flowId.toString
 
       Future
         .fromTry(userAnswers.set(ContractorDetailsCisIdQuery(id), cisId))
@@ -218,8 +218,7 @@ class ContractorDetailsFinalValidationController @Inject() (
 
         request.userAnswers.get(ContractorDetailsValidationTargetPage(id)) match {
 
-          case Some(target)
-            if finalValidationService.validateWithId(request.userAnswers, flowId).allComplete =>
+          case Some(target) if finalValidationService.validateWithId(request.userAnswers, flowId).allComplete =>
             finalValidationService
               .updateSchemeFromAnswersWithId(request.userAnswers, flowId)
               .map(_ => redirectToTargetWithId(target, request.userAnswers, flowId))
@@ -273,9 +272,7 @@ class ContractorDetailsFinalValidationController @Inject() (
           statusKey = statusKey(validation.schemeNameComplete),
           href = Option.when(!validation.schemeNameComplete)(
             flowId
-              .map(id =>
-                controllers.contractordetails.routes.SchemeNameController.onPageLoadWithId(id, NormalMode).url
-              )
+              .map(id => controllers.contractordetails.routes.SchemeNameController.onPageLoadWithId(id, NormalMode).url)
               .getOrElse("/construction-industry-scheme/contractor-details/enter-contractors-scheme-name")
           ),
           id = "scheme-name"
@@ -286,7 +283,9 @@ class ContractorDetailsFinalValidationController @Inject() (
           href = Option.when(!validation.emailComplete)(
             flowId
               .map(id =>
-                controllers.contractordetails.routes.EnterContractorEmailAddressController.onPageLoadWithId(id, NormalMode).url
+                controllers.contractordetails.routes.EnterContractorEmailAddressController
+                  .onPageLoadWithId(id, NormalMode)
+                  .url
               )
               .getOrElse(
                 controllers.contractordetails.routes.EnterContractorEmailAddressController.onPageLoad(NormalMode).url
@@ -350,20 +349,16 @@ class ContractorDetailsFinalValidationController @Inject() (
     userAnswers.get(ContractorDetailsCisIdQuery(flowId.toString)) match {
       case Some(cisId) =>
         target match {
-          case FileMonthlyReturn => Redirect(s"${appConfig.fileStandardReturnUrl}/$cisId")
-          case FileNilReturn => Redirect(s"${appConfig.fileNilReturnUrl}/$cisId")
-          case VerifySubcontractors =>
-            // TODO DTR-9464: Restore the scoped Verify Subcontractors start route.
-            // Redirect(controllers.verify.routes.NewestVerificationBatchController.onPageLoadStart(cisId))
-            // TODO DTR-9569: Handle continuation from Review Insufficient Information
-            // using the existing Verify flowId.
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          case FileMonthlyReturn             => Redirect(s"${appConfig.fileStandardReturnUrl}/$cisId")
+          case FileNilReturn                 => Redirect(s"${appConfig.fileNilReturnUrl}/$cisId")
+          case VerifySubcontractors          =>
+            Redirect(controllers.verify.routes.NewestVerificationBatchController.onPageLoadStart(cisId))
           case ReviewUnmatchedSubcontractors =>
             // TODO DTR-9568: Restore the scoped Review Unmatched Subcontractors route.
             // Redirect(controllers.verify.routes.ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId(flowId))
             Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
-      case None =>
+      case None        =>
         logger.error("[ContractorDetailsFinalValidationController][redirectToTargetWithId] - scoped CIS ID missing")
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
     }
