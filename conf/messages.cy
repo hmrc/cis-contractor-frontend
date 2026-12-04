@@ -102,7 +102,7 @@ unauthorised.guidance.agent.p2.link      =  TWE i Asiantau
 unauthorised.guidance.agent.p2.suffix    =  os ydych yn asiant
 unauthorised.org.title                   =  Mae’n ddrwg gennym, ond does dim modd i chi ddefnyddio’r gwasanaeth hwn
 unauthorised.org.heading                 =  Mae’n ddrwg gennym, ond does dim modd i chi ddefnyddio’r gwasanaeth hwn
-unauthorised.org.guidance.p2.prefix      =  Mae’n rhaid i chi gofrestru’r cyfrif hwn gyda
+unauthorised.org.guidance.p2.prefix      =  Mae’n rhaid i chi gofrestru’r cyfrif hwn gyda’r
 unauthorised.org.guidance.p2.link        =  Cynllun y Diwydiant Adeiladu
 unauthorised.org.guidance.p2.suffix      =  cyn y gallwch ddefnyddio’r gwasanaeth hwn.
 unauthorised.org.standard.title          =  Mae’n ddrwg gennym, ond does dim modd i chi ddefnyddio’r gwasanaeth hwn
@@ -163,7 +163,7 @@ subcontractorName.firstName.error.required                                      
 subcontractorName.firstName.error.invalidCharacters                                   =  Nodwch enw cyntaf gan ddefnyddio’r llythrennau a i z, collnodau a llinellau toriad
 subcontractorName.firstName.error.firstChar                                           =  Nodwch enw cyntaf.  Rhaid i’r cymeriad cyntaf fod yn llythyren
 subcontractorName.firstName.error.length                                              =  Nodwch enw cyntaf hyd at 35 o gymeriadau
-subcontractorName.middleName.error.invalidCharacters                                  =  Rhaid i enwau canol gynnwys dim ond y llythrennau a i z, cysylltnodau a llinellau toriad
+subcontractorName.middleName.error.invalidCharacters                                  =  Rhaid i enwau canol gynnwys dim ond y llythrennau a i z, collnodau a chysylltnodau
 subcontractorName.middleName.error.firstChar                                          =  Rhaid i enwau canol ddechrau gyda llythyren
 subcontractorName.middleName.error.length                                             =  Rhaid i enwau canol fod yn 35 o gymeriadau neu lai
 subcontractorName.lastName.error.required                                             =  Nodwch enw olaf
@@ -273,8 +273,8 @@ individualMobileNumber.heading                                                  
 individualMobileNumber.hint                                                           =  Ni fydd CThEF yn defnyddio’r rhif ffôn symudol hwn i gysylltu â’r is-gontractwr hwn ar unrhyw adeg
 individualMobileNumber.checkYourAnswersLabel                                          =  Rhif ffôn symudol
 individualMobileNumber.error.required                                                 =  Nodwch rif ffôn symudol
-individualMobileNumber.error.length                                                   =  Nodwch rif ffôn symudol dilys, fel 07700 900 982 neu +44 07700 900 999
-individualMobileNumber.error.invalid                                                  =  Nodwch rif ffôn symudol dilys, fel 07700 900 982 neu +44 07700 900 999
+individualMobileNumber.error.length                                                   =  Nodwch rif ffôn symudol dilys, fel 07700 900 982 neu +44 7700 900 999
+individualMobileNumber.error.invalid                                                  =  Nodwch rif ffôn symudol dilys, fel 07700 900 982 neu +44 7700 900 999
 individualMobileNumber.change.hidden                                                  =  rhif ffôn symudol
 
 individualPhoneNumber.title                                                           =  Beth yw’r rhif ffôn ar gyfer yr is-gontractwr hwn?
@@ -520,7 +520,7 @@ agent.agentLostAccess.bullet.title                                              
 agent.agentLostAccess.bullet.item.1.prefix                                            =  eich awdurdodi trwy ei
 agent.agentLostAccess.bullet.item.1.link                                              =  gyfrif ar-lein CThEF
 agent.agentLostAccess.bullet.item.2.prefix                                            =  lawrlwytho a chwblhau
-agent.agentLostAccess.bullet.item.2.link                                              =  ffurflen 648
+agent.agentLostAccess.bullet.item.2.link                                              =  ffurflen 64—8
 agent.agentLostAccess.bullet.item.2.suffix                                            =  eich awdurdodi drwy’r post
 agent.agentLostAccess.p2                                                              =  Gall gymryd hyd at 5 diwrnod gwaith i awdurdodiadau newydd ymddangos yn eich cyfrif.
 agent.agentLostAccess.return.link                                                     =  Dychwelyd i’r rhestr o gleientiaid
@@ -536,8 +536,8 @@ finalValidations.reviewContractorDetails.heading                                
 finalValidations.reviewContractorDetails.task.utr                                     =  Cyfeirnod Unigryw y Trethdalwr
 finalValidations.reviewContractorDetails.task.schemeName                              =  Enw’r cynllun
 finalValidations.reviewContractorDetails.task.email                                   =  Cyfeiriad e-bost
-finalValidations.reviewContractorDetails.task.fileReturn                              =  Ffeilio ffurflen
-finalValidations.reviewContractorDetails.task.verifySubcontractors                    =  Gwirio is-gontractwyr
+finalValidations.reviewContractorDetails.task.fileReturn                              =  Cyflwyno datganiad
+finalValidations.reviewContractorDetails.task.verifySubcontractors                    =  Dilysu is-gontractwyr
 finalValidations.reviewContractorDetails.paragraph.fileReturn                         =  Ni allwch gyflwyno datganiad ar hyn o bryd. Mae angen i chi adolygu manylion y contractwr.
 finalValidations.reviewContractorDetails.paragraph.verifySubcontractors               =  Ni allwch ddilysu eich is-gontractwyr ar hyn o bryd. Mae angen i chi adolygu manylion y contractwr.
 finalValidations.reviewContractorDetails.returnToCisAccount                           =  Dychwelyd i ‘Cyfrif CIS’
@@ -767,8 +767,8 @@ partnershipMobileNumber.title                                      =  Beth yw’
 partnershipMobileNumber.heading                                    =  Beth yw’r rhif ffôn symudol ar gyfer {0}?
 partnershipMobileNumber.hint                                       =  Ni fydd CThEF yn defnyddio’r rhif ffôn symudol hwn i gysylltu â’r is-gontractwr hwn ar unrhyw adeg
 partnershipMobileNumber.error.required                             =  Nodwch rif ffôn symudol
-partnershipMobileNumber.error.length                               =  Nodwch rif ffôn symudol dilys, fel 07700 900 982 neu +44 07700 900 999
-partnershipMobileNumber.error.invalid                              =  Nodwch rif ffôn symudol dilys, fel 07700 900 982 neu +44 07700 900 999
+partnershipMobileNumber.error.length                               =  Nodwch rif ffôn symudol dilys, fel 07700 900 982 neu +44 7700 900 999
+partnershipMobileNumber.error.invalid                              =  Nodwch rif ffôn symudol dilys, fel 07700 900 982 neu +44 7700 900 999
 partnershipMobileNumber.checkYourAnswersLabel                      =  Rhif ffôn symudol
 partnershipMobileNumber.change.hidden                              =  rhif ffôn symudol
 
@@ -1101,7 +1101,7 @@ verify.verifySendError.manageSubcontractors.p1.link                             
 verify.verifyDepartmentalError.title                                               =  Mae problem gyda’ch cais dilysu
 verify.verifyDepartmentalError.heading                                             =  Mae problem gyda’ch cais dilysu
 verify.verifyDepartmentalError.p1                                                  =  Nid yw’r is-gontractwyr a ddewisoch wedi cael eu dilysu ac nid yw’ch cais wedi’i gadw.
-verify.verifyDepartmentalError.contactHMRC.p1                                      =  i gael rhagor o help gan ddyfynnu ‘gwall 7912’.
+verify.verifyDepartmentalError.contactHMRC.p1                                      =  rhagor o help, gan ddyfynnu gwall 7912.
 verify.verifyDepartmentalError.contactHMRC.p1.link                                 =  Cysylltwch â CThEF dros y ffôn
 verify.verifyDepartmentalError.manageSubcontractors.p1.link                        =  Rheoli’ch is-gontractwyr
 
@@ -1127,12 +1127,12 @@ verify.reverifyExistingSubcontractorsYesNo.heading                              
 verify.reverifyExistingSubcontractorsYesNo.p1                                      =  Er mwyn sicrhau bod eu triniaeth o ran treth yn gywir ac yn gyfredol, gallwch ddilysu unrhyw un o’ch is-gontractwyr presennol eto.
 verify.reverifyExistingSubcontractorsYesNo.p2                                      =  Mae’n bosibl y byddwch am ddilysu’r is-gontractwyr eto os yw’r canlynol yn berthnasol iddynt:
 verify.reverifyExistingSubcontractorsYesNo.list.l1                                 =  maen nhw wedi newid unrhyw ran o’u gwybodaeth yn ddiweddar
-verify.reverifyExistingSubcontractorsYesNo.list.l2                                 =  nid ydyn nhw wedi cael eu cynnwys ar Ffurflen Dreth yn ddiweddar ac wedi colli eu statws dilysu
-verify.reverifyExistingSubcontractorsYesNo.list.l3                                 =  ar fin colli eu statws dilysedig
+verify.reverifyExistingSubcontractorsYesNo.list.l2                                 =  nid ydyn nhw wedi cael eu cynnwys ar Ffurflen Dreth yn ddiweddar ac wedi colli eu fel un sydd wedi’i ddilysu statws dilysu
+verify.reverifyExistingSubcontractorsYesNo.list.l3                                 =  ar fin colli eu statws fel un sydd wedi’i ddilysu
 verify.reverifyExistingSubcontractorsYesNo.error.required                          =  Dewiswch ‘Iawn’ os ydych am ychwanegu is-gontractwyr presennol at y cais dilysu hwn
-verify.reverifyExistingSubcontractorsYesNo.subHeading                              =  A ydych m ail-ddilysu unrhyw is-gontractwyr presennol?
-verify.reverifyExistingSubcontractorsYesNo.checkYourAnswersLabel                   =  A ydych m ail-ddilysu unrhyw is-gontractwyr presennol?
-verify.reverifyExistingSubcontractorsYesNo.change.hidden                           =  A ydych m ail-ddilysu unrhyw is-gontractwyr presennol?
+verify.reverifyExistingSubcontractorsYesNo.subHeading                              =  A ydych am ail-ddilysu unrhyw is-gontractwyr presennol?
+verify.reverifyExistingSubcontractorsYesNo.checkYourAnswersLabel                   =  A ydych am ail-ddilysu unrhyw is-gontractwyr presennol?
+verify.reverifyExistingSubcontractorsYesNo.change.hidden                           =  A ydych am ail-ddilysu unrhyw is-gontractwyr presennol?
 
 verify.selectSubcontractorsToReverify.title                                        =  Pa is-gontractwyr ydych chi am ddilysu eto?
 verify.selectSubcontractorsToReverify.heading                                      =  Pa is-gontractwyr ydych chi am ddilysu eto?
@@ -1160,10 +1160,10 @@ verify.verifyYourSubcontractorsYesNo.p1                                         
 verify.verifyYourSubcontractorsYesNo.p2                                            =  Fodd bynnag, gallwch ddilysu unrhyw un o’ch is-gontractwyr presennol eto er mwyn sicrhau bod eu triniaeth o ran treth yn gywir ac yn gyfredol.
 verify.verifyYourSubcontractorsYesNo.p3                                            =  Mae’n bosibl y byddwch am ddilysu’r is-gontractwyr eto os yw’r canlynol yn berthnasol iddynt:
 verify.verifyYourSubcontractorsYesNo.list.l1                                       =  maen nhw wedi newid unrhyw ran o’u gwybodaeth yn ddiweddar
-verify.verifyYourSubcontractorsYesNo.list.l2                                       =  nid ydyn nhw wedi cael eu cynnwys ar Ffurflen Dreth yn ddiweddar ac wedi colli eu statws dilysu
+verify.verifyYourSubcontractorsYesNo.list.l2                                       =  nid ydyn nhw wedi cael eu cynnwys ar ddatganiad yn ddiweddar ac maent wedi colli eu statws dilysu
 verify.verifyYourSubcontractorsYesNo.list.l3                                       =  ar fin colli eu statws dilysedig
 verify.verifyYourSubcontractorsYesNo.error.required                                =  Dewiswch ‘Iawn’ os ydych am ychwanegu is-gontractwyr presennol at y cais dilysu hwn
-verify.verifyYourSubcontractorsYesNo.heading2                                      =  A ydych m ail-ddilysu unrhyw is-gontractwyr presennol?
+verify.verifyYourSubcontractorsYesNo.heading2                                      =  A ydych am ail-ddilysu unrhyw is-gontractwyr presennol?
 
 verify.noSubcontractorsAdded.title                                                 =  Heb ychwanegu is-gontractwr
 verify.noSubcontractorsAdded.heading                                               =  Dilysu’ch is-gontractwyr
@@ -1173,7 +1173,7 @@ verify.noSubcontractorsAdded.p2.link                                            
 verify.noSubcontractorsAdded.p2.end                                                =  cyn y gallwch greu cais dilysu neu ddatganiad misol.
 verify.noSubcontractorsAdded.p3.link                                               =  Rheoli’ch is-gontractwyr
 
-verify.verificationRequestSubmitted.title                                          =  Cyflwyno cais dilysu
+verify.verificationRequestSubmitted.title                                          =  Cais dilysu wedi’i gyflwyno
 verify.verificationRequestSubmitted.heading                                        =  Cais dilysu wedi’i gyflwyno
 verify.verificationRequestSubmitted.reference                                      =  Eich cyfeirnod dilysu
 verify.verificationRequestSubmitted.submittedAt                                    =  Cyflwynwyd am {0} ar {1}
@@ -1181,7 +1181,7 @@ verify.verificationRequestSubmitted.details.subHeading                          
 verify.verificationRequestSubmitted.subcontractorsToVerify.label                   =  Is-gontractwyr i’w dilysu
 verify.verificationRequestSubmitted.subcontractorsToReverify.label                 =  Is-gontractwyr i’w dilysu eto
 verify.verificationRequestSubmitted.email.confirmation                             =  Cadarnhad bod eich cyflwyniad wedi cael ei anfon i {0}.
-verify.verificationRequestSubmitted.email.verification                             =  Gallwch gael mynediad at y cais hwn yn eich mewn fformat ‘darllen yn unig’
+verify.verificationRequestSubmitted.email.verification                             =  Gallwch gael mynediad at y cais hwn ar ffurf ‘darllen yn unig’ yn eich
 verify.verificationRequestSubmitted.email.verification.link                        =  hanes dilysu
 verify.verificationRequestSubmitted.print.text                                     =  Gallwch hefyd gadw’r dudalen hon neu argraffu copi ar gyfer eich cofnodion.
 verify.verificationRequestSubmitted.print.link                                     =  Argraffu’r dudalen hon
@@ -1215,7 +1215,7 @@ verify.reviewInsufficientInfo.p2                                                
 verify.reviewInsufficientInfo.bullet1                                              =  diwygio’u gwybodaeth, a chywiro unrhyw fanylion amdanynt
 verify.reviewInsufficientInfo.bullet2                                              =  parhau i’w cynnwys yn y cais hwn am ddilysiad heb wneud unrhyw newidiadau
 verify.reviewInsufficientInfo.bullet3                                              =  dileu’r is-gontractwr o’r cais hwn am ddilysiad
-verify.reviewInsufficientInfo.whatYouNeed.link                                     =  Yr hyn y bydd ei angen arnoch er mwyn dilysu is-gontractwyr (yn agor dab newydd)
+verify.reviewInsufficientInfo.whatYouNeed.link                                     =  Yr hyn y bydd ei angen arnoch er mwyn dilysu is-gontractwyr (yn agor tab newydd)
 verify.reviewInsufficientInfo.missing.subheading                                   =  Is-gontractwyr sydd â gwybodaeth ar goll
 verify.reviewInsufficientInfo.ready.subheading                                     =  Yn barod am ddilysiad
 verify.reviewInsufficientInfo.name                                                 =  Enw
@@ -1252,7 +1252,7 @@ verify.reviewUnmatched.p2                                                       
 verify.reviewUnmatched.bullet1                                                     =  diwygio’u gwybodaeth, a chywiro unrhyw fanylion amdanynt, cyn mynd ati i’w dilysu unwaith eto
 verify.reviewUnmatched.bullet2                                                     =  parhau i’w dilysu eto heb wneud unrhyw newidiadau
 verify.reviewUnmatched.bullet3                                                     =  dileu’r is-gontractwr o’r cais hwn am ddilysiad
-verify.reviewUnmatched.whatYouNeed.link                                            =  Yr hyn sydd angen i chi ei wneud fel contractwr yn y Cynllun y Diwydiant Adeiladu (CIS) (yn agor tab newydd)
+verify.reviewUnmatched.whatYouNeed.link                                            =  Yr hyn sydd angen i chi ei wneud fel contractwr yng Nghynllun y Diwydiant Adeiladu (CIS) (yn agor tab newydd)
 verify.reviewUnmatched.unmatched.subheading                                        =  Is-gontractwyr sydd heb eu paru
 verify.reviewUnmatched.ready.subheading                                            =  Yn barod am ddilysiad
 verify.reviewUnmatched.name                                                        =  Enw
@@ -1297,7 +1297,7 @@ contractordetails.schemeName.error.required                                    =
 contractordetails.schemeName.error.length                                      =  Rydych wedi nodi gormod o gymeriadau ar gyfer enw’r cynllun
 contractordetails.schemeName.error.invalidCharacters                           =  Rydych wedi nodi enw’r cynllun yn y fformat anghywir
 contractordetails.schemeName.checkYourAnswersLabel                             =  Enw’r cynllun
-contractordetails.schemeName.change.hidden                                     =  enw’r Cynllun
+contractordetails.schemeName.change.hidden                                     =  enw’r cynllun
 
 contractordetails.enterContractorEmailAddress.title                            =  Beth yw cyfeiriad e-bost y contractwr?
 contractordetails.enterContractorEmailAddress.heading                          =  Beth yw cyfeiriad e-bost y contractwr?
@@ -1321,7 +1321,7 @@ contractordetails.contractorDetailsCheckAnswers.accountsOfficeReference        =
 contractordetails.contractorDetailsCheckAnswers.table.uniqueTaxpayerReference  =  Cyfeirnod Unigryw y Trethdalwr
 contractordetails.contractorDetailsCheckAnswers.table.schemeName               =  Enw’r cynllun
 contractordetails.contractorDetailsCheckAnswers.table.schemeName.hidden        =  enw’r cynllun
-contractordetails.contractorDetailsCheckAnswers.table.email                    =  E-bost?
+contractordetails.contractorDetailsCheckAnswers.table.email                    =  E-bost
 contractordetails.contractorDetailsCheckAnswers.table.email.hidden             =  e-bost
 contractordetails.contractorDetailsCheckAnswers.table.link.addDetails          =  Ychwanegu manylion
 contractordetails.contractorDetailsCheckAnswers.returnToCisDashboard.link      =  Dychwelyd i ‘Cyfrif CIS’
