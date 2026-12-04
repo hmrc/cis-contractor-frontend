@@ -84,6 +84,74 @@ class IndexControllerSpec extends SpecBase {
       verifyNoMoreInteractions(mockSessionRepository)
     }
 
+    "must redirect to the new add start when the feature flag is on and a cis id is present" in {
+
+      val mockSessionRepository = mock[SessionRepository]
+      val mockCisManagerService = mock[CisManageService]
+      val cisId                 = "AB12"
+      val updatedUserAnswers    = emptyUserAnswers.set(CisIdQuery, cisId).success.value
+
+      when(mockCisManagerService.ensureCisIdInUserAnswers(any[UserAnswers])(any[HeaderCarrier]))
+        .thenReturn(Future.successful(updatedUserAnswers))
+
+      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+
+      val application = applicationBuilder(
+        userAnswers = None,
+        hasAgentRef = false
+      ).overrides(
+        bind[SessionRepository].toInstance(mockSessionRepository),
+        bind[CisManageService].toInstance(mockCisManagerService)
+      ).build()
+
+      running(application) {
+        val request = FakeRequest(GET, routes.IndexController.onPageLoad().url)
+
+        val result = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.add.routes.TypeOfSubcontractorController
+          .onPageLoadStart(cisId, models.NormalMode)
+          .url
+      }
+
+      verify(mockCisManagerService).ensureCisIdInUserAnswers(any[UserAnswers])(any[HeaderCarrier])
+      verify(mockSessionRepository).set(eqTo(updatedUserAnswers))
+    }
+
+    "must redirect to the old add start when the feature flag is off" in {
+
+      val mockSessionRepository = mock[SessionRepository]
+      val mockCisManagerService = mock[CisManageService]
+      val updatedUserAnswers    = emptyUserAnswers.set(CisIdQuery, "AB12").success.value
+
+      when(mockCisManagerService.ensureCisIdInUserAnswers(any[UserAnswers])(any[HeaderCarrier]))
+        .thenReturn(Future.successful(updatedUserAnswers))
+
+      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+
+      val application = applicationBuilder(
+        userAnswers = None,
+        hasAgentRef = false
+      ).configure("features.multi-tab-enabled" -> false)
+        .overrides(
+          bind[SessionRepository].toInstance(mockSessionRepository),
+          bind[CisManageService].toInstance(mockCisManagerService)
+        )
+        .build()
+
+      running(application) {
+        val request = FakeRequest(GET, routes.IndexController.onPageLoad().url)
+
+        val result = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.add.routes.TypeOfSubcontractorController
+          .onPageLoad(models.NormalMode)
+          .url
+      }
+    }
+
     "must redirect to TypeOfSubcontractor for a GET when user is an Agent and the client exists" in {
 
       val mockSessionRepository = mock[SessionRepository]
@@ -128,7 +196,7 @@ class IndexControllerSpec extends SpecBase {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.add.routes.TypeOfSubcontractorController
-          .onPageLoad(models.NormalMode)
+          .onPageLoadStart(uniqueId, models.NormalMode)
           .url
       }
 

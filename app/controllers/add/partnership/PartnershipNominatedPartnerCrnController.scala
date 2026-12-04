@@ -104,31 +104,31 @@ class PartnershipNominatedPartnerCrnController @Inject() (
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
-      val id = flowId.toString
-      if (!request.userAnswers.get(PartnershipNominatedPartnerCrnYesNoPage(id, namespace)).contains(true)) {
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      } else {
-        SubcontractorNameDisplayHelper
-          .getPartnerDisplayName(request.userAnswers, mode, id, namespace)
-          .map { nominatedPartnerName =>
-            val page         = PartnershipNominatedPartnerCrnPage(id, namespace)
-            val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
-            Ok(
-              view(
-                preparedForm,
-                mode,
-                nominatedPartnerName,
-                routes.PartnershipNominatedPartnerCrnController.onSubmitWithId(flowId, mode)
-              )
+      val id                = flowId.toString
+      val yesOrNoPage       = PartnershipNominatedPartnerCrnYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      SubcontractorNameDisplayHelper
+        .getPartnerDisplayName(request.userAnswers, mode, id, namespace)
+        .map { nominatedPartnerName =>
+          val page         = PartnershipNominatedPartnerCrnPage(id, namespace)
+          val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+          val result       = Ok(
+            view(
+              preparedForm,
+              mode,
+              nominatedPartnerName,
+              routes.PartnershipNominatedPartnerCrnController.onSubmitWithId(flowId, mode)
             )
-          }
-          .getOrElse {
-            logger.error(
-              s"[PartnershipNominatedPartnerCrnController][onPageLoadWithId] - partner name missing from userAnswers"
-            )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          }
-      }
+          )
+          yesOrNoPageGuardService.yesOrNoPageRoute(result, yesOrNoPageOption, yesOrNoPage, mode)
+        }
+        .getOrElse {
+          logger.error(
+            s"[PartnershipNominatedPartnerCrnController][onPageLoadWithId] - partner name missing from userAnswers"
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =

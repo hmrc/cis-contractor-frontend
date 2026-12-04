@@ -19,12 +19,14 @@ package controllers.add.partnership
 import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import forms.add.partnership.PartnershipUtrFormProvider
-import models.{AmendMode, FinalValidationMode, NormalMode, UserAnswers}
+import models.JourneyNamespace.AddSubcontractor
+import models.{AmendMode, CheckMode, FinalValidationMode, NormalMode, UserAnswers}
 import models.finalvalidation.FinalValidationChangeTarget
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{verify, verifyNoInteractions, verifyNoMoreInteractions, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.add.partnership.{PartnershipHasUtrYesNoPage, PartnershipNamePage, PartnershipUniqueTaxpayerReferencePage}
+import queries.CisIdQuery
 import pages.amend.ShowVerificationDetailsPage
 import pages.finalvalidation.{FinalValidationBaseUtrPage, FinalValidationChangeTargetPage}
 import play.api.inject.bind
@@ -708,6 +710,40 @@ class PartnershipUniqueTaxpayerReferenceControllerSpec extends SpecBase with Wit
         )(any[HeaderCarrier])
 
       verifyNoMoreInteractions(mockSubcontractorService)
+    }
+
+    "must redirect to the yes or no page when that answer is No for a GET with id" in {
+      val uuid    = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val id      = uuid.toString
+      val answers = emptyUserAnswers
+        .set(CisIdQuery(id, AddSubcontractor), "AB12")
+        .success
+        .value
+        .set(PartnershipNamePage(id, AddSubcontractor), partnershipName)
+        .success
+        .value
+        .set(PartnershipHasUtrYesNoPage(id, AddSubcontractor), false)
+        .success
+        .value
+
+      val application = applicationBuilder(userAnswers = Some(answers)).build()
+
+      running(application) {
+        val request = FakeRequest(
+          GET,
+          controllers.add.partnership.routes.PartnershipUniqueTaxpayerReferenceController
+            .onPageLoadWithId(uuid, CheckMode)
+            .url
+        )
+
+        val result = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual
+          controllers.add.partnership.routes.PartnershipHasUtrYesNoController
+            .onPageLoadWithId(uuid, CheckMode)
+            .url
+      }
     }
   }
 }
