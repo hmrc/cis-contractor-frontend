@@ -88,6 +88,9 @@ class ContractorEmailConfirmationNotStoredViewSpec extends AnyWordSpec with Matc
     private val formProvider =
       new ContractorEmailConfirmationNotStoredFormProvider()
 
+    val submitAction =
+      controllers.verify.routes.ContractorEmailConfirmationNotStoredController.onSubmit(NormalMode)
+
     val form: Form[Boolean] =
       formProvider()
 
@@ -102,8 +105,5 @@ class ContractorEmailConfirmationNotStoredViewSpec extends AnyWordSpec with Matc
 
     val view: ContractorEmailConfirmationNotStoredView =
       app.injector.instanceOf[ContractorEmailConfirmationNotStoredView]
-
-    val submitAction =
-      controllers.verify.routes.ContractorEmailConfirmationNotStoredController.onSubmit(NormalMode)
   }
 }

@@ -20,6 +20,7 @@
 @import viewmodels.verify.{ReviewInsufficientInfoViewModel, MissingSubcontractorRow, LinkViewModel}
 @import views.html.components._
 @import viewmodels.checkAnswers.UtrContent
+@import play.api.mvc.Call
 
 @this(
     layout: templates.Layout,
@@ -34,7 +35,7 @@
     appConfig: FrontendAppConfig
 )
 
-@(viewModel: ReviewInsufficientInfoViewModel)(implicit request: Request[_], messages: Messages)
+@(viewModel: ReviewInsufficientInfoViewModel, formAction: Option[Call] = None)(implicit request: Request[_], messages: Messages)
 
 @nameLink(vm: LinkViewModel, name: String) = {
     @link(
@@ -124,7 +125,7 @@
     }
 
     @if(viewModel.allReady) {
-    @formHelper(action = controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onSubmit()) {
+        @formHelper(action = formAction.getOrElse(controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onSubmit())) {
             @govukButton(Button(
                 content = Text(messages("site.continue"))
             ))

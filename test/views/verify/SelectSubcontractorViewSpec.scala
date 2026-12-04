@@ -34,6 +34,7 @@ import play.api.test.Helpers.GET
 import uk.gov.hmrc.govukfrontend.views.viewmodels.checkboxes.CheckboxItem
 import viewmodels.govuk.PaginationFluency.*
 import views.html.verify.SelectSubcontractorView
+import java.util.UUID
 
 class SelectSubcontractorViewSpec extends SpecBase with Matchers {
 
@@ -232,7 +233,8 @@ class SelectSubcontractorViewSpec extends SpecBase with Matchers {
           totalCount = checkboxItems.size,
           submitAction = submit(2)
         )
-      val doc: Document               = Jsoup.parse(html.body)
+
+      val doc: Document = Jsoup.parse(html.body)
 
       val prevButton: Elements =
         doc.select(".govuk-pagination__prev button[name=gotoPage][value=1]")
@@ -272,7 +274,8 @@ class SelectSubcontractorViewSpec extends SpecBase with Matchers {
           totalCount = checkboxItems.size,
           submitAction = submit(2)
         )
-      val doc: Document               = Jsoup.parse(html.body)
+
+      val doc: Document = Jsoup.parse(html.body)
 
       doc.select(".govuk-pagination__item--current").size mustBe 1
       doc.select(".govuk-pagination__item--current [aria-current=page]").size mustBe 1
@@ -328,6 +331,32 @@ class SelectSubcontractorViewSpec extends SpecBase with Matchers {
         s"${messages("verify.selectSubcontractor.title")} - ${messages("service.name")} - ${messages("site.govuk")}"
       doc.title must not include messages("site.pagination.pageTitle", 1, 1)
     }
+
+    // Multi-tab
+
+    "must render the scoped form action when a flow ID is supplied" in new Setup {
+
+      val flowId = UUID.randomUUID()
+
+      val scopedSubmitAction =
+        controllers.verify.routes.SelectSubcontractorController.onSubmitWithId(flowId, mode, 2)
+
+      val html: HtmlFormat.Appendable = view(
+        form,
+        mode,
+        checkboxItems,
+        PaginationViewModel(),
+        page = 2,
+        startIndex = 7,
+        totalCount = checkboxItems.size,
+        totalPages = 2,
+        submitAction = scopedSubmitAction
+      )
+
+      val doc: Document = Jsoup.parse(html.body)
+
+      doc.select("form[method=POST]").attr("action") mustBe scopedSubmitAction.url
+    }
   }
 
   trait Setup {
@@ -342,7 +371,7 @@ class SelectSubcontractorViewSpec extends SpecBase with Matchers {
     val view: SelectSubcontractorView =
       app.injector.instanceOf[SelectSubcontractorView]
 
-    def submit(pageNumber: Int = 1) =
+    def submit(pageNumber: Int = 1): Call =
       controllers.verify.routes.SelectSubcontractorController.onSubmit(mode, pageNumber)
 
     val formProvider: SelectSubcontractorFormProvider =

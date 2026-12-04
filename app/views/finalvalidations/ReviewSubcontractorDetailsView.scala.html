@@ -26,7 +26,11 @@
     link: Link
 )
 
-@(model: ReviewSubcontractorDetailsPageModel)(implicit request: Request[_], messages: Messages)
+@(
+    model: ReviewSubcontractorDetailsPageModel,
+    submitAction: Call = controllers.finalvalidations.routes.ReviewSubcontractorDetailsController.onSubmit,
+    updateAction: Long => Call = (subcontractorId: Long) => controllers.finalvalidations.routes.UpdateSubcontractorDetailsController.onPageLoad(subcontractorId)
+)(implicit request: Request[_], messages: Messages)
 
 @reviewSubcontractorTitle(name: String) = {
     <span class="govuk-visually-hidden">
@@ -38,7 +42,7 @@
 @verifySubcontractorSubmitLink() = {
 
         @helper.form(
-            action = controllers.finalvalidations.routes.ReviewSubcontractorDetailsController.onSubmit
+            action = submitAction
         ) {
             @helper.CSRF.formField
 
@@ -75,7 +79,7 @@
                 if (row.hasErrors) {
                     TaskListItem(
                         title = TaskListItemTitle(content = HtmlContent(reviewSubcontractorTitle(row.name))),
-                        href = Some(controllers.finalvalidations.routes.UpdateSubcontractorDetailsController.onPageLoad(row.subcontractorId).url),
+                        href = Some(updateAction(row.subcontractorId).url),
                         status = incompleteStatus
                     )
                 } else {

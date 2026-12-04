@@ -18,7 +18,7 @@ package pages.verify
 
 import base.SpecBase
 import models.response.GetCurrentVerificationBatchResponse
-import play.api.libs.json.Json
+import play.api.libs.json.{JsPath, Json}
 
 class CurrentVerificationBatchResponsePageSpec extends SpecBase {
   "CurrentVerificationBatchResponsePage" - {
@@ -79,6 +79,28 @@ class CurrentVerificationBatchResponsePageSpec extends SpecBase {
           .value
 
       (uaWithValue.data \ "currentVerificationBatchResponse").toOption mustBe Some(Json.toJson(model))
+    }
+
+    "must have the correct scoped path and string representation" in {
+      val page = CurrentVerificationBatchResponsePage("uuid-1")
+
+      page.path mustBe (JsPath \ "verify" \ "uuid-1" \ "currentVerificationBatchResponse")
+      page.toString mustBe "currentVerificationBatchResponse"
+    }
+
+    "must store and retrieve the current verification batch within the scoped journey" in {
+      val model = GetCurrentVerificationBatchResponse(
+        subcontractors = Nil,
+        verificationBatch = None,
+        verifications = Nil
+      )
+
+      val ua = emptyUserAnswers
+        .setOrException(CurrentVerificationBatchResponsePage("uuid-1"), model)
+
+      ua.get(CurrentVerificationBatchResponsePage("uuid-1")) mustBe Some(model)
+      ua.get(CurrentVerificationBatchResponsePage("uuid-2")) mustBe None
+      ua.get(CurrentVerificationBatchResponsePage) mustBe None
     }
   }
 }

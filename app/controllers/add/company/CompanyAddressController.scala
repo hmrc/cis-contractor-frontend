@@ -18,11 +18,10 @@ package controllers.add.company
 
 import controllers.actions.*
 import controllers.add.AddressLookupJourneyController
-import forms.mappings.Constants.MaxLength35
 import models.{AmendMode, CheckMode, FinalValidationMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
-import models.address.{Address, MandatoryFieldsConfigModel}
+import models.address.Address
 import models.address.AddressLookupJourneyIdentifier.companyQuestionsAddress
-import pages.add.company.{CompanyAddressPage, CompanyNamePage}
+import pages.add.company.CompanyAddressPage
 import play.api.Logging
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
