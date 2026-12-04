@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.{CheckMode, Mode, UserAnswers}
 import pages.add.IndividualEmailAddressPage
 import play.api.i18n.Messages
@@ -26,21 +27,29 @@ import models.info.IndividualAnswers
 
 object IndividualEmailAddressSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(IndividualEmailAddressPage).map { answer =>
-      SummaryListRowViewModel(
-        key = "individualEmailAddress.checkYourAnswersLabel",
-        value = ValueViewModel(answer),
-        actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            controllers.add.routes.IndividualEmailAddressController.onPageLoad(mode).url
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(IndividualEmailAddressPage(id, AddSubcontractor)))
+      .getOrElse(answers.get(IndividualEmailAddressPage))
+      .map { answer =>
+        SummaryListRowViewModel(
+          key = "individualEmailAddress.checkYourAnswersLabel",
+          value = ValueViewModel(answer),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(controllers.add.routes.IndividualEmailAddressController.onPageLoad(mode).url)
+            )
+              .withVisuallyHiddenText(messages("individualEmailAddress.change.hidden"))
+              .withAttribute("id" -> "individual-email-address")
           )
-            .withVisuallyHiddenText(messages("individualEmailAddress.change.hidden"))
-            .withAttribute("id" -> "individual-email-address")
         )
-      )
-    }
+      }
 
   def row(
     answers: IndividualAnswers

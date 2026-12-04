@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.amend.AmendIndividualRemoveDetail
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
 import pages.add.WorksReferenceNumberYesNoPage
@@ -27,28 +28,38 @@ import models.info.IndividualAnswers
 
 object WorksReferenceNumberYesNoSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(WorksReferenceNumberYesNoPage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(WorksReferenceNumberYesNoPage(id, AddSubcontractor)))
+      .getOrElse(answers.get(WorksReferenceNumberYesNoPage))
+      .map { answer =>
 
-      val value = if (answer) "site.yes" else "site.no"
+        val value = if (answer) "site.yes" else "site.no"
 
-      SummaryListRowViewModel(
-        key = "worksReferenceNumberYesNo.checkYourAnswersLabel",
-        value = ValueViewModel(value),
-        actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            if answer && mode == AmendMode then
-              controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-                .onPageLoad(AmendIndividualRemoveDetail.WorksReferenceNumber.key)
-                .url
-            else controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoad(mode).url
+        SummaryListRowViewModel(
+          key = "worksReferenceNumberYesNo.checkYourAnswersLabel",
+          value = ValueViewModel(value),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(
+                if answer && mode == AmendMode then
+                  controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                    .onPageLoad(AmendIndividualRemoveDetail.WorksReferenceNumber.key)
+                    .url
+                else controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoad(mode).url
+              )
+            )
+              .withVisuallyHiddenText(messages("worksReferenceNumberYesNo.change.hidden"))
+              .withAttribute("id" -> "works-reference-number-yes-no")
           )
-            .withVisuallyHiddenText(messages("worksReferenceNumberYesNo.change.hidden"))
-            .withAttribute("id" -> "works-reference-number-yes-no")
         )
-      )
-    }
+      }
 
   def row(
     answers: IndividualAnswers

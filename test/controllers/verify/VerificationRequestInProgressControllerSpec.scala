@@ -16,13 +16,15 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import views.html.verify.VerificationRequestInProgressView
 
-class VerificationRequestInProgressControllerSpec extends SpecBase {
+import java.util.UUID
+
+class VerificationRequestInProgressControllerSpec extends SpecBase with WithFakeCisTaxpayer {
 
   "VerificationRequestInProgress Controller" - {
 
@@ -99,6 +101,53 @@ class VerificationRequestInProgressControllerSpec extends SpecBase {
 
         status(result) mustEqual OK
         org.mockito.Mockito.verify(mockService).resetUserAnswers(ua)
+      }
+    }
+
+    "must return OK for a GET with nested answers" in {
+
+      val cisId  = "AB12"
+      val flowId = UUID.randomUUID()
+      val ua     = emptyUserAnswers.set(VerifyCisIdQuery(flowId.toString), cisId).success.value
+
+      val mockService = org.mockito.Mockito.mock(classOf[services.VerificationService])
+      org.mockito.Mockito
+        .when(
+          mockService.resetUserAnswers(
+            org.mockito.ArgumentMatchers.any[models.UserAnswers],
+            org.mockito.ArgumentMatchers.any[Option[String]]
+          )
+        )
+        .thenReturn(scala.concurrent.Future.successful(()))
+
+      val application = applicationBuilder(
+        userAnswers = Some(ua),
+        additionalBindings = Seq(play.api.inject.bind[services.VerificationService].toInstance(mockService))
+      ).build()
+
+      running(application) {
+        val request =
+          FakeRequest(
+            GET,
+            controllers.verify.routes.VerificationRequestInProgressController.onPageLoadWithId(flowId).url
+          )
+        val result  = route(application, request).value
+
+        val view = application.injector.instanceOf[VerificationRequestInProgressView]
+
+        val expectedManageSubcontractorsUrl =
+          s"${applicationConfig.manageSubcontractorsUrl}/$cisId"
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual
+          view(expectedManageSubcontractorsUrl)(
+            request,
+            applicationConfig,
+            messages(application)
+          ).toString
+        org.mockito.Mockito
+          .verify(mockService)
+          .resetUserAnswers(ua, Some(flowId.toString))
       }
     }
   }

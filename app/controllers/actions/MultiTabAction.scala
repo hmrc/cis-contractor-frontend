@@ -20,7 +20,7 @@ import models.requests.{DataRequest, IdentifierRequest}
 import models.JourneyNamespace
 import play.api.Logging
 import play.api.mvc.{ActionFilter, Result, Results}
-import queries.{CisIdQuery, ContractorDetailsCisIdQuery, Gettable}
+import queries.*
 import services.CisTaxpayerService
 
 import java.util.UUID
@@ -43,28 +43,24 @@ class MultiTabAction @Inject() (cisTaxpayerService: CisTaxpayerService)(using ec
     }
 
   def forJourney(flowId: UUID, namespace: JourneyNamespace): ActionFilter[DataRequest] =
-    authorisedJourney(id => CisIdQuery(id, namespace))(flowId)
+    authorisedJourney(flowId, id => CisIdQuery(id, namespace))
 
   def forContractorDetailsJourney(flowId: UUID): ActionFilter[DataRequest] =
-    authorisedJourney(ContractorDetailsCisIdQuery.apply)(flowId)
+    authorisedJourney(flowId, ContractorDetailsCisIdQuery.apply)
 
-  private def authorisedJourney(query: String => Gettable[String])(flowId: UUID): ActionFilter[DataRequest] =
+  def forVerifyJourney(flowId: UUID): ActionFilter[DataRequest] =
+    authorisedJourney(flowId, VerifyCisIdQuery.apply)
+
+  private def authorisedJourney(flowId: UUID, cisIdQuery: String => Gettable[String]): ActionFilter[DataRequest] =
     new ActionFilter[DataRequest] {
       override protected def executionContext: ExecutionContext = ec
 
       override protected def filter[A](request: DataRequest[A]): Future[Option[Result]] =
-        request.userAnswers.get(query(flowId.toString)) match {
+        request.userAnswers.get(cisIdQuery(flowId.toString)) match {
           case None        =>
             Future.successful(Some(Results.Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())))
           case Some(cisId) =>
-            given IdentifierRequest[A] = IdentifierRequest(
-              request.request,
-              request.userId,
-              request.employerReference,
-              request.agentReference,
-              request.isAgent,
-              request.agentCode
-            )
+            given IdentifierRequest[A] = request.toIdentifierRequest
             isAuthorised(cisId).map {
               case true  => None
               case false => Some(Results.Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))

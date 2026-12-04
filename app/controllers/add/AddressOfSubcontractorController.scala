@@ -19,7 +19,7 @@ package controllers.add
 import controllers.actions.*
 import models.address.Address
 import models.address.AddressLookupJourneyIdentifier.individualQuestionsAddress
-import models.{AmendMode, FinalValidationMode, JourneyNamespace, Mode, UserAnswers}
+import models.{AmendMode, CheckMode, FinalValidationMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
 import pages.add.AddressOfSubcontractorPage
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
@@ -102,29 +102,30 @@ class AddressOfSubcontractorController @Inject() (
 
   // Multi-tab
   override protected def standardCallback(mode: Mode, flowId: UUID): Call =
-    routes.AddressOfSubcontractorController.addressLookupCallbackWithId(flowId = flowId, id = "")
+    routes.AddressOfSubcontractorController.addressLookupCallbackWithId(flowId = flowId, id = "", mode = mode)
 
-  // Multi-tab
   override protected def changeCallback(mode: Mode, flowId: UUID): Call =
-    routes.AddressOfSubcontractorController.addressLookupCallbackChangeWithId(flowId = flowId, id = "")
+    routes.AddressOfSubcontractorController.addressLookupCallbackChangeWithId(flowId = flowId, id = "", mode = mode)
 
-  // Multi-tab
   override protected def onCompletion(mode: Mode, flowId: UUID): Call =
     mode match {
       case FinalValidationMode =>
         controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case NormalMode          =>
+        routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode)
+      case CheckMode           =>
+        routes.CheckYourAnswersController.onPageLoadWithId(flowId)
       case _                   =>
-        // TODO: Integrate scoped Individual Add Subcontractor routes.
         controllers.routes.JourneyRecoveryController.onPageLoad()
     }
 
-  // Multi-tab
   override protected def onChangeCompletion(mode: Mode, flowId: UUID): Call =
     mode match {
-      case FinalValidationMode =>
+      case FinalValidationMode    =>
         controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
-      case _                   =>
-        // TODO: Integrate the scoped Individual Add Subcontractor CYA route.
+      case NormalMode | CheckMode =>
+        routes.CheckYourAnswersController.onPageLoadWithId(flowId)
+      case _                      =>
         controllers.routes.JourneyRecoveryController.onPageLoad()
     }
 }

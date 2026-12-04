@@ -17,16 +17,20 @@
 package controllers
 
 import controllers.actions._
-import javax.inject.Inject
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.UnmatchedSubcontractorsView
 
+import java.util.UUID
+import javax.inject.Inject
+
 class UnmatchedSubcontractorsController @Inject() (
   override val messagesApi: MessagesApi,
   identify: IdentifierAction,
   getData: DataRetrievalAction,
+  requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: UnmatchedSubcontractorsView
 ) extends FrontendBaseController
@@ -35,4 +39,9 @@ class UnmatchedSubcontractorsController @Inject() (
   def onPageLoad: Action[AnyContent] = (identify andThen getData) { implicit request =>
     Ok(view())
   }
+
+  def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) { implicit request =>
+      Ok(view())
+    }
 }

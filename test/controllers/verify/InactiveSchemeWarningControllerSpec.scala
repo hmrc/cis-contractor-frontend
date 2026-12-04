@@ -16,10 +16,10 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import models.MonthlyReturn
 import models.MonthlyReturnSubmission
 import models.response.GetNewestVerificationBatchResponse
@@ -27,8 +27,9 @@ import pages.verify.NewestVerificationBatchResponsePage
 import views.html.verify.InactiveSchemeWarningView
 
 import java.time.LocalDateTime
+import java.util.UUID
 
-class InactiveSchemeWarningControllerSpec extends SpecBase {
+class InactiveSchemeWarningControllerSpec extends SpecBase with WithFakeCisTaxpayer {
 
   "InactiveSchemeWarning Controller" - {
 
@@ -89,10 +90,81 @@ class InactiveSchemeWarningControllerSpec extends SpecBase {
         val manageSubcontractorsUrl =
           s"${appConfig.manageSubcontractorsUrl}/$cisId"
 
+        val continueUrl =
+          controllers.verify.routes.NewestVerificationBatchController.onContinue.url
+
         status(result) mustEqual OK
 
         contentAsString(result) mustEqual
-          view(manageSubcontractorsUrl)(request, messages(application)).toString
+          view(manageSubcontractorsUrl, continueUrl)(request, messages(application)).toString
+      }
+    }
+
+    "must return OK for a GET with nested answers" in {
+
+      val cisId  = "AB12"
+      val flowId = UUID.randomUUID()
+
+      val inactiveResponse =
+        GetNewestVerificationBatchResponse(
+          scheme = None,
+          subcontractors = Seq.empty,
+          verificationBatch = None,
+          verifications = Seq.empty,
+          submission = None,
+          monthlyReturn = Some(
+            MonthlyReturn(
+              monthlyReturnId = 1L,
+              decNoMoreSubPayments = Some("Y")
+            )
+          ),
+          monthlyReturnSubmission = Some(
+            MonthlyReturnSubmission(
+              submissionId = 1L,
+              submissionRequestDate = Some(LocalDateTime.now())
+            )
+          )
+        )
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(VerifyCisIdQuery(flowId.toString), cisId)
+          .success
+          .value
+          .set(NewestVerificationBatchResponsePage(flowId.toString), inactiveResponse)
+          .success
+          .value
+
+      val application =
+        applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+      running(application) {
+
+        val request =
+          FakeRequest(
+            GET,
+            controllers.verify.routes.InactiveSchemeWarningController.onPageLoadWithId(flowId).url
+          )
+
+        val result =
+          route(application, request).value
+
+        val view =
+          application.injector.instanceOf[InactiveSchemeWarningView]
+
+        val appConfig =
+          application.injector.instanceOf[config.FrontendAppConfig]
+
+        val manageSubcontractorsUrl =
+          s"${appConfig.manageSubcontractorsUrl}/$cisId"
+
+        val continueUrl =
+          controllers.verify.routes.NewestVerificationBatchController.onContinueWithId(flowId).url
+
+        status(result) mustEqual OK
+
+        contentAsString(result) mustEqual
+          view(manageSubcontractorsUrl, continueUrl)(request, messages(application)).toString
       }
     }
   }
