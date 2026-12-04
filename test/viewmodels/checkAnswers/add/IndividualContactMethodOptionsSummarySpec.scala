@@ -24,6 +24,7 @@ import org.scalatest.matchers.must.Matchers
 import pages.add.IndividualContactMethodOptionsPage
 import play.api.i18n.{DefaultMessagesApi, Lang, Messages}
 import java.util.UUID
+import models.JourneyNamespace.AddSubcontractor
 
 class IndividualContactMethodOptionsSummarySpec extends SpecBase with Matchers {
   implicit val messages: Messages = new DefaultMessagesApi(
@@ -177,13 +178,14 @@ class IndividualContactMethodOptionsSummarySpec extends SpecBase with Matchers {
   "IndividualContactMethodOptionsSummary.row with id" - {
     val flowId = UUID.randomUUID()
     val id     = flowId.toString
+    val namespace = AddSubcontractor
 
     "must return a row with multiple selected options" in {
 
       val answers: UserAnswers =
         UserAnswers("test-id")
           .set(
-            IndividualContactMethodOptionsPage(id),
+            IndividualContactMethodOptionsPage(id, namespace),
             Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
           )
           .success
@@ -230,7 +232,7 @@ class IndividualContactMethodOptionsSummarySpec extends SpecBase with Matchers {
       val answers: UserAnswers =
         UserAnswers("test-id")
           .set(
-            IndividualContactMethodOptionsPage(id),
+            IndividualContactMethodOptionsPage(id, namespace),
             Set(ContactMethodOptions.Email, ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
           )
           .success
@@ -276,7 +278,7 @@ class IndividualContactMethodOptionsSummarySpec extends SpecBase with Matchers {
 
       val answers: UserAnswers =
         emptyUserAnswers
-          .set(IndividualContactMethodOptionsPage(id), Set(ContactMethodOptions.Email))
+          .set(IndividualContactMethodOptionsPage(id, namespace), Set(ContactMethodOptions.Email))
           .success
           .value
 
@@ -295,7 +297,7 @@ class IndividualContactMethodOptionsSummarySpec extends SpecBase with Matchers {
 
       val answers: UserAnswers =
         emptyUserAnswers
-          .set(IndividualContactMethodOptionsPage(id), Set(ContactMethodOptions.Email))
+          .set(IndividualContactMethodOptionsPage(id, namespace), Set(ContactMethodOptions.Email))
           .success
           .value
 

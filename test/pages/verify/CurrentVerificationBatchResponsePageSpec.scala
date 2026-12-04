@@ -18,7 +18,6 @@ package pages.verify
 
 import base.SpecBase
 import models.response.GetCurrentVerificationBatchResponse
-import models.JourneyNamespace.AmendSubcontractor
 import play.api.libs.json.Json
 
 class CurrentVerificationBatchResponsePageSpec extends SpecBase {
@@ -85,10 +84,9 @@ class CurrentVerificationBatchResponsePageSpec extends SpecBase {
 
   "CurrentVerificationBatchResponsePage with id" - {
     val id        = "testId"
-    val namespace = AmendSubcontractor
 
     "must have the correct path" in {
-      CurrentVerificationBatchResponsePage(id, namespace).path.toString mustBe "/currentVerificationBatchResponse"
+      CurrentVerificationBatchResponsePage(id).path.toString mustBe "/currentVerificationBatchResponse"
     }
 
     "must be able to set and get a value" in {
@@ -100,11 +98,11 @@ class CurrentVerificationBatchResponsePageSpec extends SpecBase {
 
       val uaWithValue =
         emptyUserAnswers
-          .set(CurrentVerificationBatchResponsePage(id, namespace), model)
+          .set(CurrentVerificationBatchResponsePage(id), model)
           .success
           .value
 
-      uaWithValue.get(CurrentVerificationBatchResponsePage(id, namespace)) mustBe Some(model)
+      uaWithValue.get(CurrentVerificationBatchResponsePage(id)) mustBe Some(model)
     }
 
     "must be able to remove the value" in {
@@ -116,17 +114,17 @@ class CurrentVerificationBatchResponsePageSpec extends SpecBase {
 
       val uaWithValue =
         emptyUserAnswers
-          .set(CurrentVerificationBatchResponsePage(id, namespace), model)
+          .set(CurrentVerificationBatchResponsePage(id), model)
           .success
           .value
 
       val uaRemoved =
         uaWithValue
-          .remove(CurrentVerificationBatchResponsePage(id, namespace))
+          .remove(CurrentVerificationBatchResponsePage(id))
           .success
           .value
 
-      uaRemoved.get(CurrentVerificationBatchResponsePage(id, namespace)) mustBe None
+      uaRemoved.get(CurrentVerificationBatchResponsePage(id)) mustBe None
     }
 
     "must serialise to the expected JSON key" in {
@@ -138,11 +136,11 @@ class CurrentVerificationBatchResponsePageSpec extends SpecBase {
 
       val uaWithValue =
         emptyUserAnswers
-          .set(CurrentVerificationBatchResponsePage(id, namespace), model)
+          .set(CurrentVerificationBatchResponsePage(id), model)
           .success
           .value
 
-      (uaWithValue.data \ namespace.key \ id \ "currentVerificationBatchResponse").toOption mustBe Some(
+      (uaWithValue.data \ "verify" \ id \ "currentVerificationBatchResponse").toOption mustBe Some(
         Json.toJson(model)
       )
     }
