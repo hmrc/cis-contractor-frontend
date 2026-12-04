@@ -19,6 +19,7 @@ package models.add.company
 import models.address.Address
 import models.contact.ContactMethodOptions
 import models.*
+import models.JourneyNamespace.AmendSubcontractor
 import pages.add.TypeOfSubcontractorPage
 import pages.add.company.*
 import play.api.libs.json.Reads
@@ -114,11 +115,16 @@ object ValidatedCompany extends Validation {
       companyWorksReferenceNumber
     )
 
-  def buildForAmend(answers: UserAnswers): Either[ValidationError, ValidatedCompany] =
-    buildCompany(
-      answers,
-      getAmendPageValue(answers, CompanyNamePage)
-    )
+  def buildForAmend(
+    answers: UserAnswers,
+    subJourneyId: Option[String] = None
+  ): Either[ValidationError, ValidatedCompany] =
+    subJourneyId match {
+      case Some(id) =>
+        buildCompany(answers, getAmendPageValue(answers, CompanyNamePage(id, AmendSubcontractor)))
+      case None     =>
+        buildCompany(answers, getAmendPageValue(answers, CompanyNamePage))
+    }
 
   private def buildCompany(
     answers: UserAnswers,

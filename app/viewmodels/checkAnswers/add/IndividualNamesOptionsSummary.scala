@@ -16,10 +16,9 @@
 
 package viewmodels.checkAnswers.add
 
-import models.JourneyNamespace.AddSubcontractor
 import models.add.IndividualNamesOptions
 import models.info.IndividualAnswers
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.IndividualNamesOptionsPage
 import play.api.i18n.Messages
 import play.twirl.api.HtmlFormat
@@ -35,11 +34,17 @@ object IndividualNamesOptionsSummary {
     answers: UserAnswers,
     mode: Mode = CheckMode,
     changeUrl: Option[String] = None,
-    subJourneyId: Option[String] = None
-  )(implicit messages: Messages): Option[SummaryListRow] =
-    subJourneyId
-      .map(id => answers.get(IndividualNamesOptionsPage(id, AddSubcontractor)))
-      .getOrElse(answers.get(IndividualNamesOptionsPage))
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] = {
+
+    val individualNamesOptionsPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => IndividualNamesOptionsPage(id, namespace)
+      case _                           => IndividualNamesOptionsPage
+    }
+
+    answers
+      .get(individualNamesOptionsPage)
       .map { selectedMethods =>
 
         val options =
@@ -66,6 +71,7 @@ object IndividualNamesOptionsSummary {
           )
         )
       }
+  }
 
   def row(answers: IndividualAnswers)(implicit messages: Messages): Option[SummaryListRow] =
 

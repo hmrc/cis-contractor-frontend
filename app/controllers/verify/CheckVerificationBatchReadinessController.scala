@@ -17,7 +17,7 @@
 package controllers.verify
 
 import controllers.actions.*
-import models.{AmendMode, CheckMode, Mode, NormalMode, UserAnswers}
+import models.{AmendMode, CheckMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
 import models.verify.VerificationBatchReadiness
 import pages.verify.{CurrentVerificationBatchResponsePage, NewestVerificationBatchResponsePage, SelectSubcontractorPage, SelectSubcontractorsToReverifyPage, VerificationBatchReadinessPage}
 import play.api.Logging
@@ -54,14 +54,23 @@ class CheckVerificationBatchReadinessController @Inject() (
         checkReadiness(mode, Some(flowId))
     }
 
-  private def checkReadiness(mode: Mode, flowId: Option[UUID])(implicit
+  private def checkReadiness(
+    mode: Mode,
+    flowId: Option[UUID] = None
+  )(implicit
     request: models.requests.DataRequest[?]
   ) = {
     val id = flowId.map(_.toString)
+
+    val verificationBatchReadinessPage = id match {
+      case Some(id) => VerificationBatchReadinessPage(id)
+      case _        => VerificationBatchReadinessPage
+    }
+
     updateVerificationBatchReadiness(request.userAnswers, id).map {
       case Some(updatedAnswers)
           if updatedAnswers
-            .get(id.map(VerificationBatchReadinessPage.apply).getOrElse(VerificationBatchReadinessPage))
+            .get(verificationBatchReadinessPage)
             .contains(true) =>
         val redirect = mode match {
           case NormalMode =>
@@ -92,8 +101,17 @@ class CheckVerificationBatchReadinessController @Inject() (
   def updateVerificationBatchReadiness(ua: UserAnswers): Future[Option[UserAnswers]] =
     updateVerificationBatchReadiness(ua, None)
 
-  def updateVerificationBatchReadiness(ua: UserAnswers, subJourneyId: Option[String]): Future[Option[UserAnswers]] = {
-    val readinessPage = subJourneyId.map(VerificationBatchReadinessPage.apply).getOrElse(VerificationBatchReadinessPage)
+  def updateVerificationBatchReadiness(
+    ua: UserAnswers,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  ): Future[Option[UserAnswers]] = {
+
+    val readinessPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => VerificationBatchReadinessPage(id)
+      case _                           => VerificationBatchReadinessPage
+    }
+
     batchReadiness(ua, subJourneyId) match {
       case Some(batchReady) =>
         for {
@@ -109,12 +127,23 @@ class CheckVerificationBatchReadinessController @Inject() (
     }
   }
 
-  private def batchReadiness(ua: UserAnswers, subJourneyId: Option[String] = None): Option[Boolean] = {
-    val selectPage   = subJourneyId.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
-    val reverifyPage =
-      subJourneyId.map(SelectSubcontractorsToReverifyPage.apply).getOrElse(SelectSubcontractorsToReverifyPage)
-    val currentPage  =
-      subJourneyId.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
+  private def batchReadiness(
+    ua: UserAnswers,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  ): Option[Boolean] = {
+    val selectPage   = subJourneyId match {
+      case Some(id) => SelectSubcontractorPage(id)
+      case _        => SelectSubcontractorPage
+    }
+    val reverifyPage = subJourneyId match {
+      case Some(id) => SelectSubcontractorsToReverifyPage(id)
+      case _        => SelectSubcontractorsToReverifyPage
+    }
+    val currentPage  = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => CurrentVerificationBatchResponsePage(id)
+      case _                           => CurrentVerificationBatchResponsePage
+    }
 
     val selectedUnverifiedIds: Set[String] =
       ua.get(selectPage)

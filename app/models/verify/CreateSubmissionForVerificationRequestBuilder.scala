@@ -18,7 +18,7 @@ package models.verify
 
 import models.requests.{CreateSubmissionForVerificationRequest, VerificationToUpdate}
 import models.response.GetCurrentVerificationBatchResponse
-import models.{SubcontractorCurrentVerification, VerificationCurrentVerification}
+import models.{JourneyNamespace, SubcontractorCurrentVerification, VerificationCurrentVerification}
 import pages.verify.CurrentVerificationBatchResponsePage
 import play.api.i18n.Messages
 import queries.{CisIdQuery, VerifyCisIdQuery}
@@ -40,11 +40,15 @@ object CreateSubmissionForVerificationRequestBuilder {
     ua: models.UserAnswers,
     isAgent: Boolean,
     agentReference: Option[String],
-    subJourneyId: Option[String]
+    subJourneyId: Option[String],
+    namespace: Option[JourneyNamespace] = None
   )(implicit messages: Messages): Either[String, CreateSubmissionForVerificationRequest] = {
-    val cisId       = subJourneyId.map(id => ua.get(VerifyCisIdQuery(id))).getOrElse(ua.get(CisIdQuery))
-    val currentPage =
-      subJourneyId.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
+    val cisId = subJourneyId.map(id => ua.get(VerifyCisIdQuery(id))).getOrElse(ua.get(CisIdQuery))
+
+    val currentPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => CurrentVerificationBatchResponsePage(id)
+      case _                           => CurrentVerificationBatchResponsePage
+    }
 
     for {
       instanceId <- cisId.toRight("CisIdQuery not found")

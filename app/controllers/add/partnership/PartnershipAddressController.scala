@@ -18,12 +18,12 @@ package controllers.add.partnership
 
 import controllers.actions.*
 import controllers.add.AddressLookupJourneyController
-import forms.mappings.Constants.MaxLength35
 import models.{AmendMode, CheckMode, FinalValidationMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
 import controllers.helpers.SubcontractorNameDisplayHelper
-import models.address.{Address, MandatoryFieldsConfigModel}
+import models.JourneyNamespace.AmendSubcontractor
+import models.address.Address
 import models.address.AddressLookupJourneyIdentifier.partnershipQuestionsAddress
-import pages.add.partnership.{PartnershipAddressPage, PartnershipNamePage}
+import pages.add.partnership.PartnershipAddressPage
 import play.api.Logging
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
@@ -43,6 +43,7 @@ class PartnershipAddressController @Inject() (
   override protected val requireData: DataRequiredAction,
   override protected val sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   override protected val addressLookupService: AddressLookupService,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents
 )(implicit override protected val executionContext: ExecutionContext)
     extends AddressLookupJourneyController
@@ -91,6 +92,22 @@ class PartnershipAddressController @Inject() (
           )
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
+    }
+
+  def redirectToAmendAddressLookupWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        (for {
+          ua <- Future.fromTry(request.userAnswers.set(AddressLookupAmendReturnQuery, true))
+          _  <- sessionRepository.set(ua)
+        } yield Redirect(routes.PartnershipAddressController.redirectToAddressLookup(AmendMode, Some("change"))))
+          .recover { case ex =>
+            logger.error(
+              "[PartnershipAddressController][redirectToAmendAddressLookupWithId] - failed to set session data for amend",
+              ex
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
     }
 
   // Multi-tab

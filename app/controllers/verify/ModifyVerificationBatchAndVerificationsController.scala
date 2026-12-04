@@ -17,7 +17,7 @@
 package controllers.verify
 
 import controllers.actions.{DataRequiredAction, DataRetrievalAction, IdentifierAction, MultiTabAction}
-import models.Mode
+import models.{JourneyNamespace, Mode}
 import models.requests.{CreateVerifications, DeleteVerifications, ModifyVerificationsRequest}
 import models.response.GetCurrentVerificationBatchResponse
 import pages.verify.{CurrentVerificationBatchResponsePage, SelectSubcontractorPage, SelectSubcontractorsToReverifyPage}
@@ -155,10 +155,15 @@ class ModifyVerificationBatchAndVerificationsController @Inject() (
 
   private def currentBatchFromSession(
     userAnswers: models.UserAnswers,
-    subJourneyId: Option[String]
+    subJourneyId: Option[String],
+    namespace: Option[JourneyNamespace] = None
   ): Future[GetCurrentVerificationBatchResponse] = {
-    val page =
-      subJourneyId.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
+
+    val page = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => CurrentVerificationBatchResponsePage(id)
+      case _                           => CurrentVerificationBatchResponsePage
+    }
+
     userAnswers
       .get(page)
       .map(Future.successful)

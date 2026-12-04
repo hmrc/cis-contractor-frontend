@@ -19,6 +19,7 @@ package models.add.partnership
 import models.address.Address
 import models.contact.ContactMethodOptions
 import models.*
+import models.JourneyNamespace.AmendSubcontractor
 import pages.add.TypeOfSubcontractorPage
 import pages.add.partnership.*
 import play.api.libs.json.*
@@ -138,12 +139,24 @@ object ValidatedPartnership extends Validation {
       partnershipWorkRefNumber
     )
 
-  def buildForAmend(answers: UserAnswers): Either[ValidationError, ValidatedPartnership] =
-    buildPartnership(
-      answers,
-      getAmendPageValue(answers, PartnershipNamePage),
-      getAmendPageValue(answers, PartnershipNominatedPartnerNamePage)
-    )
+  def buildForAmend(
+    answers: UserAnswers,
+    subJourneyId: Option[String] = None
+  ): Either[ValidationError, ValidatedPartnership] =
+    subJourneyId match {
+      case Some(id) =>
+        buildPartnership(
+          answers,
+          getAmendPageValue(answers, PartnershipNamePage(id, AmendSubcontractor)),
+          getAmendPageValue(answers, PartnershipNominatedPartnerNamePage(id, AmendSubcontractor))
+        )
+      case None     =>
+        buildPartnership(
+          answers,
+          getAmendPageValue(answers, PartnershipNamePage),
+          getAmendPageValue(answers, PartnershipNominatedPartnerNamePage)
+        )
+    }
 
   private def buildPartnership(
     answers: UserAnswers,

@@ -16,9 +16,18 @@
 
 package pages.verify
 
+import models.JourneyNamespace
 import models.response.GetLastSubmittedVerificationBatchResponse
 import pages.QuestionPage
 import play.api.libs.json.JsPath
+
+case class LastSubmittedVerificationBatchResponsePage(id: String, namespace: JourneyNamespace)
+    extends QuestionPage[GetLastSubmittedVerificationBatchResponse] {
+
+  override def path: JsPath = JsPath \ namespace.key \ id \ toString
+
+  override def toString: String = "lastSubmittedVerificationBatchResponse"
+}
 
 case object LastSubmittedVerificationBatchResponsePage extends QuestionPage[GetLastSubmittedVerificationBatchResponse] {
 

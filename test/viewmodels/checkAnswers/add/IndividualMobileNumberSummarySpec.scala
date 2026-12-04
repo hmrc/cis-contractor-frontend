@@ -18,6 +18,7 @@ package viewmodels.checkAnswers.add
 
 import controllers.add.routes
 import helpers.CyaEncodingSpecHelper
+import models.JourneyNamespace.AddSubcontractor
 import models.info.IndividualAnswers
 import models.{AmendMode, CheckMode, UserAnswers}
 import org.scalatest.OptionValues.convertOptionToValuable
@@ -28,6 +29,8 @@ import pages.add.IndividualMobileNumberPage
 import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.*
+
+import java.util.UUID
 
 class IndividualMobileNumberSummarySpec extends AnyFreeSpec with Matchers with CyaEncodingSpecHelper {
   implicit val messages: Messages = stubMessages()
@@ -110,6 +113,100 @@ class IndividualMobileNumberSummarySpec extends AnyFreeSpec with Matchers with C
       val answers =
         UserAnswers("id")
           .set(IndividualMobileNumberPage, mobile)
+          .success
+          .value
+
+      val row = IndividualMobileNumberSummary.row(answers).value
+
+      val html = extractHtml(row)
+
+      assertEscaped(html, "07700 900000 &amp; ext&#x27;45")
+      assertNoDoubleEncoding(html)
+    }
+  }
+
+  "IndividualMobileNumberSummary.row with id" - {
+    val flowId = UUID.randomUUID()
+    val id     = flowId.toString
+
+    "must return a Summary List Row when the answer exists" in {
+      val answers =
+        UserAnswers("test-id")
+          .set(IndividualMobileNumberPage(id, AddSubcontractor), "0987456231")
+          .success
+          .value
+
+      val maybeRow = IndividualMobileNumberSummary.row(answers)
+      maybeRow shouldBe defined
+
+      val row = maybeRow.value
+
+      val expectedKeyText = messages("individualMobileNumber.checkYourAnswersLabel")
+      row.key.content.asHtml.toString should include(expectedKeyText)
+
+      row.value.content.asHtml.toString should include("0987456231")
+
+      row.actions shouldBe defined
+      val actions = row.actions.value.items
+      actions should have size 1
+
+      val changeAction       = actions.head
+      val expectedChangeText = messages("site.change")
+      val expectedHref       =
+        routes.IndividualMobileNumberController.onPageLoadWithId(flowId, CheckMode).url
+      val expectedHiddenText = messages("individualMobileNumber.change.hidden")
+
+      changeAction.content.asHtml.toString should include(expectedChangeText)
+      changeAction.href                  shouldBe expectedHref
+
+      changeAction.visuallyHiddenText.value shouldBe expectedHiddenText
+    }
+
+    "must return a Summary List Row when the answer exists in amend journey" in {
+      val answers =
+        UserAnswers("test-id")
+          .set(IndividualMobileNumberPage(id, AddSubcontractor), "0987456231")
+          .success
+          .value
+
+      val maybeRow = IndividualMobileNumberSummary.row(answers, AmendMode)
+      maybeRow shouldBe defined
+
+      val row = maybeRow.value
+
+      val expectedKeyText = messages("individualMobileNumber.checkYourAnswersLabel")
+      row.key.content.asHtml.toString should include(expectedKeyText)
+
+      row.value.content.asHtml.toString should include("0987456231")
+
+      row.actions shouldBe defined
+      val actions = row.actions.value.items
+      actions should have size 1
+
+      val changeAction       = actions.head
+      val expectedChangeText = messages("site.change")
+      val expectedHref       =
+        routes.IndividualMobileNumberController.onPageLoadWithId(flowId, AmendMode).url
+      val expectedHiddenText = messages("individualMobileNumber.change.hidden")
+
+      changeAction.content.asHtml.toString should include(expectedChangeText)
+      changeAction.href                  shouldBe expectedHref
+
+      changeAction.visuallyHiddenText.value shouldBe expectedHiddenText
+    }
+
+    "must return None when the answer does not exist" in {
+      val answers = UserAnswers("test-id")
+      IndividualMobileNumberSummary.row(answers) shouldBe None
+    }
+
+    "must HTML-escape special characters correctly (single encoding only)" in {
+
+      val mobile = "07700 900000 & ext'45"
+
+      val answers =
+        UserAnswers("id")
+          .set(IndividualMobileNumberPage(id, AddSubcontractor), mobile)
           .success
           .value
 

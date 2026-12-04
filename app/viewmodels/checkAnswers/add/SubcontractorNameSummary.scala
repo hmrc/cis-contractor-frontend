@@ -16,9 +16,8 @@
 
 package viewmodels.checkAnswers.add
 
-import models.JourneyNamespace.AddSubcontractor
 import models.add.SubcontractorName.format
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.SubcontractorNamePage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.content.Text
@@ -33,31 +32,36 @@ object SubcontractorNameSummary {
     answers: UserAnswers,
     mode: Mode = CheckMode,
     changeUrl: Option[String] = None,
-    subJourneyId: Option[String] = None
-  )(implicit messages: Messages): Option[SummaryListRow] =
-    subJourneyId
-      .map(id => answers.get(SubcontractorNamePage(id, AddSubcontractor)))
-      .getOrElse(answers.get(SubcontractorNamePage))
-      .map { answer =>
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] = {
 
-        val fullName = Seq(
-          Some(answer.firstName),
-          answer.middleName,
-          Some(answer.lastName)
-        ).flatten.mkString(" ")
+    val subcontractorNamePage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(SubcontractorNamePage(id, namespace))
+      case _                           => answers.get(SubcontractorNamePage)
+    }
 
-        SummaryListRowViewModel(
-          key = "subcontractorName.checkYourAnswersLabel",
-          value = ValueViewModel(Text(fullName)),
-          actions = Seq(
-            ActionItemViewModel(
-              "site.change",
-              changeUrl.getOrElse(controllers.add.routes.SubcontractorNameController.onPageLoad(mode).url)
-            ).withVisuallyHiddenText(messages("subcontractorName.change.hidden"))
-              .withAttribute("id" -> "subcontractor-name")
-          )
+    subcontractorNamePage.map { answer =>
+
+      val fullName = Seq(
+        Some(answer.firstName),
+        answer.middleName,
+        Some(answer.lastName)
+      ).flatten.mkString(" ")
+
+      SummaryListRowViewModel(
+        key = "subcontractorName.checkYourAnswersLabel",
+        value = ValueViewModel(Text(fullName)),
+        actions = Seq(
+          ActionItemViewModel(
+            "site.change",
+            changeUrl.getOrElse(controllers.add.routes.SubcontractorNameController.onPageLoad(mode).url)
+          ).withVisuallyHiddenText(messages("subcontractorName.change.hidden"))
+            .withAttribute("id" -> "subcontractor-name")
         )
-      }
+      )
+    }
+  }
 
   def row(
     answers: IndividualAnswers

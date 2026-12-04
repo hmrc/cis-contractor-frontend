@@ -21,7 +21,7 @@ import models.requests.*
 import models.response.*
 import models.verify.*
 import models.verify.VerificationBatchStatus.*
-import models.{EmployerReference, Subcontractor, UserAnswers}
+import models.{EmployerReference, JourneyNamespace, Subcontractor, UserAnswers}
 import pages.verify.*
 import play.api.Logging
 import play.api.i18n.Messages
@@ -639,22 +639,47 @@ class VerificationService @Inject() (
 
   def recreateCurrentBatchFromUnmatchedVerifications(
     cisId: String,
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
   )(implicit hc: HeaderCarrier): Future[UserAnswers] =
-    userAnswers.get(CurrentVerificationBatchResponsePage) match {
-      case Some(_) =>
-        Future.successful(userAnswers)
-      case None    =>
-        initialiseCurrentBatchFromUnmatchedVerifications(cisId, userAnswers)
+    (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) =>
+        userAnswers.get(CurrentVerificationBatchResponsePage(id)) match {
+          case Some(_) =>
+            Future.successful(userAnswers)
+          case None    =>
+            initialiseCurrentBatchFromUnmatchedVerifications(cisId, userAnswers, Some(id))
+        }
+      case _                           =>
+        userAnswers.get(CurrentVerificationBatchResponsePage) match {
+          case Some(_) =>
+            Future.successful(userAnswers)
+          case None    =>
+            initialiseCurrentBatchFromUnmatchedVerifications(cisId, userAnswers)
+        }
     }
 
   private def initialiseCurrentBatchFromUnmatchedVerifications(
     cisId: String,
-    userAnswers: UserAnswers
-  )(implicit hc: HeaderCarrier): Future[UserAnswers] =
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit hc: HeaderCarrier): Future[UserAnswers] = {
+
+    val lastSubmittedVerificationBatchResponsePage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => LastSubmittedVerificationBatchResponsePage(id, namespace)
+      case _                           => LastSubmittedVerificationBatchResponsePage
+    }
+
+    val currentVerificationBatchResponsePage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => CurrentVerificationBatchResponsePage(id)
+      case _                           => CurrentVerificationBatchResponsePage
+    }
+
     for {
       lastSubmitted <- userAnswers
-                         .get(LastSubmittedVerificationBatchResponsePage)
+                         .get(lastSubmittedVerificationBatchResponsePage)
                          .map(Future.successful)
                          .getOrElse(
                            Future.failed(
@@ -681,10 +706,10 @@ class VerificationService @Inject() (
       _ <-
         if (latestBatchCanBeModified(latestUa)) {
           for {
-            refreshedUa <- getCurrentVerificationBatch(latestUa)
+            refreshedUa <- getCurrentVerificationBatch(latestUa, subJourneyId)
 
             current <- refreshedUa
-                         .get(CurrentVerificationBatchResponsePage)
+                         .get(currentVerificationBatchResponsePage)
                          .map(Future.successful)
                          .getOrElse(
                            Future.failed(
@@ -747,6 +772,7 @@ class VerificationService @Inject() (
       _            <- sessionRepository.set(afterNewest)
 
     } yield afterNewest
+  }
 
   private def unmatchedSubcontractorRefs(
     response: GetLastSubmittedVerificationBatchResponse

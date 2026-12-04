@@ -22,6 +22,7 @@ package models
 // Additional journey namespaces will be added as multi-tab support is extended.
 enum JourneyNamespace(val key: String) {
   case AddSubcontractor extends JourneyNamespace("addSubcontractor")
+  case AmendSubcontractor extends JourneyNamespace("amendSubcontractor")
   case SubcontractorFinalValidation extends JourneyNamespace("subcontractorFinalValidation")
 }
 
@@ -33,6 +34,7 @@ object JourneyNamespace {
   def resolveNamespace(mode: Mode): Option[JourneyNamespace] =
     mode match {
       case NormalMode | CheckMode => Some(AddSubcontractor)
+      case AmendMode              => Some(AmendSubcontractor)
       case FinalValidationMode    => Some(SubcontractorFinalValidation)
       case _                      => None
     }

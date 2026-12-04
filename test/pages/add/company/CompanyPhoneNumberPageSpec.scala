@@ -17,6 +17,7 @@
 package pages.add.company
 
 import pages.behaviours.PageBehaviours
+import models.JourneyNamespace.AddSubcontractor
 
 class CompanyPhoneNumberPageSpec extends PageBehaviours {
 
@@ -27,5 +28,16 @@ class CompanyPhoneNumberPageSpec extends PageBehaviours {
     beSettable[String](CompanyPhoneNumberPage)
 
     beRemovable[String](CompanyPhoneNumberPage)
+  }
+
+  "CompanyPhoneNumberPage with id" - {
+    val id        = "testId"
+    val namespace = AddSubcontractor
+
+    beRetrievable[String](CompanyPhoneNumberPage(id, namespace))
+
+    beSettable[String](CompanyPhoneNumberPage(id, namespace))
+
+    beRemovable[String](CompanyPhoneNumberPage(id, namespace))
   }
 }

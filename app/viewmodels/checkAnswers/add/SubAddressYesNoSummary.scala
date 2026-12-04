@@ -16,9 +16,8 @@
 
 package viewmodels.checkAnswers.add
 
-import models.JourneyNamespace.AddSubcontractor
 import models.amend.AmendIndividualRemoveDetail
-import models.{AmendMode, CheckMode, Mode, UserAnswers}
+import models.{AmendMode, CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.SubAddressYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -32,34 +31,39 @@ object SubAddressYesNoSummary {
     answers: UserAnswers,
     mode: Mode = CheckMode,
     changeUrl: Option[String] = None,
-    subJourneyId: Option[String] = None
-  )(implicit messages: Messages): Option[SummaryListRow] =
-    subJourneyId
-      .map(id => answers.get(SubAddressYesNoPage(id, AddSubcontractor)))
-      .getOrElse(answers.get(SubAddressYesNoPage))
-      .map { answer =>
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] = {
 
-        val value = if (answer) "site.yes" else "site.no"
+    val subAddressYesNoPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(SubAddressYesNoPage(id, namespace))
+      case _                           => answers.get(SubAddressYesNoPage)
+    }
 
-        SummaryListRowViewModel(
-          key = "subAddressYesNo.checkYourAnswersLabel",
-          value = ValueViewModel(value),
-          actions = Seq(
-            ActionItemViewModel(
-              "site.change",
-              changeUrl.getOrElse(
-                if answer && mode == AmendMode then
-                  controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-                    .onPageLoad(AmendIndividualRemoveDetail.Address.key)
-                    .url
-                else controllers.add.routes.SubAddressYesNoController.onPageLoad(mode).url
-              )
+    subAddressYesNoPage.map { answer =>
+
+      val value = if (answer) "site.yes" else "site.no"
+
+      SummaryListRowViewModel(
+        key = "subAddressYesNo.checkYourAnswersLabel",
+        value = ValueViewModel(value),
+        actions = Seq(
+          ActionItemViewModel(
+            "site.change",
+            changeUrl.getOrElse(
+              if answer && mode == AmendMode then
+                controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                  .onPageLoad(AmendIndividualRemoveDetail.Address.key)
+                  .url
+              else controllers.add.routes.SubAddressYesNoController.onPageLoad(mode).url
             )
-              .withVisuallyHiddenText(messages("subAddressYesNo.change.hidden"))
-              .withAttribute("id" -> "sub-address-yes-no")
           )
+            .withVisuallyHiddenText(messages("subAddressYesNo.change.hidden"))
+            .withAttribute("id" -> "sub-address-yes-no")
         )
-      }
+      )
+    }
+  }
 
   def row(
     answers: IndividualAnswers

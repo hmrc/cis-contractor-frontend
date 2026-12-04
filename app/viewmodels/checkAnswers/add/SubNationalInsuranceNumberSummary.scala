@@ -16,8 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
-import models.JourneyNamespace.AddSubcontractor
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.SubNationalInsuranceNumberPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -31,25 +30,29 @@ object SubNationalInsuranceNumberSummary {
     answers: UserAnswers,
     mode: Mode = CheckMode,
     changeUrl: Option[String] = None,
-    subJourneyId: Option[String] = None
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
-    subJourneyId
-      .map(id => answers.get(SubNationalInsuranceNumberPage(id, AddSubcontractor)))
-      .getOrElse(answers.get(SubNationalInsuranceNumberPage))
-      .map { answer =>
-        SummaryListRowViewModel(
-          key = "subNationalInsuranceNumber.checkYourAnswersLabel",
-          value = ValueViewModel(answer),
-          actions = Seq(
-            ActionItemViewModel(
-              "site.change",
-              changeUrl.getOrElse(controllers.add.routes.SubNationalInsuranceNumberController.onPageLoad(mode).url)
-            )
-              .withVisuallyHiddenText(messages("subNationalInsuranceNumber.change.hidden"))
-              .withAttribute("id" -> "sub-national-insurance-number")
+
+    val subNationalInsuranceNumberPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(SubNationalInsuranceNumberPage(id, namespace))
+      case _                           => answers.get(SubNationalInsuranceNumberPage)
+    }
+
+    subNationalInsuranceNumberPage.map { answer =>
+      SummaryListRowViewModel(
+        key = "subNationalInsuranceNumber.checkYourAnswersLabel",
+        value = ValueViewModel(answer),
+        actions = Seq(
+          ActionItemViewModel(
+            "site.change",
+            changeUrl.getOrElse(controllers.add.routes.SubNationalInsuranceNumberController.onPageLoad(mode).url)
           )
+            .withVisuallyHiddenText(messages("subNationalInsuranceNumber.change.hidden"))
+            .withAttribute("id" -> "sub-national-insurance-number")
         )
-      }
+      )
+    }
 
   def row(
     answers: IndividualAnswers

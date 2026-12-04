@@ -19,6 +19,7 @@ package controllers.amend
 import controllers.AgentClientChecks
 import controllers.actions.*
 import controllers.helpers.AmendSubcontractorPopulator
+import models.JourneyNamespace.AmendSubcontractor
 import models.TypeOfSubcontractor.{Individualorsoletrader, Limitedcompany, Partnership, Trust}
 import models.amend.AmendJourneyType
 import models.{TypeOfSubcontractor, UserAnswers}
@@ -33,12 +34,15 @@ import services.{CisManageService, SubcontractorService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 
 import javax.inject.Inject
+import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.{Failure, Success, Try}
 
 class AmendSubcontractorController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
+  requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
   subcontractorService: SubcontractorService,
   cleanupService: DefaultSubcontractorCleanupService,
   val controllerComponents: MessagesControllerComponents,
@@ -124,6 +128,82 @@ class AmendSubcontractorController @Inject() (
       }
     }
 
+  def onPageLoadWithId(
+    flowId: UUID,
+    subbieResourceRef: Long,
+    journeyType: String
+  ): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
+        val userAnswers  = request.userAnswers
+
+        AmendJourneyType.fromString(journeyType) match {
+          case None =>
+            logger.error(
+              s"[AmendSubcontractorController] Invalid journey type: $journeyType"
+            )
+
+            Future.successful(recovery)
+
+          case Some(amendJourneyType) =>
+            withAgentClientChecks(
+              request.userId,
+              request.isAgent,
+              userAnswers
+            ).flatMap {
+
+              case Left(redirect) =>
+                Future.successful(redirect)
+
+              case Right(checkedAnswers) =>
+                checkedAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
+
+                  case None =>
+                    logger.error(
+                      "[AmendSubcontractorController] CIS ID missing from checked answers"
+                    )
+
+                    Future.successful(recovery)
+
+                  case Some(validatedCisId) =>
+                    subcontractorService
+                      .getSubcontractor(
+                        validatedCisId,
+                        subbieResourceRef
+                      )
+                      .flatMap(
+                        resolveSubcontractorWithId(
+                          _,
+                          validatedCisId,
+                          subbieResourceRef,
+                          amendJourneyType,
+                          userAnswers,
+                          flowId
+                        )
+                      )
+                      .recover { case error =>
+                        logger.error(
+                          s"[AmendSubcontractorController] Failed to resolve subcontractor. " +
+                            s"cisId=$validatedCisId, subbieResourceRef=$subbieResourceRef",
+                          error
+                        )
+
+                        recovery
+                      }
+                }
+            }.recover { case error =>
+              logger.error(
+                s"[AmendSubcontractorController] Failed to retrieve subcontractor. " +
+                  s"cisId=${userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor))}, subbieResourceRef=$subbieResourceRef",
+                error
+              )
+
+              recovery
+            }
+        }
+    }
+
   private def resolveSubcontractor(
     response: GetSubcontractorResponse,
     cisId: String,
@@ -150,6 +230,45 @@ class AmendSubcontractorController @Inject() (
               subbieResourceRef,
               amendJourneyType,
               subcontractor
+            )
+          }
+
+      case None =>
+        logger.error(
+          s"[AmendSubcontractorController] No subcontractor returned " +
+            s"for cisId=$cisId, subbieResourceRef=$subbieResourceRef"
+        )
+        Future.successful(recovery)
+    }
+
+  private def resolveSubcontractorWithId(
+    response: GetSubcontractorResponse,
+    cisId: String,
+    subbieResourceRef: Long,
+    amendJourneyType: AmendJourneyType,
+    userAnswers: UserAnswers,
+    flowId: UUID
+  ): Future[Result] =
+    response.subcontractor match {
+      case Some(subcontractor) =>
+        subcontractor.subcontractorType
+          .flatMap(TypeOfSubcontractor.fromString)
+          .fold[Future[Result]] {
+            logger.error(
+              s"[AmendSubcontractorController] Unsupported subcontractor type. " +
+                s"type=${subcontractor.subcontractorType.getOrElse("missing")}, " +
+                s"cisId=$cisId, subbieResourceRef=$subbieResourceRef"
+            )
+            Future.successful(recovery)
+          } { subcontractorType =>
+            handleSubcontractorWithId(
+              subcontractorType,
+              userAnswers,
+              cisId,
+              subbieResourceRef,
+              amendJourneyType,
+              subcontractor,
+              flowId
             )
           }
 
@@ -225,6 +344,76 @@ class AmendSubcontractorController @Inject() (
         Future.successful(recovery)
     }
 
+  private def handleSubcontractorWithId(
+    subcontractorType: TypeOfSubcontractor,
+    userAnswers: UserAnswers,
+    cisId: String,
+    subbieResourceRef: Long,
+    amendJourneyType: AmendJourneyType,
+    subcontractor: SubcontractorResponse,
+    flowId: UUID
+  ): Future[Result] = {
+    val subJourneyId = flowId.toString
+
+    cleanupService.cleanAmend(userAnswers, subJourneyId) match {
+
+      case Success(cleanedUserAnswers) =>
+        populateUserAnswersWithId(
+          subcontractorType,
+          cleanedUserAnswers,
+          cisId,
+          subcontractor,
+          flowId
+        ).fold(
+          error => {
+            logger.error(
+              s"[AmendSubcontractorController] Failed to populate UserAnswers " +
+                s"for type=$subcontractorType, " +
+                s"cisId=$cisId, subbieResourceRef=$subbieResourceRef",
+              error
+            )
+
+            Future.successful(recovery)
+          },
+          updatedAnswers =>
+            updatedAnswers
+              .set(AmendJourneyTypePage(subJourneyId, AmendSubcontractor), amendJourneyType)
+              .fold(
+                error => {
+                  logger.error(
+                    s"[AmendSubcontractorController] Failed to set AmendJourneyTypePage " +
+                      s"for cisId=$cisId, subbieResourceRef=$subbieResourceRef",
+                    error
+                  )
+
+                  Future.successful(recovery)
+                },
+                updatedAnswersWithJourneyType =>
+                  sessionRepository
+                    .set(updatedAnswersWithJourneyType)
+                    .map(_ =>
+                      Redirect(
+                        onwardRouteWithId(
+                          flowId,
+                          subcontractorType,
+                          subbieResourceRef
+                        )
+                      )
+                    )
+              )
+        )
+
+      case Failure(error) =>
+        logger.error(
+          s"[AmendSubcontractorController] Failed to clean amend UserAnswers " +
+            s"for cisId=$cisId, subbieResourceRef=$subbieResourceRef",
+          error
+        )
+
+        Future.successful(recovery)
+    }
+  }
+
   private def populateUserAnswers(
     subcontractorType: TypeOfSubcontractor,
     userAnswers: UserAnswers,
@@ -249,6 +438,34 @@ class AmendSubcontractorController @Inject() (
           .populate(userAnswers, cisId, subcontractor)
     }
 
+  private def populateUserAnswersWithId(
+    subcontractorType: TypeOfSubcontractor,
+    userAnswers: UserAnswers,
+    cisId: String,
+    subcontractor: SubcontractorResponse,
+    flowId: UUID
+  ): Try[UserAnswers] = {
+    val subJourneyId = Some(flowId.toString)
+
+    subcontractorType match {
+      case Individualorsoletrader =>
+        AmendSubcontractorPopulator.IndividualPopulator
+          .populate(userAnswers, cisId, subcontractor, subJourneyId)
+
+      case Limitedcompany =>
+        AmendSubcontractorPopulator.CompanyPopulator
+          .populate(userAnswers, cisId, subcontractor, subJourneyId)
+
+      case Partnership =>
+        AmendSubcontractorPopulator.PartnershipPopulator
+          .populate(userAnswers, cisId, subcontractor, subJourneyId)
+
+      case Trust =>
+        AmendSubcontractorPopulator.TrustPopulator
+          .populate(userAnswers, cisId, subcontractor, subJourneyId)
+    }
+  }
+
   private def onwardRoute(subcontractorType: TypeOfSubcontractor, subbieResourceRef: Long): Call =
     subcontractorType match {
       case Individualorsoletrader =>
@@ -267,6 +484,26 @@ class AmendSubcontractorController @Inject() (
         controllers.amend.trust.routes.AmendTrustCheckYourAnswersController
           .onPageLoad(subbieResourceRef)
     }
-  private def recovery: Result                                                                   =
+
+  private def onwardRouteWithId(flowId: UUID, subcontractorType: TypeOfSubcontractor, subbieResourceRef: Long): Call =
+    subcontractorType match {
+      case Individualorsoletrader =>
+        controllers.amend.routes.AmendIndividualCheckYourAnswersController
+          .onPageLoadWithId(flowId, subbieResourceRef)
+
+      case Limitedcompany =>
+        controllers.amend.company.routes.AmendCompanyCheckYourAnswersController
+          .onPageLoadWithId(flowId, subbieResourceRef)
+
+      case Partnership =>
+        controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController
+          .onPageLoadWithId(flowId, subbieResourceRef)
+
+      case Trust =>
+        controllers.amend.trust.routes.AmendTrustCheckYourAnswersController
+          .onPageLoadWithId(flowId, subbieResourceRef)
+    }
+
+  private def recovery: Result =
     Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
 }
