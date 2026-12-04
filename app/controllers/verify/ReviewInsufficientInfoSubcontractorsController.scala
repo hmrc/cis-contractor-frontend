@@ -137,7 +137,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
                 )
               )
             } else {
-              validatedAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId, AmendSubcontractor)) match {
+              validatedAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId)) match {
 
                 case Some(batch) =>
                   reviewInsufficientInfoService.buildViewModel(batch) match {
@@ -148,7 +148,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
                           updatedAnswers <-
                             Future.fromTry(
                               validatedAnswers.set(
-                                VerificationBatchReadinessPage(subJourneyId, AmendSubcontractor),
+                                VerificationBatchReadinessPage(subJourneyId),
                                 viewModel.allReady
                               )
                             )

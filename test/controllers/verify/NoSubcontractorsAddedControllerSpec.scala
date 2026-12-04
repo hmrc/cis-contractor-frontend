@@ -16,14 +16,16 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import models.NormalMode
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import views.html.verify.NoSubcontractorsAddedView
 
-class NoSubcontractorsAddedControllerSpec extends SpecBase {
+import java.util.UUID
+
+class NoSubcontractorsAddedControllerSpec extends SpecBase with WithFakeCisTaxpayer {
 
   "NoSubcontractorsAdded Controller" - {
 
@@ -85,6 +87,47 @@ class NoSubcontractorsAddedControllerSpec extends SpecBase {
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
           controllers.routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+
+    "must return OK for a GET with nested answers" in {
+
+      val cisId  = "AB12"
+      val flowId = UUID.randomUUID()
+
+      val userAnswers =
+        emptyUserAnswers.set(VerifyCisIdQuery(flowId.toString), cisId).success.value
+
+      val application =
+        applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+      val addSubcontractorsUrl =
+        controllers.add.routes.TypeOfSubcontractorController
+          .onPageLoad(NormalMode)
+          .url
+
+      val manageSubcontractorsUrl =
+        s"${applicationConfig.manageSubcontractorsUrl}/$cisId"
+
+      running(application) {
+
+        val request =
+          FakeRequest(
+            GET,
+            controllers.verify.routes.NoSubcontractorsAddedController.onPageLoadWithId(flowId).url
+          )
+
+        val result = route(application, request).value
+
+        val view =
+          application.injector.instanceOf[NoSubcontractorsAddedView]
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual
+          view(addSubcontractorsUrl, manageSubcontractorsUrl)(
+            request,
+            messages(application)
+          ).toString
       }
     }
   }

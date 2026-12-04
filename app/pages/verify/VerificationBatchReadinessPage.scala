@@ -16,15 +16,14 @@
 
 package pages.verify
 
-import models.JourneyNamespace
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
-case class VerificationBatchReadinessPage(id: String, namespace: JourneyNamespace)
+case class VerificationBatchReadinessPage(id: String)
     extends QuestionPage[Boolean]
     with VerifyJourney {
 
-  override def path: JsPath = JsPath \ namespace.key \ id \ toString
+  override def path: JsPath = JsPath \ "verify" \ id \ toString
 
   override def toString: String = "verificationBatchReadiness"
 }
