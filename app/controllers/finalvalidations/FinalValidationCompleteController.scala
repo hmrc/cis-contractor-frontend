@@ -27,6 +27,7 @@ import models.requests.DataRequest
 import pages.finalvalidation.{FinalValidationContextPage, FinalValidationDraftIdPage, FinalValidationHandoffPage, VerifyFinalValidationPayloadPage}
 import queries.CisIdQuery
 import play.api.Logging
+import repositories.SessionRepository
 import services.finalvalidation.FinalValidationDraftService
 
 import java.util.UUID
@@ -42,6 +43,7 @@ class FinalValidationCompleteController @Inject() (
   finalValidationHandoffService: FinalValidationHandoffService,
   finalValidationDraftService: FinalValidationDraftService,
   correctionBuilder: FinalValidationCorrectionBuilder,
+  sessionRepository: SessionRepository,
   appConfig: FrontendAppConfig,
   val controllerComponents: MessagesControllerComponents
 )(implicit ec: ExecutionContext)
@@ -142,18 +144,20 @@ class FinalValidationCompleteController @Inject() (
             payload.flowId.contains(id) &&
             payload.instanceId == cisId =>
         for {
-          correction <- Future.fromTry(
-                          correctionBuilder.build(
-                            request.userAnswers,
-                            payload,
-                            id
-                          )
-                        )
-          _          <- finalValidationDraftService.updateCorrection(
-                          instanceId = cisId,
-                          draftId = draftId,
-                          correction = correction
-                        )
+          correction     <- Future.fromTry(
+                              correctionBuilder.build(
+                                request.userAnswers,
+                                payload,
+                                id
+                              )
+                            )
+          cleanedAnswers <- Future.fromTry(request.userAnswers.remove(VerifyFinalValidationPayloadPage(id)))
+          _              <- finalValidationDraftService.updateCorrection(
+                              instanceId = cisId,
+                              draftId = draftId,
+                              correction = correction
+                            )
+          _              <- sessionRepository.set(cleanedAnswers)
         } yield Redirect(
           controllers.finalvalidations.routes.UpdateSubcontractorDetailsController
             .onPageLoadWithId(UUID.fromString(id), payload.subcontractorId)

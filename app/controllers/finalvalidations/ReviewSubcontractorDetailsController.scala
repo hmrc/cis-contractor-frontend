@@ -122,25 +122,24 @@ class ReviewSubcontractorDetailsController @Inject() (
                 )
               )
             } else {
-              finalValidationDraftService.commit(request.cisId, draftId).flatMap { _ =>
+              val answersWithCorrectedNames =
+                syncSelectedSubcontractorNames(request.userAnswers, draft)
 
-                val answersWithCorrectedNames =
-                  syncSelectedSubcontractorNames(request.userAnswers, draft)
+              val cleanedAnswers =
+                for {
+                  withCorrectedNames  <- answersWithCorrectedNames
+                  withoutDraftId      <- withCorrectedNames.remove(FinalValidationDraftIdPage)
+                  withoutSource       <- withoutDraftId.remove(VerifyFinalValidationSourcePage)
+                  withoutMode         <- withoutSource.remove(VerifyFinalValidationModePage)
+                  withoutContext      <- withoutMode.remove(FinalValidationContextPage)
+                  withoutPayload      <- withoutContext.remove(VerifyFinalValidationPayloadPage)
+                  withoutChangeTarget <- withoutPayload.remove(FinalValidationChangeTargetPage)
+                  withoutBaseUtr      <- withoutChangeTarget.remove(FinalValidationBaseUtrPage)
+                  withoutContinuation <- withoutBaseUtr.remove(VerifyFinalValidationContinuationPage)
+                } yield withoutContinuation
 
-                val cleanedAnswers =
-                  for {
-                    withCorrectedNames  <- answersWithCorrectedNames
-                    withoutDraftId      <- withCorrectedNames.remove(FinalValidationDraftIdPage)
-                    withoutSource       <- withoutDraftId.remove(VerifyFinalValidationSourcePage)
-                    withoutMode         <- withoutSource.remove(VerifyFinalValidationModePage)
-                    withoutContext      <- withoutMode.remove(FinalValidationContextPage)
-                    withoutPayload      <- withoutContext.remove(VerifyFinalValidationPayloadPage)
-                    withoutChangeTarget <- withoutPayload.remove(FinalValidationChangeTargetPage)
-                    withoutBaseUtr      <- withoutChangeTarget.remove(FinalValidationBaseUtrPage)
-                    withoutContinuation <- withoutBaseUtr.remove(VerifyFinalValidationContinuationPage)
-                  } yield withoutContinuation
-
-                Future.fromTry(cleanedAnswers).flatMap { answers =>
+              Future.fromTry(cleanedAnswers).flatMap { answers =>
+                finalValidationDraftService.commit(request.cisId, draftId).flatMap { _ =>
                   sessionRepository.set(answers).map { _ =>
                     continuation match {
                       case VerifyFinalValidationContinuation.ContractorEmailConfirmationStored =>
@@ -321,8 +320,6 @@ class ReviewSubcontractorDetailsController @Inject() (
     (identify andThen getData andThen requireData andThen
       multiTabAction.forJourney(flowId, SubcontractorFinalValidation)).async { implicit request =>
 
-      implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-
       val id = flowId.toString
 
       (
@@ -341,25 +338,24 @@ class ReviewSubcontractorDetailsController @Inject() (
                 )
               )
             } else {
-              finalValidationDraftService.commit(cisId, draftId).flatMap { _ =>
+              val answersWithCorrectedNames =
+                syncSelectedSubcontractorNames(request.userAnswers, draft, id)
 
-                val answersWithCorrectedNames =
-                  syncSelectedSubcontractorNames(request.userAnswers, draft, id)
+              val cleanedAnswers =
+                for {
+                  withCorrectedNames  <- answersWithCorrectedNames
+                  withoutDraftId      <- withCorrectedNames.remove(FinalValidationDraftIdPage(id))
+                  withoutSource       <- withoutDraftId.remove(VerifyFinalValidationSourcePage(id))
+                  withoutMode         <- withoutSource.remove(VerifyFinalValidationModePage(id))
+                  withoutContext      <- withoutMode.remove(FinalValidationContextPage(id))
+                  withoutPayload      <- withoutContext.remove(VerifyFinalValidationPayloadPage(id))
+                  withoutChangeTarget <- withoutPayload.remove(FinalValidationChangeTargetPage(id))
+                  withoutBaseUtr      <- withoutChangeTarget.remove(FinalValidationBaseUtrPage(id))
+                  withoutContinuation <- withoutBaseUtr.remove(VerifyFinalValidationContinuationPage(id))
+                } yield withoutContinuation
 
-                val cleanedAnswers =
-                  for {
-                    withCorrectedNames  <- answersWithCorrectedNames
-                    withoutDraftId      <- withCorrectedNames.remove(FinalValidationDraftIdPage(id))
-                    withoutSource       <- withoutDraftId.remove(VerifyFinalValidationSourcePage(id))
-                    withoutMode         <- withoutSource.remove(VerifyFinalValidationModePage(id))
-                    withoutContext      <- withoutMode.remove(FinalValidationContextPage(id))
-                    withoutPayload      <- withoutContext.remove(VerifyFinalValidationPayloadPage(id))
-                    withoutChangeTarget <- withoutPayload.remove(FinalValidationChangeTargetPage(id))
-                    withoutBaseUtr      <- withoutChangeTarget.remove(FinalValidationBaseUtrPage(id))
-                    withoutContinuation <- withoutBaseUtr.remove(VerifyFinalValidationContinuationPage(id))
-                  } yield withoutContinuation
-
-                Future.fromTry(cleanedAnswers).flatMap { answers =>
+              Future.fromTry(cleanedAnswers).flatMap { answers =>
+                finalValidationDraftService.commit(cisId, draftId).flatMap { _ =>
                   sessionRepository.set(answers).map { _ =>
                     continuation match {
                       case VerifyFinalValidationContinuation.ContractorEmailConfirmationStored =>

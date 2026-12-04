@@ -67,55 +67,48 @@ class FinalValidationChangeController @Inject() (
             .get(request.cisId, draftId)
             .flatMap { draft =>
 
-              val payload =
+              val handoff =
                 for {
                   subcontractor <- draft.subcontractor(subcontractorId)
                   if subcontractor.readiness == FinalValidationReadiness.Incomplete
                   issue         <- subcontractor.issues.find(_.fieldKey == fieldKey)
                   field         <- FinalValidationField.fromKey(issue.fieldKey)
                   target        <- FinalValidationChangeTarget.fromKey(targetKey)
-                } yield FinalValidationHandoffPayload(
-                  draftId = draftId,
-                  instanceId = request.cisId,
-                  subcontractorId = subcontractor.subcontractorId,
-                  subbieResourceRef = subcontractor.subbieResourceRef,
-                  field = field,
-                  changeTarget = target
+                } yield (
+                  subcontractor,
+                  FinalValidationHandoffPayload(
+                    draftId = draftId,
+                    instanceId = request.cisId,
+                    subcontractorId = subcontractor.subcontractorId,
+                    subbieResourceRef = subcontractor.subbieResourceRef,
+                    field = field,
+                    changeTarget = target
+                  )
                 )
 
-              payload match {
+              handoff match {
 
-                case Some(finalValidationPayload) =>
-                  draft.subcontractor(subcontractorId) match {
+                case Some((subcontractor, finalValidationPayload)) =>
+                  val updatedAnswers =
+                    for {
+                      populated   <- finalValidationSubcontractorService.populateFinalValidationUserAnswers(
+                                       request.userAnswers,
+                                       request.cisId,
+                                       subcontractor,
+                                       finalValidationPayload.changeTarget
+                                     )
+                      withPayload <- populated.set(VerifyFinalValidationPayloadPage, finalValidationPayload)
+                      withContext <-
+                        withPayload.set(FinalValidationContextPage, FinalValidationContext.VerifySubcontractor)
+                    } yield withContext
 
-                    case Some(subcontractor) =>
-                      val updatedAnswers =
-                        for {
-                          populated   <- finalValidationSubcontractorService.populateFinalValidationUserAnswers(
-                                           request.userAnswers,
-                                           request.cisId,
-                                           subcontractor,
-                                           finalValidationPayload.changeTarget
-                                         )
-                          withPayload <- populated.set(VerifyFinalValidationPayloadPage, finalValidationPayload)
-                          withContext <-
-                            withPayload.set(FinalValidationContextPage, FinalValidationContext.VerifySubcontractor)
-                        } yield withContext
+                  Future.fromTry(updatedAnswers).flatMap { answers =>
+                    val nextPage =
+                      finalValidationNavigator.startPage(finalValidationPayload.changeTarget, answers)
 
-                      Future.fromTry(updatedAnswers).flatMap { answers =>
-                        val nextPage =
-                          finalValidationNavigator.startPage(finalValidationPayload.changeTarget, answers)
-
-                        sessionRepository.set(answers).map { _ =>
-                          Redirect(nextPage)
-                        }
-                      }
-
-                    case None =>
-                      logger.error("[FinalValidationChangeController][onPageLoad] - subcontractor missing from draft")
-                      Future.successful(
-                        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-                      )
+                    sessionRepository.set(answers).map { _ =>
+                      Redirect(nextPage)
+                    }
                   }
 
                 case None =>
@@ -163,59 +156,50 @@ class FinalValidationChangeController @Inject() (
             .get(cisId, draftId)
             .flatMap { draft =>
 
-              val payload =
+              val handoff =
                 for {
                   subcontractor <- draft.subcontractor(subcontractorId)
                   if subcontractor.readiness == FinalValidationReadiness.Incomplete
                   issue         <- subcontractor.issues.find(_.fieldKey == fieldKey)
                   field         <- FinalValidationField.fromKey(issue.fieldKey)
                   target        <- FinalValidationChangeTarget.fromKey(targetKey)
-                } yield FinalValidationHandoffPayload(
-                  draftId = draftId,
-                  instanceId = cisId,
-                  subcontractorId = subcontractor.subcontractorId,
-                  subbieResourceRef = subcontractor.subbieResourceRef,
-                  field = field,
-                  changeTarget = target,
-                  flowId = Some(id)
+                } yield (
+                  subcontractor,
+                  FinalValidationHandoffPayload(
+                    draftId = draftId,
+                    instanceId = cisId,
+                    subcontractorId = subcontractor.subcontractorId,
+                    subbieResourceRef = subcontractor.subbieResourceRef,
+                    field = field,
+                    changeTarget = target,
+                    flowId = Some(id)
+                  )
                 )
 
-              payload match {
+              handoff match {
 
-                case Some(finalValidationPayload) =>
-                  draft.subcontractor(subcontractorId) match {
+                case Some((subcontractor, finalValidationPayload)) =>
+                  val updatedAnswers =
+                    for {
+                      populated   <- finalValidationSubcontractorService.populateFinalValidationUserAnswers(
+                                       request.userAnswers,
+                                       cisId,
+                                       subcontractor,
+                                       finalValidationPayload.changeTarget,
+                                       id
+                                     )
+                      withPayload <- populated.set(VerifyFinalValidationPayloadPage(id), finalValidationPayload)
+                      withContext <-
+                        withPayload.set(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
+                    } yield withContext
 
-                    case Some(subcontractor) =>
-                      val updatedAnswers =
-                        for {
-                          populated   <- finalValidationSubcontractorService.populateFinalValidationUserAnswers(
-                                           request.userAnswers,
-                                           cisId,
-                                           subcontractor,
-                                           finalValidationPayload.changeTarget,
-                                           id
-                                         )
-                          withPayload <- populated.set(VerifyFinalValidationPayloadPage(id), finalValidationPayload)
-                          withContext <-
-                            withPayload.set(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
-                        } yield withContext
+                  Future.fromTry(updatedAnswers).flatMap { answers =>
+                    val nextPage =
+                      finalValidationNavigator.startPage(finalValidationPayload.changeTarget, answers, id)
 
-                      Future.fromTry(updatedAnswers).flatMap { answers =>
-                        val nextPage =
-                          finalValidationNavigator.startPage(finalValidationPayload.changeTarget, answers, id)
-
-                        sessionRepository.set(answers).map { _ =>
-                          Redirect(nextPage)
-                        }
-                      }
-
-                    case None =>
-                      logger.error(
-                        "[FinalValidationChangeController][onPageLoadWithId] - subcontractor missing from draft"
-                      )
-                      Future.successful(
-                        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-                      )
+                    sessionRepository.set(answers).map { _ =>
+                      Redirect(nextPage)
+                    }
                   }
 
                 case None =>
