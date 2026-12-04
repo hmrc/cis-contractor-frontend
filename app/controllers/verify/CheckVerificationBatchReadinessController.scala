@@ -62,9 +62,9 @@ class CheckVerificationBatchReadinessController @Inject() (
   ) = {
     val id = flowId.map(_.toString)
 
-    val verificationBatchReadinessPage = (id) match {
+    val verificationBatchReadinessPage = id match {
       case Some(id) => VerificationBatchReadinessPage(id)
-      case _                           => VerificationBatchReadinessPage
+      case _        => VerificationBatchReadinessPage
     }
 
     updateVerificationBatchReadiness(request.userAnswers, id).map {
@@ -127,18 +127,22 @@ class CheckVerificationBatchReadinessController @Inject() (
     }
   }
 
-  private def batchReadiness(ua: UserAnswers, subJourneyId: Option[String] = None, namespace: Option[JourneyNamespace] = None): Option[Boolean] = {
-    val selectPage = (subJourneyId) match {
+  private def batchReadiness(
+    ua: UserAnswers,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  ): Option[Boolean] = {
+    val selectPage   = subJourneyId match {
       case Some(id) => SelectSubcontractorPage(id)
-      case _ => SelectSubcontractorPage
+      case _        => SelectSubcontractorPage
     }
-    val reverifyPage = (subJourneyId) match {
+    val reverifyPage = subJourneyId match {
       case Some(id) => SelectSubcontractorsToReverifyPage(id)
-      case _ => SelectSubcontractorsToReverifyPage
+      case _        => SelectSubcontractorsToReverifyPage
     }
-    val currentPage = (subJourneyId, namespace) match {
+    val currentPage  = (subJourneyId, namespace) match {
       case (Some(id), Some(namespace)) => CurrentVerificationBatchResponsePage(id)
-      case _ => CurrentVerificationBatchResponsePage
+      case _                           => CurrentVerificationBatchResponsePage
     }
 
     val selectedUnverifiedIds: Set[String] =

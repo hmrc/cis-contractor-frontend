@@ -50,7 +50,7 @@ class ChrisVerificationRequestBuilder @Inject() (
     val cisId       = subJourneyId.map(id => ua.get(VerifyCisIdQuery(id))).getOrElse(ua.get(CisIdQuery))
     val currentPage = (subJourneyId, namespace) match {
       case (Some(id), Some(namespace)) => CurrentVerificationBatchResponsePage(id)
-      case _ => CurrentVerificationBatchResponsePage
+      case _                           => CurrentVerificationBatchResponsePage
     }
 
     val cisIdFut = requireFromSession(

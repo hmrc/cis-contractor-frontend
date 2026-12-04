@@ -158,12 +158,12 @@ class ModifyVerificationBatchAndVerificationsController @Inject() (
     subJourneyId: Option[String],
     namespace: Option[JourneyNamespace] = None
   ): Future[GetCurrentVerificationBatchResponse] = {
-    
+
     val page = (subJourneyId, namespace) match {
       case (Some(id), Some(namespace)) => CurrentVerificationBatchResponsePage(id)
-      case _ => CurrentVerificationBatchResponsePage
+      case _                           => CurrentVerificationBatchResponsePage
     }
-    
+
     userAnswers
       .get(page)
       .map(Future.successful)

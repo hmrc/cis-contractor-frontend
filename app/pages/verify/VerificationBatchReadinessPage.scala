@@ -19,9 +19,7 @@ package pages.verify
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
-case class VerificationBatchReadinessPage(id: String)
-    extends QuestionPage[Boolean]
-    with VerifyJourney {
+case class VerificationBatchReadinessPage(id: String) extends QuestionPage[Boolean] with VerifyJourney {
 
   override def path: JsPath = JsPath \ "verify" \ id \ toString
 

@@ -43,11 +43,11 @@ object CreateSubmissionForVerificationRequestBuilder {
     subJourneyId: Option[String],
     namespace: Option[JourneyNamespace] = None
   )(implicit messages: Messages): Either[String, CreateSubmissionForVerificationRequest] = {
-    val cisId       = subJourneyId.map(id => ua.get(VerifyCisIdQuery(id))).getOrElse(ua.get(CisIdQuery))
-    
+    val cisId = subJourneyId.map(id => ua.get(VerifyCisIdQuery(id))).getOrElse(ua.get(CisIdQuery))
+
     val currentPage = (subJourneyId, namespace) match {
       case (Some(id), Some(namespace)) => CurrentVerificationBatchResponsePage(id)
-      case _ => CurrentVerificationBatchResponsePage
+      case _                           => CurrentVerificationBatchResponsePage
     }
 
     for {
