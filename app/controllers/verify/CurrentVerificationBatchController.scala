@@ -100,7 +100,7 @@ class CurrentVerificationBatchController @Inject() (
                     answersWithFailures <-
                       Future.fromTry(
                         currentAnswers.set(
-                          SubcontractorValidationFailuresPage,
+                          id.map(SubcontractorValidationFailuresPage.apply).getOrElse(SubcontractorValidationFailuresPage),
                           validationFailures
                         )
                       )

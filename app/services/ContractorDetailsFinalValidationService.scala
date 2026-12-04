@@ -158,7 +158,6 @@ class ContractorDetailsFinalValidationService @Inject() (
            )
     } yield ()
 
-  // TODO: Migrate Contractor Final Validation to ID-scoped pages when that journey is delivered.
   private def populate(
     userAnswers: UserAnswers,
     target: ContractorDetailsValidationTarget,
@@ -182,7 +181,7 @@ class ContractorDetailsFinalValidationService @Inject() (
   ) =
     for {
       ua1 <- userAnswers.set(ContractorSchemePage(flowId.toString), scheme)
-      ua2 <- ua1.set(ContractorDetailsValidationTargetPage, target)
+      ua2 <- ua1.set(ContractorDetailsValidationTargetPage(flowId.toString), target)
       ua3 <- setOptionalString(ua2, ContractorUtrPage(flowId.toString), scheme.utr)
       ua4 <- setOptionalString(ua3, SchemeNamePage(flowId.toString), scheme.name)
       ua5 <- ua4.set(AddSchemeNameYesNoPage(flowId.toString), hasValue(scheme.name))

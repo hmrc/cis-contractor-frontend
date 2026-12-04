@@ -35,15 +35,15 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
       case Some(id) =>
         val flowId = UUID.fromString(id)
 
-        mode match {
-          case NormalMode =>
-            normalRoutesWithId(flowId, id)(page)(userAnswers)
-
-          case CheckMode | AmendMode =>
-            checkRoutesWithId(flowId, id)(page)(userAnswers)
+        if (userAnswers.get(ContractorDetailsValidationTargetPage(id)).isDefined && finalValidationPage(page)) {
+          finalValidationWithId(flowId)
+        } else {
+          mode match {
+            case NormalMode            => normalRoutesWithId(flowId, id)(page)(userAnswers)
+            case CheckMode | AmendMode => checkRoutesWithId(flowId, id)(page)(userAnswers)
+          }
         }
-
-      case None =>
+      case None     =>
         nextPageWithoutId(page, mode, userAnswers)
     }
 
@@ -61,9 +61,8 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
     contractorDetailsRoutes.ContractorDetailsCheckAnswersController
       .onPageLoadWithId(flowId)
 
-  // TODO: Pass flowId to the Contractor Details Final Validation controller when that journey supports ID-scoped navigation.
   private def finalValidationWithId(flowId: UUID): Call =
-    controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
+    controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoadWithId(flowId)
 
   private def normalRoutesWithId(
     flowId: UUID,
@@ -280,7 +279,9 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
     }
 
   private def finalValidationPage(page: Page): Boolean =
-    page == ContractorUtrPage ||
-      page == SchemeNamePage ||
-      page == EnterContractorEmailAddressPage
+    page match {
+      case ContractorUtrPage | SchemeNamePage | EnterContractorEmailAddressPage          => true
+      case ContractorUtrPage(_) | SchemeNamePage(_) | EnterContractorEmailAddressPage(_) => true
+      case _                                                                             => false
+    }
 }

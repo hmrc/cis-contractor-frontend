@@ -27,7 +27,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import play.api.mvc.Results
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.{CisIdQuery, ContractorDetailsCisIdQuery, VerifyCisIdQuery}
+import queries.*
 import services.CisTaxpayerService
 
 import java.util.UUID

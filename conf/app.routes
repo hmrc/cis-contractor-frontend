@@ -160,6 +160,13 @@ GET   /final-validations/verify-subcontractors           controllers.finalvalida
 GET   /final-validations/review-contractor-details       controllers.finalvalidations.ContractorDetailsFinalValidationController.onPageLoad()
 GET   /final-validations/review-contractor-details/next  controllers.finalvalidations.ContractorDetailsFinalValidationController.onContinue()
 
+# Multi-tab
+GET   /final-validations/file-monthly-return/:cisId             controllers.finalvalidations.ContractorDetailsFinalValidationController.startFileMonthlyReturnWithId(cisId: String)
+GET   /final-validations/file-nil-return/:cisId                 controllers.finalvalidations.ContractorDetailsFinalValidationController.startFileNilReturnWithId(cisId: String)
+GET   /final-validations/verify-subcontractors/:cisId           controllers.finalvalidations.ContractorDetailsFinalValidationController.startVerifySubcontractorsWithId(cisId: String)
+GET   /final-validations/review-contractor-details/:flowId      controllers.finalvalidations.ContractorDetailsFinalValidationController.onPageLoadWithId(flowId: java.util.UUID)
+GET   /final-validations/review-contractor-details/next/:flowId controllers.finalvalidations.ContractorDetailsFinalValidationController.onContinueWithId(flowId: java.util.UUID)
+
 GET   /subcontractor/final-validations/handoff/:handoffId  controllers.finalvalidations.FinalValidationHandoffController.onPageLoad(handoffId: String)
 
 GET   /subcontractor/final-validations/complete  controllers.finalvalidations.FinalValidationCompleteController.onPageLoad()
