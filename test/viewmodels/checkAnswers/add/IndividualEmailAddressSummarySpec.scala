@@ -18,6 +18,7 @@ package viewmodels.checkAnswers.add
 
 import controllers.add.routes
 import helpers.CyaEncodingSpecHelper
+import models.JourneyNamespace.AddSubcontractor
 import models.info.IndividualAnswers
 import models.{AmendMode, CheckMode, UserAnswers}
 import org.scalatest.OptionValues.convertOptionToValuable
@@ -28,6 +29,7 @@ import pages.add.IndividualEmailAddressPage
 import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.*
+
 import java.util.UUID
 
 class IndividualEmailAddressSummarySpec extends AnyFreeSpec with Matchers with CyaEncodingSpecHelper {
@@ -140,7 +142,7 @@ class IndividualEmailAddressSummarySpec extends AnyFreeSpec with Matchers with C
 
       val answers =
         UserAnswers("test-id")
-          .set(IndividualEmailAddressPage(id), "test@example.com")
+          .set(IndividualEmailAddressPage(id, AddSubcontractor), "test@example.com")
           .success
           .value
 
@@ -175,7 +177,7 @@ class IndividualEmailAddressSummarySpec extends AnyFreeSpec with Matchers with C
 
       val answers =
         UserAnswers("test-id")
-          .set(IndividualEmailAddressPage(id), "test@example.com")
+          .set(IndividualEmailAddressPage(id, AddSubcontractor), "test@example.com")
           .success
           .value
 
@@ -219,7 +221,7 @@ class IndividualEmailAddressSummarySpec extends AnyFreeSpec with Matchers with C
 
       val answers =
         UserAnswers("id")
-          .set(IndividualEmailAddressPage(id), email)
+          .set(IndividualEmailAddressPage(id, AddSubcontractor), email)
           .success
           .value
 

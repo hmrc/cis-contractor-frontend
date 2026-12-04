@@ -17,6 +17,7 @@
 package viewmodels.checkAnswers.add
 
 import controllers.add.routes
+import models.JourneyNamespace.AddSubcontractor
 import models.amend.AmendIndividualRemoveDetail
 import models.info.IndividualAnswers
 import models.{AmendMode, CheckMode, UserAnswers}
@@ -29,6 +30,7 @@ import pages.add.NationalInsuranceNumberYesNoPage
 import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
+
 import java.util.UUID
 
 class NationalInsuranceNumberYesNoSummarySpec extends AnyFreeSpec with Matchers {
@@ -129,7 +131,7 @@ class NationalInsuranceNumberYesNoSummarySpec extends AnyFreeSpec with Matchers 
 
     "must return a SummaryListRow with 'Yes' when the answer is true" in {
       val answers = UserAnswers("test-id")
-        .set(NationalInsuranceNumberYesNoPage(id), true)
+        .set(NationalInsuranceNumberYesNoPage(id, AddSubcontractor), true)
         .success
         .value
 
@@ -162,7 +164,7 @@ class NationalInsuranceNumberYesNoSummarySpec extends AnyFreeSpec with Matchers 
 
     "must return a SummaryListRow with 'Yes' when the answer is true in amend journey" in {
       val answers = UserAnswers("test-id")
-        .set(NationalInsuranceNumberYesNoPage(id), true)
+        .set(NationalInsuranceNumberYesNoPage(id, AddSubcontractor), true)
         .success
         .value
 
@@ -197,7 +199,7 @@ class NationalInsuranceNumberYesNoSummarySpec extends AnyFreeSpec with Matchers 
 
     "must return a SummaryListRow with 'No' when the answer is false" in {
       val answers = UserAnswers("test-id")
-        .set(NationalInsuranceNumberYesNoPage(id), false)
+        .set(NationalInsuranceNumberYesNoPage(id, AddSubcontractor), false)
         .success
         .value
 

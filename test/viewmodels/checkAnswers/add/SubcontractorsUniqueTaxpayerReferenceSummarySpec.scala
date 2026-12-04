@@ -18,6 +18,7 @@ package viewmodels.checkAnswers.add
 
 import controllers.add.routes
 import helpers.CyaEncodingSpecHelper
+import models.JourneyNamespace.{AddSubcontractor, AmendSubcontractor}
 import models.{AmendMode, CheckMode, UserAnswers}
 import org.scalatest.OptionValues.convertOptionToValuable
 import org.scalatest.TryValues.convertTryToSuccessOrFailure
@@ -28,6 +29,7 @@ import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.*
 import models.info.IndividualAnswers
+
 import java.util.UUID
 
 class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with Matchers with CyaEncodingSpecHelper {
@@ -157,17 +159,25 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
 
   "SubcontractorsUniqueTaxpayerReferenceSummary.row with id" - {
 
-    val flowId = UUID.randomUUID()
-    val id     = id.toString
+    val flowId     = UUID.randomUUID()
+    val id         = id.toString
+    val testUrlStr = "testUrl"
 
     "must return a SummaryListRow when the answer exists" in {
       val answers =
         UserAnswers("test-id")
-          .set(SubcontractorsUniqueTaxpayerReferencePage(id), "1234567890")
+          .set(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor), "1234567890")
           .success
           .value
 
-      val maybeRow = SubcontractorsUniqueTaxpayerReferenceSummary.row(answers)
+      val maybeRow = SubcontractorsUniqueTaxpayerReferenceSummary.row(
+        answers,
+        mode = CheckMode,
+        showActions = true,
+        changeUrl = Some(testUrlStr),
+        id,
+        Some(AddSubcontractor)
+      )
       maybeRow shouldBe defined
 
       val row = maybeRow.value
@@ -198,11 +208,18 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
     "must return a SummaryListRow when the answer exists for amend journey" in {
       val answers =
         UserAnswers("test-id")
-          .set(SubcontractorsUniqueTaxpayerReferencePage(id), "1234567890")
+          .set(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor), "1234567890")
           .success
           .value
 
-      val maybeRow = SubcontractorsUniqueTaxpayerReferenceSummary.row(answers, AmendMode)
+      val maybeRow = SubcontractorsUniqueTaxpayerReferenceSummary.row(
+        answers,
+        mode = AmendMode,
+        showActions = true,
+        changeUrl = Some(testUrlStr),
+        id,
+        Some(AmendSubcontractor)
+      )
       maybeRow shouldBe defined
 
       val row = maybeRow.value
@@ -232,7 +249,14 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
 
     "must return None when the answer does not exist" in {
       val answers = UserAnswers("test-id")
-      SubcontractorsUniqueTaxpayerReferenceSummary.row(answers) shouldBe None
+      SubcontractorsUniqueTaxpayerReferenceSummary.row(
+        answers,
+        mode = CheckMode,
+        showActions = true,
+        changeUrl = Some(testUrlStr),
+        id,
+        Some(AddSubcontractor)
+      ) shouldBe None
     }
 
     "must HTML-escape special characters correctly (single encoding only)" in {
@@ -241,11 +265,20 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
 
       val answers =
         UserAnswers("id")
-          .set(SubcontractorsUniqueTaxpayerReferencePage(id), utr)
+          .set(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor), utr)
           .success
           .value
 
-      val row = SubcontractorsUniqueTaxpayerReferenceSummary.row(answers).value
+      val row = SubcontractorsUniqueTaxpayerReferenceSummary
+        .row(
+          answers,
+          mode = CheckMode,
+          showActions = true,
+          changeUrl = Some(testUrlStr),
+          id,
+          Some(AddSubcontractor)
+        )
+        .value
 
       val html = extractHtml(row)
 
@@ -258,15 +291,17 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
 
       val answers =
         UserAnswers("test-id")
-          .set(SubcontractorsUniqueTaxpayerReferencePage(id), utr)
+          .set(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor), utr)
           .success
           .value
 
       val maybeRow = SubcontractorsUniqueTaxpayerReferenceSummary.row(
-        flowId,
         answers,
         mode = CheckMode,
-        showActions = false
+        showActions = false,
+        changeUrl = Some(testUrlStr),
+        id,
+        Some(AddSubcontractor)
       )
 
       maybeRow shouldBe defined

@@ -18,6 +18,7 @@ package viewmodels.checkAnswers.add
 
 import controllers.add.routes
 import helpers.CyaEncodingSpecHelper
+import models.JourneyNamespace.AddSubcontractor
 import models.{AmendMode, CheckMode, UserAnswers}
 import org.scalatest.OptionValues.convertOptionToValuable
 import org.scalatest.TryValues.convertTryToSuccessOrFailure
@@ -28,6 +29,7 @@ import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.*
 import models.info.IndividualAnswers
+
 import java.util.UUID
 
 class TradingNameOfSubcontractorSummarySpec extends AnyFreeSpec with Matchers with CyaEncodingSpecHelper {
@@ -113,7 +115,7 @@ class TradingNameOfSubcontractorSummarySpec extends AnyFreeSpec with Matchers wi
     "must return a SummaryListRow when the answer exists" in {
       val answers =
         UserAnswers("test-id")
-          .set(TradingNameOfSubcontractorPage(id), "O'Reilly & Co <UK>")
+          .set(TradingNameOfSubcontractorPage(id, AddSubcontractor), "O'Reilly & Co <UK>")
           .success
           .value
 
@@ -146,7 +148,7 @@ class TradingNameOfSubcontractorSummarySpec extends AnyFreeSpec with Matchers wi
     "must return a SummaryListRow when the answer exists in amend journey" in {
       val answers =
         UserAnswers("test-id")
-          .set(TradingNameOfSubcontractorPage(id), "O'Reilly & Co <UK>")
+          .set(TradingNameOfSubcontractorPage(id, AddSubcontractor), "O'Reilly & Co <UK>")
           .success
           .value
 

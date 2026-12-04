@@ -18,6 +18,7 @@ package viewmodels.checkAnswers.add
 
 import controllers.add.routes
 import helpers.CyaEncodingSpecHelper
+import models.JourneyNamespace.AddSubcontractor
 import models.{AmendMode, CheckMode, UserAnswers}
 import org.scalatest.OptionValues.convertOptionToValuable
 import org.scalatest.TryValues.convertTryToSuccessOrFailure
@@ -110,12 +111,12 @@ class WorksReferenceNumberSummarySpec extends AnyFreeSpec with Matchers with Cya
 
   "WorksReferenceNumberSummary.row with id" - {
     val flowId = UUID.randowmUUID()
-    val id     = flowID.toString
+    val id     = flowId.toString
 
     "must return a SummaryListRow when the answer exists" in {
       val answers =
         UserAnswers("test-id")
-          .set(WorksReferenceNumberPage(id), "1234567890")
+          .set(WorksReferenceNumberPage(id, AddSubcontractor), "1234567890")
           .success
           .value
 
@@ -148,7 +149,7 @@ class WorksReferenceNumberSummarySpec extends AnyFreeSpec with Matchers with Cya
     "must return a SummaryListRow when the answer exists in amend journey" in {
       val answers =
         UserAnswers("test-id")
-          .set(WorksReferenceNumberPage(id), "1234567890")
+          .set(WorksReferenceNumberPage(id, AddSubcontractor), "1234567890")
           .success
           .value
 

@@ -18,6 +18,7 @@ package viewmodels.checkAnswers.add
 
 import controllers.add.routes
 import helpers.CyaEncodingSpecHelper
+import models.JourneyNamespace.AddSubcontractor
 import models.add.SubcontractorName
 import models.info.IndividualAnswers
 import models.{AmendMode, CheckMode, UserAnswers}
@@ -28,6 +29,8 @@ import org.scalatest.matchers.should.Matchers
 import pages.add.SubcontractorNamePage
 import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
+
+import java.util.UUID
 
 class SubcontractorNameSummarySpec extends AnyFreeSpec with Matchers with CyaEncodingSpecHelper {
 
@@ -163,7 +166,7 @@ class SubcontractorNameSummarySpec extends AnyFreeSpec with Matchers with CyaEnc
 
       val answers =
         UserAnswers("test-id")
-          .set(SubcontractorNamePage(id), subcontractorName)
+          .set(SubcontractorNamePage(id, AddSubcontractor), subcontractorName)
           .success
           .value
 
@@ -205,7 +208,7 @@ class SubcontractorNameSummarySpec extends AnyFreeSpec with Matchers with CyaEnc
 
       val answers =
         UserAnswers("test-id")
-          .set(SubcontractorNamePage(id), subcontractorName)
+          .set(SubcontractorNamePage(id, AddSubcontractor), subcontractorName)
           .success
           .value
 
@@ -254,7 +257,7 @@ class SubcontractorNameSummarySpec extends AnyFreeSpec with Matchers with CyaEnc
 
       val answers =
         UserAnswers("id")
-          .set(SubcontractorNamePage(id), subcontractorName)
+          .set(SubcontractorNamePage(id, AddSubcontractor), subcontractorName)
           .success
           .value
 

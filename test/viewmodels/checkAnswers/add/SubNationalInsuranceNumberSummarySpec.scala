@@ -18,6 +18,7 @@ package viewmodels.checkAnswers.add
 
 import controllers.add.routes
 import helpers.CyaEncodingSpecHelper
+import models.JourneyNamespace.AddSubcontractor
 import models.{AmendMode, CheckMode, UserAnswers}
 import org.scalatest.OptionValues.convertOptionToValuable
 import org.scalatest.TryValues.convertTryToSuccessOrFailure
@@ -28,6 +29,7 @@ import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.*
 import models.info.IndividualAnswers
+
 import java.util.UUID
 
 class SubNationalInsuranceNumberSummarySpec extends AnyFreeSpec with Matchers with CyaEncodingSpecHelper {
@@ -131,7 +133,7 @@ class SubNationalInsuranceNumberSummarySpec extends AnyFreeSpec with Matchers wi
     "must return a SummaryListRow when the answer exists" in {
       val answers =
         UserAnswers("test-id")
-          .set(SubNationalInsuranceNumberPage(id), "AA123456A")
+          .set(SubNationalInsuranceNumberPage(id, AddSubcontractor), "AA123456A")
           .success
           .value
 
@@ -164,7 +166,7 @@ class SubNationalInsuranceNumberSummarySpec extends AnyFreeSpec with Matchers wi
     "must return a SummaryListRow when the answer exists in amend journey" in {
       val answers =
         UserAnswers("test-id")
-          .set(SubNationalInsuranceNumberPage(id), "AA123456A")
+          .set(SubNationalInsuranceNumberPage(id, AddSubcontractor), "AA123456A")
           .success
           .value
 
@@ -205,7 +207,7 @@ class SubNationalInsuranceNumberSummarySpec extends AnyFreeSpec with Matchers wi
 
       val answers =
         UserAnswers("id")
-          .set(SubNationalInsuranceNumberPage(id), nino)
+          .set(SubNationalInsuranceNumberPage(id, AddSubcontractor), nino)
           .success
           .value
 

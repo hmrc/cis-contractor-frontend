@@ -17,6 +17,7 @@
 package viewmodels.checkAnswers.add
 
 import base.SpecBase
+import models.JourneyNamespace.AddSubcontractor
 import models.add.IndividualNamesOptions
 import models.{AmendMode, CheckMode, UserAnswers}
 import models.info.IndividualAnswers
@@ -24,6 +25,7 @@ import org.scalatest.matchers.must.Matchers
 import pages.add.IndividualNamesOptionsPage
 import play.api.test.Helpers.stubMessages
 import play.api.i18n.Messages
+
 import java.util.UUID
 
 class IndividualNamesOptionsSummarySpec extends SpecBase with Matchers {
@@ -172,7 +174,7 @@ class IndividualNamesOptionsSummarySpec extends SpecBase with Matchers {
       val answers: UserAnswers =
         UserAnswers("test-id")
           .set(
-            IndividualNamesOptionsPage(id),
+            IndividualNamesOptionsPage(id, AddSubcontractor),
             Set(IndividualNamesOptions.SubcontractorName, IndividualNamesOptions.TradingName)
           )
           .success
@@ -218,7 +220,7 @@ class IndividualNamesOptionsSummarySpec extends SpecBase with Matchers {
       val answers: UserAnswers =
         UserAnswers("test-id")
           .set(
-            IndividualNamesOptionsPage(id),
+            IndividualNamesOptionsPage(id, AddSubcontractor),
             Set(IndividualNamesOptions.SubcontractorName, IndividualNamesOptions.TradingName)
           )
           .success
@@ -263,7 +265,7 @@ class IndividualNamesOptionsSummarySpec extends SpecBase with Matchers {
 
       val answers: UserAnswers =
         emptyUserAnswers
-          .set(IndividualNamesOptionsPage(id), Set(IndividualNamesOptions.SubcontractorName))
+          .set(IndividualNamesOptionsPage(id, AddSubcontractor), Set(IndividualNamesOptions.SubcontractorName))
           .success
           .value
 
@@ -282,7 +284,7 @@ class IndividualNamesOptionsSummarySpec extends SpecBase with Matchers {
 
       val answers: UserAnswers =
         emptyUserAnswers
-          .set(IndividualNamesOptionsPage(id), Set(IndividualNamesOptions.SubcontractorName))
+          .set(IndividualNamesOptionsPage(id, AddSubcontractor), Set(IndividualNamesOptions.SubcontractorName))
           .success
           .value
 

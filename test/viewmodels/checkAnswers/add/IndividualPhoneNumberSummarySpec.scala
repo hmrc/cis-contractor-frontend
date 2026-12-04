@@ -18,6 +18,7 @@ package viewmodels.checkAnswers.add
 
 import controllers.add.routes
 import helpers.CyaEncodingSpecHelper
+import models.JourneyNamespace.AddSubcontractor
 import models.info.IndividualAnswers
 import models.{AmendMode, CheckMode, UserAnswers}
 import org.scalatest.OptionValues.convertOptionToValuable
@@ -28,6 +29,7 @@ import pages.add.IndividualPhoneNumberPage
 import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.*
+
 import java.util.UUID
 
 class IndividualPhoneNumberSummarySpec extends AnyFreeSpec with Matchers with CyaEncodingSpecHelper {
@@ -130,7 +132,7 @@ class IndividualPhoneNumberSummarySpec extends AnyFreeSpec with Matchers with Cy
     "must return a Summary List Row when the answer exists" in {
       val answers =
         UserAnswers("test-id")
-          .set(IndividualPhoneNumberPage(id), "0987456231")
+          .set(IndividualPhoneNumberPage(id, AddSubcontractor), "0987456231")
           .success
           .value
 
@@ -163,7 +165,7 @@ class IndividualPhoneNumberSummarySpec extends AnyFreeSpec with Matchers with Cy
     "must return a Summary List Row when the answer exists in AmendMode" in {
       val answers =
         UserAnswers("test-id")
-          .set(IndividualPhoneNumberPage(id), "0987456231")
+          .set(IndividualPhoneNumberPage(id, AddSubcontractor), "0987456231")
           .success
           .value
 
@@ -204,7 +206,7 @@ class IndividualPhoneNumberSummarySpec extends AnyFreeSpec with Matchers with Cy
 
       val answers =
         UserAnswers("id")
-          .set(IndividualPhoneNumberPage(id), phone)
+          .set(IndividualPhoneNumberPage(id, AddSubcontractor), phone)
           .success
           .value
 

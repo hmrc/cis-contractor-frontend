@@ -17,6 +17,7 @@
 package viewmodels.checkAnswers.add
 
 import controllers.add.routes
+import models.JourneyNamespace.AddSubcontractor
 import models.amend.AmendIndividualRemoveDetail
 import models.{AmendMode, CheckMode, UserAnswers}
 import org.scalatest.OptionValues.convertOptionToValuable
@@ -29,6 +30,7 @@ import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import models.info.IndividualAnswers
+
 import java.util.UUID
 
 class UniqueTaxpayerReferenceYesNoSummarySpec extends AnyFreeSpec with Matchers {
@@ -129,7 +131,7 @@ class UniqueTaxpayerReferenceYesNoSummarySpec extends AnyFreeSpec with Matchers 
 
     "must return a SummaryListRow with 'Yes' when the answer is true" in {
       val answers = UserAnswers("test-id")
-        .set(UniqueTaxpayerReferenceYesNoPage(id), true)
+        .set(UniqueTaxpayerReferenceYesNoPage(id, AddSubcontractor), true)
         .success
         .value
 
@@ -162,7 +164,7 @@ class UniqueTaxpayerReferenceYesNoSummarySpec extends AnyFreeSpec with Matchers 
 
     "must return a SummaryListRow with 'Yes' when the answer is true in amend journey" in {
       val answers = UserAnswers("test-id")
-        .set(UniqueTaxpayerReferenceYesNoPage(id), true)
+        .set(UniqueTaxpayerReferenceYesNoPage(id, AddSubcontractor), true)
         .success
         .value
 
@@ -197,7 +199,7 @@ class UniqueTaxpayerReferenceYesNoSummarySpec extends AnyFreeSpec with Matchers 
 
     "must return a SummaryListRow with 'No' when the answer is false" in {
       val answers = UserAnswers("test-id")
-        .set(UniqueTaxpayerReferenceYesNoPage(id), false)
+        .set(UniqueTaxpayerReferenceYesNoPage(id, AddSubcontractor), false)
         .success
         .value
 
