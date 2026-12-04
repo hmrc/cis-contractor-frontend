@@ -18,6 +18,7 @@ package pages.add.company
 
 import models.address.{Address, Country}
 import pages.behaviours.PageBehaviours
+import models.JourneyNamespace.AddSubcontractor
 
 class CompanyAddressYesNoPageSpec extends PageBehaviours {
 
@@ -49,13 +50,14 @@ class CompanyAddressYesNoPageSpec extends PageBehaviours {
   }
 
   "CompanyAddressYesNoPage with id" - {
-    val id = "testId"
+    val id        = "testId"
+    val namespace = AddSubcontractor
 
-    beRetrievable[Boolean](CompanyAddressYesNoPage(id))
+    beRetrievable[Boolean](CompanyAddressYesNoPage(id, namespace))
 
-    beSettable[Boolean](CompanyAddressYesNoPage(id))
+    beSettable[Boolean](CompanyAddressYesNoPage(id, namespace))
 
-    beRemovable[Boolean](CompanyAddressYesNoPage(id))
+    beRemovable[Boolean](CompanyAddressYesNoPage(id, namespace))
 
     "cleanup: must remove CompanyAddress userAnswers when No is selected" in {
 
@@ -68,11 +70,11 @@ class CompanyAddressYesNoPageSpec extends PageBehaviours {
         country = Some(Country(Some("GB"), Some("United Kingdom")))
       )
 
-      val userAnswers = emptyUserAnswers.set(CompanyAddressPage(id), address).success.value
+      val userAnswers = emptyUserAnswers.set(CompanyAddressPage(id, namespace), address).success.value
 
-      val updatedUserAnswers = userAnswers.set(CompanyAddressYesNoPage(id), false).success.value
+      val updatedUserAnswers = userAnswers.set(CompanyAddressYesNoPage(id, namespace), false).success.value
 
-      updatedUserAnswers.get(CompanyAddressPage(id)) mustBe None
+      updatedUserAnswers.get(CompanyAddressPage(id, namespace)) mustBe None
     }
   }
 }

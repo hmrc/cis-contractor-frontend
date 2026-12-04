@@ -50,7 +50,7 @@ class AddIndividualContactMethodsYesNoPageSpec extends PageBehaviours {
   }
 
   "AddIndividualContactMethodsYesNoPage with id" - {
-    val id = "testId"
+    val id        = "testId"
     val namespace = AddSubcontractor
 
     beRetrievable[Boolean](AddIndividualContactMethodsYesNoPage(id, namespace))

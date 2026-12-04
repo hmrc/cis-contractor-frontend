@@ -17,6 +17,7 @@
 package pages.add
 
 import pages.behaviours.PageBehaviours
+import models.JourneyNamespace.AddSubcontractor
 
 class TradingNameOfSubcontractorPageSpec extends PageBehaviours {
 
@@ -30,12 +31,13 @@ class TradingNameOfSubcontractorPageSpec extends PageBehaviours {
   }
 
   "TradingNameOfSubcontractorPage with id" - {
-    val id = "testId"
+    val id        = "testId"
+    val namespace = AddSubcontractor
 
-    beRetrievable[String](TradingNameOfSubcontractorPage(id))
+    beRetrievable[String](TradingNameOfSubcontractorPage(id, namespace))
 
-    beSettable[String](TradingNameOfSubcontractorPage(id))
+    beSettable[String](TradingNameOfSubcontractorPage(id, namespace))
 
-    beRemovable[String](TradingNameOfSubcontractorPage(id))
+    beRemovable[String](TradingNameOfSubcontractorPage(id, namespace))
   }
 }

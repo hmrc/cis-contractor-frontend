@@ -32,7 +32,7 @@ class AddressOfSubcontractorPageSpec extends PageBehaviours {
   }
 
   "AddressOfSubcontractorPage with id" - {
-    val id = "testId"
+    val id        = "testId"
     val namespace = AddSubcontractor
 
     beRetrievable[Address](AddressOfSubcontractorPage(id, namespace))

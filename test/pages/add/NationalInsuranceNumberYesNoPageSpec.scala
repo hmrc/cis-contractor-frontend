@@ -17,6 +17,7 @@
 package pages.add
 
 import pages.behaviours.PageBehaviours
+import models.JourneyNamespace.AddSubcontractor
 
 class NationalInsuranceNumberYesNoPageSpec extends PageBehaviours {
 
@@ -30,12 +31,13 @@ class NationalInsuranceNumberYesNoPageSpec extends PageBehaviours {
   }
 
   "NationalInsuranceNumberPage with id" - {
-    val id = "testId"
+    val id        = "testId"
+    val namespace = AddSubcontractor
 
-    beRetrievable[Boolean](NationalInsuranceNumberYesNoPage(id))
+    beRetrievable[Boolean](NationalInsuranceNumberYesNoPage(id, namespace))
 
-    beSettable[Boolean](NationalInsuranceNumberYesNoPage(id))
+    beSettable[Boolean](NationalInsuranceNumberYesNoPage(id, namespace))
 
-    beRemovable[Boolean](NationalInsuranceNumberYesNoPage(id))
+    beRemovable[Boolean](NationalInsuranceNumberYesNoPage(id, namespace))
   }
 }

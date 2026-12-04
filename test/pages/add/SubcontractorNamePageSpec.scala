@@ -21,6 +21,7 @@ import models.add.SubcontractorName.format
 import org.scalacheck.{Arbitrary, Gen}
 import org.scalatest.matchers.must.Matchers
 import pages.behaviours.PageBehaviours
+import models.JourneyNamespace.AddSubcontractor
 
 class SubcontractorNamePageSpec extends PageBehaviours with Matchers {
 
@@ -42,12 +43,13 @@ class SubcontractorNamePageSpec extends PageBehaviours with Matchers {
   }
 
   "SubcontractorNamePage with id" - {
-    val id = "testId"
+    val id        = "testId"
+    val namespace = AddSubcontractor
 
-    beRetrievable[SubcontractorName](SubcontractorNamePage(id))
+    beRetrievable[SubcontractorName](SubcontractorNamePage(id, namespace))
 
-    beSettable[SubcontractorName](SubcontractorNamePage(id))
+    beSettable[SubcontractorName](SubcontractorNamePage(id, namespace))
 
-    beRemovable[SubcontractorName](SubcontractorNamePage(id))
+    beRemovable[SubcontractorName](SubcontractorNamePage(id, namespace))
   }
 }

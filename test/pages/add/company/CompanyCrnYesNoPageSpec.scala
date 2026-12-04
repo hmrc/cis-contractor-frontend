@@ -17,6 +17,7 @@
 package pages.add.company
 
 import pages.behaviours.PageBehaviours
+import models.JourneyNamespace.AddSubcontractor
 
 class CompanyCrnYesNoPageSpec extends PageBehaviours {
 
@@ -38,20 +39,21 @@ class CompanyCrnYesNoPageSpec extends PageBehaviours {
   }
 
   "CompanyCrnYesNoPage with id" - {
-    val id = "testId"
+    val id        = "testId"
+    val namespace = AddSubcontractor
 
-    beRetrievable[Boolean](CompanyCrnYesNoPage(id))
+    beRetrievable[Boolean](CompanyCrnYesNoPage(id, namespace))
 
-    beSettable[Boolean](CompanyCrnYesNoPage(id))
+    beSettable[Boolean](CompanyCrnYesNoPage(id, namespace))
 
-    beRemovable[Boolean](CompanyCrnYesNoPage(id))
+    beRemovable[Boolean](CompanyCrnYesNoPage(id, namespace))
 
     "cleanup: must remove CompanyReferenceNumber userAnswers when No is selected" in {
-      val userAnswers = emptyUserAnswers.set(CompanyCrnPage(id), "ABC").success.value
+      val userAnswers = emptyUserAnswers.set(CompanyCrnPage(id, namespace), "ABC").success.value
 
-      val updatedUserAnswers = userAnswers.set(CompanyCrnYesNoPage(id), false).success.value
+      val updatedUserAnswers = userAnswers.set(CompanyCrnYesNoPage(id, namespace), false).success.value
 
-      updatedUserAnswers.get(CompanyCrnPage(id)) mustBe None
+      updatedUserAnswers.get(CompanyCrnPage(id, namespace)) mustBe None
     }
   }
 }

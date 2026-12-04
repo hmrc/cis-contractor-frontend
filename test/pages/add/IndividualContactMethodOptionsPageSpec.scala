@@ -18,6 +18,7 @@ package pages.add
 
 import models.add.IndividualContactMethodOptions
 import models.contact.ContactMethodOptions
+import models.JourneyNamespace.AddSubcontractor
 import pages.behaviours.PageBehaviours
 
 class IndividualContactMethodOptionsPageSpec extends PageBehaviours {
@@ -109,89 +110,108 @@ class IndividualContactMethodOptionsPageSpec extends PageBehaviours {
   }
 
   "IndividualContactMethodOptionsPage with id" - {
-    val id = "testId"
+    val id        = "testId"
+    val namespace = AddSubcontractor
 
-    beRetrievable[Set[IndividualContactMethodOptions]](IndividualContactMethodOptionsPage(id))
+    beRetrievable[Set[IndividualContactMethodOptions]](IndividualContactMethodOptionsPage(id, namespace))
 
-    beSettable[Set[IndividualContactMethodOptions]](IndividualContactMethodOptionsPage(id))
+    beSettable[Set[IndividualContactMethodOptions]](IndividualContactMethodOptionsPage(id, namespace))
 
-    beRemovable[Set[IndividualContactMethodOptions]](IndividualContactMethodOptionsPage(id))
+    beRemovable[Set[IndividualContactMethodOptions]](IndividualContactMethodOptionsPage(id, namespace))
 
     "cleanup" - {
 
       val userAnswers = emptyUserAnswers
-        .set(IndividualEmailAddressPage(id), "old@email.com")
+        .set(IndividualEmailAddressPage(id, namespace), "old@email.com")
         .success
         .value
-        .set(IndividualPhoneNumberPage(id), "01234567890")
+        .set(IndividualPhoneNumberPage(id, namespace), "01234567890")
         .success
         .value
-        .set(IndividualMobileNumberPage(id), "1111111111")
+        .set(IndividualMobileNumberPage(id, namespace), "1111111111")
         .success
         .value
 
       "must remove IndividualPhoneNumberPage and IndividualMobileNumberPage when Email is selected" in {
         val updatedUserAnswers =
-          userAnswers.set(IndividualContactMethodOptionsPage(id), Set(ContactMethodOptions.Email)).success.value
+          userAnswers
+            .set(IndividualContactMethodOptionsPage(id, namespace), Set(ContactMethodOptions.Email))
+            .success
+            .value
 
-        updatedUserAnswers.get(IndividualEmailAddressPage(id)) mustBe Some("old@email.com")
-        updatedUserAnswers.get(IndividualPhoneNumberPage(id)) mustBe None
-        updatedUserAnswers.get(IndividualMobileNumberPage(id)) mustBe None
+        updatedUserAnswers.get(IndividualEmailAddressPage(id, namespace)) mustBe Some("old@email.com")
+        updatedUserAnswers.get(IndividualPhoneNumberPage(id, namespace)) mustBe None
+        updatedUserAnswers.get(IndividualMobileNumberPage(id, namespace)) mustBe None
 
       }
 
       "must remove IndividualEmailAddressPage and PIndividualMobileNumberPage when Phone is selected" in {
         val updatedUserAnswers =
-          userAnswers.set(IndividualContactMethodOptionsPage(id), Set(ContactMethodOptions.Phone)).success.value
+          userAnswers
+            .set(IndividualContactMethodOptionsPage(id, namespace), Set(ContactMethodOptions.Phone))
+            .success
+            .value
 
-        updatedUserAnswers.get(IndividualEmailAddressPage(id)) mustBe None
-        updatedUserAnswers.get(IndividualPhoneNumberPage(id)) mustBe Some("01234567890")
-        updatedUserAnswers.get(IndividualMobileNumberPage(id)) mustBe None
+        updatedUserAnswers.get(IndividualEmailAddressPage(id, namespace)) mustBe None
+        updatedUserAnswers.get(IndividualPhoneNumberPage(id, namespace)) mustBe Some("01234567890")
+        updatedUserAnswers.get(IndividualMobileNumberPage(id, namespace)) mustBe None
       }
 
       "must remove IndividualEmailAddressPage and IndividualPhoneNumberPage when Mobile is selected" in {
         val updatedUserAnswers =
-          userAnswers.set(IndividualContactMethodOptionsPage(id), Set(ContactMethodOptions.Mobile)).success.value
+          userAnswers
+            .set(IndividualContactMethodOptionsPage(id, namespace), Set(ContactMethodOptions.Mobile))
+            .success
+            .value
 
-        updatedUserAnswers.get(IndividualEmailAddressPage(id)) mustBe None
-        updatedUserAnswers.get(IndividualPhoneNumberPage(id)) mustBe None
-        updatedUserAnswers.get(IndividualMobileNumberPage(id)) mustBe Some("1111111111")
+        updatedUserAnswers.get(IndividualEmailAddressPage(id, namespace)) mustBe None
+        updatedUserAnswers.get(IndividualPhoneNumberPage(id, namespace)) mustBe None
+        updatedUserAnswers.get(IndividualMobileNumberPage(id, namespace)) mustBe Some("1111111111")
       }
 
       "must remove IndividualMobileNumberPage when Email and Phone is selected" in {
         val updatedUserAnswers =
           userAnswers
-            .set(IndividualContactMethodOptionsPage(id), Set(ContactMethodOptions.Email, ContactMethodOptions.Phone))
+            .set(
+              IndividualContactMethodOptionsPage(id, namespace),
+              Set(ContactMethodOptions.Email, ContactMethodOptions.Phone)
+            )
             .success
             .value
 
-        updatedUserAnswers.get(IndividualEmailAddressPage(id)) mustBe Some("old@email.com")
-        updatedUserAnswers.get(IndividualPhoneNumberPage(id)) mustBe Some("01234567890")
-        updatedUserAnswers.get(IndividualMobileNumberPage(id)) mustBe None
+        updatedUserAnswers.get(IndividualEmailAddressPage(id, namespace)) mustBe Some("old@email.com")
+        updatedUserAnswers.get(IndividualPhoneNumberPage(id, namespace)) mustBe Some("01234567890")
+        updatedUserAnswers.get(IndividualMobileNumberPage(id, namespace)) mustBe None
       }
 
       "must remove IndividualPhoneNumberPage when Email and Mobile is selected" in {
         val updatedUserAnswers =
           userAnswers
-            .set(IndividualContactMethodOptionsPage(id), Set(ContactMethodOptions.Email, ContactMethodOptions.Mobile))
+            .set(
+              IndividualContactMethodOptionsPage(id, namespace),
+              Set(ContactMethodOptions.Email, ContactMethodOptions.Mobile)
+            )
             .success
             .value
 
-        updatedUserAnswers.get(IndividualEmailAddressPage(id)) mustBe Some("old@email.com")
-        updatedUserAnswers.get(IndividualPhoneNumberPage(id)) mustBe None
-        updatedUserAnswers.get(IndividualMobileNumberPage(id)) mustBe Some("1111111111")
+        updatedUserAnswers.get(IndividualEmailAddressPage(id, namespace)) mustBe Some("old@email.com")
+        updatedUserAnswers.get(IndividualPhoneNumberPage(id, namespace)) mustBe None
+        updatedUserAnswers.get(IndividualMobileNumberPage(id, namespace)) mustBe Some("1111111111")
       }
 
       "must remove IndividualEmailAddressPage when Phone and Mobile is selected" in {
         val updatedUserAnswers =
           userAnswers
-            .set(IndividualContactMethodOptionsPage(id), Set(ContactMethodOptions.Phone, ContactMethodOptions.Mobile))
+            .set(
+              IndividualContactMethodOptionsPage(id, namespace),
+              Set(ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
+            )
             .success
             .value
 
-        updatedUserAnswers.get(IndividualEmailAddressPage(id)) mustBe None
-        updatedUserAnswers.get(IndividualPhoneNumberPage(id)) mustBe Some("01234567890")
-        updatedUserAnswers.get(IndividualMobileNumberPage(id)) mustBe Some("1111111111")
+        updatedUserAnswers.get(IndividualEmailAddressPage(id, namespace)) mustBe None
+        updatedUserAnswers.get(IndividualPhoneNumberPage(id, namespace)) mustBe Some("01234567890")
+        updatedUserAnswers.get(IndividualMobileNumberPage(id, namespace)) mustBe Some("1111111111")
       }
     }
   }
