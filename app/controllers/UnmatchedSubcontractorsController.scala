@@ -37,11 +37,11 @@ class UnmatchedSubcontractorsController @Inject() (
     with I18nSupport {
 
   def onPageLoad: Action[AnyContent] = (identify andThen getData) { implicit request =>
-    Ok(view())
+    Ok(view(controllers.verify.routes.CheckVerificationResultsController.onPageLoad().url))
   }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) { implicit request =>
-      Ok(view())
+      Ok(view(controllers.verify.routes.CheckVerificationResultsController.onPageLoadWithId(flowId).url))
     }
 }

@@ -97,6 +97,21 @@ class ContractorDetailsNavigatorSpec extends SpecBase {
         navigator.nextPage(ContractorUtrPage, NormalMode, userAnswers) mustBe
           controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
       }
+
+      "must go to review contractor details with id from ContractorUtrPage when a flow id is stored" in {
+        val flowId      = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val userAnswers =
+          emptyUserAnswers
+            .set(ContractorDetailsValidationTargetPage, ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors)
+            .success
+            .value
+            .set(ContractorDetailsValidationFlowIdPage, flowId.toString)
+            .success
+            .value
+
+        navigator.nextPage(ContractorUtrPage, NormalMode, userAnswers) mustBe
+          controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoadWithId(flowId)
+      }
     }
 
     "in CheckMode" - {
