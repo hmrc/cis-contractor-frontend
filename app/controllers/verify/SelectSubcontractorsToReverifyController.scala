@@ -290,8 +290,8 @@ class SelectSubcontractorsToReverifyController @Inject() (
                                         reverifyPage,
                                         selectedSubcontractors
                                       )
-                                      )
-                                  )
+                                    )
+                                )
 
               _ <- sessionRepository.set(updatedAnswers)
 
@@ -395,10 +395,10 @@ class SelectSubcontractorsToReverifyController @Inject() (
           result.items
             .filter(row => selectedIdsThisPage.contains(row.id))
             .map { row =>
-                SelectedSubcontractors(
-                  row.id,
-                  row.name
-                )
+              SelectedSubcontractors(
+                row.id,
+                row.name
+              )
             }
             .toSet
 

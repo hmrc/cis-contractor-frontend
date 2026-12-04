@@ -238,7 +238,7 @@ class ContractorEmailConfirmationStoredController @Inject() (
 
           case Right(Some(email)) =>
             request.userAnswers.get(VerifyCisIdQuery(id)) match {
-              case None =>
+              case None        =>
                 logger.error(
                   "[ContractorEmailConfirmationStoredController][onPageLoadWithId] - VerifyCisIdQuery missing from userAnswers"
                 )
@@ -246,28 +246,30 @@ class ContractorEmailConfirmationStoredController @Inject() (
               case Some(cisId) =>
                 for {
                   validation <- verifyFinalValidationService.validate(cisId, request.userAnswers, Some(id))
-                  result <-
+                  result     <-
                     if (validation.hasErrors) {
                       for {
-                        createRequest <- Future.fromTry(finalValidationDraftRequestBuilder.build(cisId, validation))
-                        draftId <- finalValidationDraftService.create(createRequest)
-                        withCisId <- Future.fromTry(
-                          request.userAnswers.set(CisIdQuery(id, SubcontractorFinalValidation), cisId)
-                        )
+                        createRequest    <- Future.fromTry(finalValidationDraftRequestBuilder.build(cisId, validation))
+                        draftId          <- finalValidationDraftService.create(createRequest)
+                        withCisId        <- Future.fromTry(
+                                              request.userAnswers.set(CisIdQuery(id, SubcontractorFinalValidation), cisId)
+                                            )
                         withContinuation <- Future.fromTry(
-                          withCisId.set(
-                            VerifyFinalValidationContinuationPage(id),
-                            VerifyFinalValidationContinuation.ContractorEmailConfirmationStored
+                                              withCisId.set(
+                                                VerifyFinalValidationContinuationPage(id),
+                                                VerifyFinalValidationContinuation.ContractorEmailConfirmationStored
+                                              )
+                                            )
+                        withDraftId      <- Future.fromTry(withContinuation.set(FinalValidationDraftIdPage(id), draftId))
+                        withMode         <- Future.fromTry(withDraftId.set(VerifyFinalValidationModePage(id), mode.toString))
+                        withContext      <-
+                          Future.fromTry(
+                            withMode.set(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
                           )
-                        )
-                        withDraftId <- Future.fromTry(withContinuation.set(FinalValidationDraftIdPage(id), draftId))
-                        withMode <- Future.fromTry(withDraftId.set(VerifyFinalValidationModePage(id), mode.toString))
-                        withContext <- Future.fromTry(
-                          withMode.set(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
-                        )
-                        _ <- sessionRepository.set(withContext)
+                        _                <- sessionRepository.set(withContext)
                       } yield Redirect(
-                        controllers.finalvalidations.routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId)
+                        controllers.finalvalidations.routes.ReviewSubcontractorDetailsController
+                          .onPageLoadWithId(flowId)
                       )
                     } else {
                       Future.successful(
@@ -310,7 +312,7 @@ class ContractorEmailConfirmationStoredController @Inject() (
                       Future.fromTry(request.userAnswers.remove(ContractorEmailConfirmationNotStoredPage(id)))
                     updatedAnswers <-
                       Future.fromTry(cleanedAnswers.set(ContractorEmailConfirmationStoredPage(id), value))
-                    _ <- sessionRepository.set(updatedAnswers)
+                    _              <- sessionRepository.set(updatedAnswers)
                   } yield Redirect(
                     navigator.nextPage(ContractorEmailConfirmationStoredPage(id), mode, updatedAnswers)
                   )
@@ -336,7 +338,7 @@ class ContractorEmailConfirmationStoredController @Inject() (
           case Right(Some(email)) =>
             for {
               updatedAnswers <- Future.fromTry(request.userAnswers.remove(VerifyFinalValidationContinuationPage(id)))
-              _ <- sessionRepository.set(updatedAnswers)
+              _              <- sessionRepository.set(updatedAnswers)
             } yield Ok(
               view(
                 preparedForm(updatedAnswers, Some(id)),

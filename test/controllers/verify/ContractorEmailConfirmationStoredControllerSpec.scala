@@ -55,11 +55,11 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
   private val testEmail = "test@example.com"
   private val cisId     = "123"
 
-  private val contractorEmailConfirmationStoredRoute =
+  private val contractorEmailConfirmationStoredRoute                     =
     "/subcontractor/verify/confirmation-email-stored"
   private val contractorEmailConfirmationStoredAfterFinalValidationRoute =
     "/subcontractor/verify/confirmation-email-stored/final-validation-complete"
-  private val submitAction: Call = Call("POST", contractorEmailConfirmationStoredRoute)
+  private val submitAction: Call                                         = Call("POST", contractorEmailConfirmationStoredRoute)
 
   private val testScheme = ContractorScheme(
     accountsOfficeReference = Some("123PA12345678"),
@@ -80,16 +80,22 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
 
   private def userAnswersWithEmail: UserAnswers =
     emptyUserAnswers
-      .set(CisIdQuery, cisId).success.value
-      .set(NewestVerificationBatchResponsePage, testResponse).success.value
+      .set(CisIdQuery, cisId)
+      .success
+      .value
+      .set(NewestVerificationBatchResponsePage, testResponse)
+      .success
+      .value
 
   private def verifyFinalValidationServiceWithNoErrors(): VerifyFinalValidationService = {
     val mockVerifyFinalValidationService = mock[VerifyFinalValidationService]
 
     when(mockVerifyFinalValidationService.validate(any(), any())(any()))
-      .thenReturn(Future.successful(
-        VerifyFinalValidationResult(subcontractors = Seq.empty, failures = Seq.empty)
-      ))
+      .thenReturn(
+        Future.successful(
+          VerifyFinalValidationResult(subcontractors = Seq.empty, failures = Seq.empty)
+        )
+      )
 
     mockVerifyFinalValidationService
   }
@@ -103,7 +109,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
       val application = applicationBuilder(userAnswers = Some(userAnswersWithEmail))
         .overrides(
           bind[VerifyFinalValidationService].toInstance(mockVerifyFinalValidationService)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, contractorEmailConfirmationStoredRoute)
@@ -112,7 +119,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(form, NormalMode, testEmail, submitAction)(
-          request, messages(application)
+          request,
+          messages(application)
         ).toString
       }
     }
@@ -120,14 +128,17 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
     "must populate the view correctly on a GET when the question has previously been answered and Final Validation has no errors" in {
 
       val userAnswers = userAnswersWithEmail
-        .set(ContractorEmailConfirmationStoredPage, ContractorEmailConfirmationStored.CurrentEmail).success.value
+        .set(ContractorEmailConfirmationStoredPage, ContractorEmailConfirmationStored.CurrentEmail)
+        .success
+        .value
 
       val mockVerifyFinalValidationService = verifyFinalValidationServiceWithNoErrors()
 
       val application = applicationBuilder(userAnswers = Some(userAnswers))
         .overrides(
           bind[VerifyFinalValidationService].toInstance(mockVerifyFinalValidationService)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, contractorEmailConfirmationStoredRoute)
@@ -147,9 +158,13 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
     "must redirect to ContractorEmailConfirmationNotStored for a GET when the email address is absent from the scheme" in {
 
       val responseWithNoEmail = testResponse.copy(scheme = Some(testScheme.copy(emailAddress = None)))
-      val userAnswers = emptyUserAnswers
-        .set(CisIdQuery, cisId).success.value
-        .set(NewestVerificationBatchResponsePage, responseWithNoEmail).success.value
+      val userAnswers         = emptyUserAnswers
+        .set(CisIdQuery, cisId)
+        .success
+        .value
+        .set(NewestVerificationBatchResponsePage, responseWithNoEmail)
+        .success
+        .value
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -196,9 +211,11 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
         .set(
           VerifyFinalValidationContinuationPage,
           VerifyFinalValidationContinuation.ContractorEmailConfirmationStored
-        ).success.value
+        )
+        .success
+        .value
 
-      val mockSessionRepository = mock[SessionRepository]
+      val mockSessionRepository               = mock[SessionRepository]
       val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
 
       when(mockSessionRepository.set(captor.capture())).thenReturn(Future.successful(true))
@@ -206,7 +223,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
       val application = applicationBuilder(userAnswers = Some(userAnswers))
         .overrides(
           bind[SessionRepository].toInstance(mockSessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, contractorEmailConfirmationStoredAfterFinalValidationRoute)
@@ -215,7 +233,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(form, NormalMode, testEmail, submitAction)(
-          request, messages(application)
+          request,
+          messages(application)
         ).toString
 
         val savedAnswers = captor.getValue
@@ -226,11 +245,15 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
     "must populate the view correctly after Final Validation when the question has previously been answered" in {
 
       val userAnswers = userAnswersWithEmail
-        .set(ContractorEmailConfirmationStoredPage, ContractorEmailConfirmationStored.CurrentEmail).success.value
+        .set(ContractorEmailConfirmationStoredPage, ContractorEmailConfirmationStored.CurrentEmail)
+        .success
+        .value
         .set(
           VerifyFinalValidationContinuationPage,
           VerifyFinalValidationContinuation.ContractorEmailConfirmationStored
-        ).success.value
+        )
+        .success
+        .value
 
       val mockSessionRepository = mock[SessionRepository]
 
@@ -239,7 +262,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
       val application = applicationBuilder(userAnswers = Some(userAnswers))
         .overrides(
           bind[SessionRepository].toInstance(mockSessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, contractorEmailConfirmationStoredAfterFinalValidationRoute)
@@ -261,11 +285,15 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
       val responseWithNoEmail = testResponse.copy(scheme = Some(testScheme.copy(emailAddress = None)))
 
       val userAnswers = emptyUserAnswers
-        .set(NewestVerificationBatchResponsePage, responseWithNoEmail).success.value
+        .set(NewestVerificationBatchResponsePage, responseWithNoEmail)
+        .success
+        .value
         .set(
           VerifyFinalValidationContinuationPage,
           VerifyFinalValidationContinuation.ContractorEmailConfirmationStored
-        ).success.value
+        )
+        .success
+        .value
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -276,7 +304,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
           controllers.verify.routes.ContractorEmailConfirmationNotStoredController
-            .onPageLoadAfterFinalValidation(NormalMode).url
+            .onPageLoadAfterFinalValidation(NormalMode)
+            .url
       }
     }
 
@@ -289,7 +318,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
         .overrides(
           bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
           bind[SessionRepository].toInstance(mockSessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, contractorEmailConfirmationStoredRoute)
@@ -314,7 +344,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
         .overrides(
           bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
           bind[SessionRepository].toInstance(mockSessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, contractorEmailConfirmationStoredRoute)
@@ -344,7 +375,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
 
         status(result) mustEqual BAD_REQUEST
         contentAsString(result) mustEqual view(boundForm, NormalMode, testEmail, submitAction)(
-          request, messages(application)
+          request,
+          messages(application)
         ).toString
       }
     }
@@ -399,16 +431,20 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
   }
 
   // Multi-tab
-  private val scopedCisId = "AB12"
+  private val scopedCisId   = "AB12"
   private val scopedDraftId = "scoped-draft-id"
-  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
-  private val id = flowId.toString
-  private val otherId = "22222222-2222-2222-2222-222222222222"
+  private val flowId        = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val id            = flowId.toString
+  private val otherId       = "22222222-2222-2222-2222-222222222222"
 
   private def scopedUserAnswers: UserAnswers =
     userAnswersWithEmail
-      .set(VerifyCisIdQuery(id), scopedCisId).success.value
-      .set(NewestVerificationBatchResponsePage(id), testResponse).success.value
+      .set(VerifyCisIdQuery(id), scopedCisId)
+      .success
+      .value
+      .set(NewestVerificationBatchResponsePage(id), testResponse)
+      .success
+      .value
       .setOrException(VerifyFinalValidationSourcePage(id), VerifyFinalValidationSource.SelectSubcontractor)
 
   private def scopedStoredRoute =
@@ -416,7 +452,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
 
   private def scopedAfterFinalValidationRoute =
     controllers.verify.routes.ContractorEmailConfirmationStoredController
-      .onPageLoadAfterFinalValidationWithId(flowId, NormalMode).url
+      .onPageLoadAfterFinalValidationWithId(flowId, NormalMode)
+      .url
 
   private def scopedSubmitAction =
     controllers.verify.routes.ContractorEmailConfirmationStoredController.onSubmitWithId(flowId, NormalMode)
@@ -426,8 +463,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
     "must render the scoped email confirmation page when Final Validation has no errors" in {
 
       val validationService = mock[VerifyFinalValidationService]
-      val draftService = mock[FinalValidationDraftService]
-      val answers = scopedUserAnswers
+      val draftService      = mock[FinalValidationDraftService]
+      val answers           = scopedUserAnswers
 
       when(validationService.validate(any[String], any[UserAnswers], any[Option[String]])(any[HeaderCarrier]))
         .thenReturn(Future.successful(VerifyFinalValidationResult(Seq.empty, Seq.empty)))
@@ -436,16 +473,18 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
         .overrides(
           bind[VerifyFinalValidationService].toInstance(validationService),
           bind[FinalValidationDraftService].toInstance(draftService)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, scopedStoredRoute)
-        val result = route(application, request).value
-        val view = application.injector.instanceOf[ContractorEmailConfirmationStoredView]
+        val result  = route(application, request).value
+        val view    = application.injector.instanceOf[ContractorEmailConfirmationStoredView]
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(form, NormalMode, testEmail, scopedSubmitAction)(
-          request, messages(application)
+          request,
+          messages(application)
         ).toString
 
         verifyNoInteractions(draftService)
@@ -455,8 +494,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
     "must create a scoped Final Validation draft and redirect to scoped Review Subcontractor Details when validation fails" in {
 
       val validationService = mock[VerifyFinalValidationService]
-      val draftService = mock[FinalValidationDraftService]
-      val draftBuilder = mock[FinalValidationDraftRequestBuilder]
+      val draftService      = mock[FinalValidationDraftService]
+      val draftBuilder      = mock[FinalValidationDraftRequestBuilder]
       val sessionRepository = mock[SessionRepository]
 
       val answers = scopedUserAnswers
@@ -506,7 +545,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
           bind[FinalValidationDraftService].toInstance(draftService),
           bind[FinalValidationDraftRequestBuilder].toInstance(draftBuilder),
           bind[SessionRepository].toInstance(sessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val result = route(application, FakeRequest(GET, scopedStoredRoute)).value
@@ -549,7 +589,7 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
     "must render the scoped email confirmation page without rerunning Final Validation" in {
 
       val validationService = mock[VerifyFinalValidationService]
-      val draftService = mock[FinalValidationDraftService]
+      val draftService      = mock[FinalValidationDraftService]
       val sessionRepository = mock[SessionRepository]
 
       val answers = scopedUserAnswers
@@ -573,12 +613,13 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
           bind[VerifyFinalValidationService].toInstance(validationService),
           bind[FinalValidationDraftService].toInstance(draftService),
           bind[SessionRepository].toInstance(sessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, scopedAfterFinalValidationRoute)
-        val result = route(application, request).value
-        val view = application.injector.instanceOf[ContractorEmailConfirmationStoredView]
+        val result  = route(application, request).value
+        val view    = application.injector.instanceOf[ContractorEmailConfirmationStoredView]
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(
@@ -606,25 +647,29 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
     "must redirect to scoped email not stored after Final Validation when the email address is absent" in {
 
       val validationService = mock[VerifyFinalValidationService]
-      val draftService = mock[FinalValidationDraftService]
+      val draftService      = mock[FinalValidationDraftService]
 
       val answers = scopedUserAnswers
         .set(
           NewestVerificationBatchResponsePage(id),
           testResponse.copy(scheme = Some(testScheme.copy(emailAddress = None)))
-        ).success.value
+        )
+        .success
+        .value
 
       val application = applicationBuilder(userAnswers = Some(answers))
         .overrides(
           bind[VerifyFinalValidationService].toInstance(validationService),
           bind[FinalValidationDraftService].toInstance(draftService)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(
           GET,
           controllers.verify.routes.ContractorEmailConfirmationStoredController
-            .onPageLoadAfterFinalValidationWithId(flowId, CheckMode).url
+            .onPageLoadAfterFinalValidationWithId(flowId, CheckMode)
+            .url
         )
 
         val result = route(application, request).value
@@ -632,7 +677,8 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
           controllers.verify.routes.ContractorEmailConfirmationNotStoredController
-            .onPageLoadAfterFinalValidationWithId(flowId, CheckMode).url
+            .onPageLoadAfterFinalValidationWithId(flowId, CheckMode)
+            .url
 
         verifyNoInteractions(validationService, draftService)
       }
@@ -641,7 +687,7 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
     "must redirect to Journey Recovery when the scoped batch is missing but a legacy batch exists" in {
 
       val validationService = mock[VerifyFinalValidationService]
-      val draftService = mock[FinalValidationDraftService]
+      val draftService      = mock[FinalValidationDraftService]
 
       val answers = scopedUserAnswers.remove(NewestVerificationBatchResponsePage(id)).success.value
 
@@ -649,11 +695,12 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
         .overrides(
           bind[VerifyFinalValidationService].toInstance(validationService),
           bind[FinalValidationDraftService].toInstance(draftService)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, scopedAfterFinalValidationRoute)
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url

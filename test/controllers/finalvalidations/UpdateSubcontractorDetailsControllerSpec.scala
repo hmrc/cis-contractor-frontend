@@ -41,7 +41,7 @@ import scala.util.Success
 
 class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
-  private val draftId = "draft-123"
+  private val draftId         = "draft-123"
   private val subcontractorId = 10903L
 
   private def updateSubcontractorDetailsRoute =
@@ -89,10 +89,10 @@ class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
       )
       .as[FinalValidationDraft]
 
-  private val scopedCisId = "AB12"
+  private val scopedCisId   = "AB12"
   private val scopedDraftId = "scoped-draft-123"
-  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
-  private val id = flowId.toString
+  private val flowId        = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val id            = flowId.toString
 
   private def scopedUserAnswers: UserAnswers =
     userAnswers
@@ -109,7 +109,7 @@ class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
     routes.UpdateSubcontractorDetailsController.onCancelWithId(flowId, subcontractorId).url
   private def scopedReviewRoute =
     routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId).url
-  
+
   "UpdateSubcontractorDetailsController.onPageLoad" - {
 
     "must return OK for an incomplete subcontractor" in {
@@ -760,7 +760,7 @@ class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
     "must render the scoped subcontractor details and actions" in {
 
-      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val finalValidationDraftService  = mock[FinalValidationDraftService]
       val verifyFinalValidationService = mock[VerifyFinalValidationService]
 
       val currentDraft =
@@ -824,7 +824,7 @@ class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
             .url
         )
 
-        val cisIdCaptor = ArgumentCaptor.forClass(classOf[String])
+        val cisIdCaptor   = ArgumentCaptor.forClass(classOf[String])
         val draftIdCaptor = ArgumentCaptor.forClass(classOf[String])
 
         verify(finalValidationDraftService)
@@ -842,7 +842,7 @@ class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
     "must redirect to the scoped review page when the subcontractor is complete" in {
 
-      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val finalValidationDraftService  = mock[FinalValidationDraftService]
       val verifyFinalValidationService = mock[VerifyFinalValidationService]
 
       when(
@@ -875,7 +875,7 @@ class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
     "must redirect to Journey Recovery when the scoped draft id is missing but the legacy draft id exists" in {
 
-      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val finalValidationDraftService  = mock[FinalValidationDraftService]
       val verifyFinalValidationService = mock[VerifyFinalValidationService]
 
       val answers =
@@ -913,7 +913,7 @@ class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
     "must validate the scoped draft subcontractor, update readiness and redirect to the scoped review page" in {
 
-      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val finalValidationDraftService  = mock[FinalValidationDraftService]
       val verifyFinalValidationService = mock[VerifyFinalValidationService]
 
       val incompleteDraft =
@@ -969,7 +969,7 @@ class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
         verify(verifyFinalValidationService)
           .validateDraftSubcontractor(incompleteDraft, subcontractorId)
 
-        val cisIdCaptor = ArgumentCaptor.forClass(classOf[String])
+        val cisIdCaptor   = ArgumentCaptor.forClass(classOf[String])
         val draftIdCaptor = ArgumentCaptor.forClass(classOf[String])
 
         verify(finalValidationDraftService)
@@ -990,7 +990,7 @@ class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
     "must redirect to the scoped review page without validating when the subcontractor is already complete" in {
 
-      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val finalValidationDraftService  = mock[FinalValidationDraftService]
       val verifyFinalValidationService = mock[VerifyFinalValidationService]
 
       when(
@@ -1037,7 +1037,7 @@ class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
     "must reset the scoped draft subcontractor and redirect to the scoped review page" in {
 
-      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val finalValidationDraftService  = mock[FinalValidationDraftService]
       val verifyFinalValidationService = mock[VerifyFinalValidationService]
 
       when(
@@ -1065,7 +1065,7 @@ class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
         status(result) mustBe SEE_OTHER
         redirectLocation(result).value mustBe scopedReviewRoute
 
-        val cisIdCaptor = ArgumentCaptor.forClass(classOf[String])
+        val cisIdCaptor   = ArgumentCaptor.forClass(classOf[String])
         val draftIdCaptor = ArgumentCaptor.forClass(classOf[String])
 
         verify(finalValidationDraftService)
@@ -1087,7 +1087,7 @@ class UpdateSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
     "must redirect to Journey Recovery when the scoped draft id is missing but the legacy draft id exists" in {
 
-      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val finalValidationDraftService  = mock[FinalValidationDraftService]
       val verifyFinalValidationService = mock[VerifyFinalValidationService]
 
       val answers =

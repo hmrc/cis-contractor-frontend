@@ -214,19 +214,20 @@ class ContractorEmailConfirmationNotStoredController @Inject() (
                       createRequest    <- Future.fromTry(finalValidationDraftRequestBuilder.build(cisId, validation))
                       draftId          <- finalValidationDraftService.create(createRequest)
                       withCisId        <- Future.fromTry(
-                        request.userAnswers.set(CisIdQuery(id, SubcontractorFinalValidation), cisId)
-                      )
+                                            request.userAnswers.set(CisIdQuery(id, SubcontractorFinalValidation), cisId)
+                                          )
                       withContinuation <- Future.fromTry(
-                        withCisId.set(
-                          VerifyFinalValidationContinuationPage(id),
-                          VerifyFinalValidationContinuation.ContractorEmailConfirmationNotStored
-                        )
-                      )
+                                            withCisId.set(
+                                              VerifyFinalValidationContinuationPage(id),
+                                              VerifyFinalValidationContinuation.ContractorEmailConfirmationNotStored
+                                            )
+                                          )
                       withDraftId      <- Future.fromTry(withContinuation.set(FinalValidationDraftIdPage(id), draftId))
                       withMode         <- Future.fromTry(withDraftId.set(VerifyFinalValidationModePage(id), mode.toString))
-                      withContext      <- Future.fromTry(
-                        withMode.set(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
-                      )
+                      withContext      <-
+                        Future.fromTry(
+                          withMode.set(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
+                        )
                       _                <- sessionRepository.set(withContext)
                     } yield Redirect(
                       controllers.finalvalidations.routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId)

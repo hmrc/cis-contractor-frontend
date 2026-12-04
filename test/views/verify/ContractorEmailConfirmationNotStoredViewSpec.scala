@@ -76,7 +76,6 @@ class ContractorEmailConfirmationNotStoredViewSpec extends AnyWordSpec with Matc
       )
 
       errorSummary.select("a").attr("href") mustBe "#value_0"
-      
 
       doc.select(".govuk-error-message").text() must include(
         messages("verify.contractorEmailConfirmationNotStored.error.required")
@@ -91,7 +90,7 @@ class ContractorEmailConfirmationNotStoredViewSpec extends AnyWordSpec with Matc
 
     val submitAction =
       controllers.verify.routes.ContractorEmailConfirmationNotStoredController.onSubmit(NormalMode)
-    
+
     val form: Form[Boolean] =
       formProvider()
 
@@ -106,8 +105,5 @@ class ContractorEmailConfirmationNotStoredViewSpec extends AnyWordSpec with Matc
 
     val view: ContractorEmailConfirmationNotStoredView =
       app.injector.instanceOf[ContractorEmailConfirmationNotStoredView]
-
-    val submitAction =
-      controllers.verify.routes.ContractorEmailConfirmationNotStoredController.onSubmit(NormalMode)
   }
 }

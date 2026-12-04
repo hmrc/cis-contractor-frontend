@@ -43,12 +43,12 @@ import scala.concurrent.Future
 
 class ReviewSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
-  private val cisId   = "1"
-  private val draftId = "draft-id"
+  private val cisId       = "1"
+  private val draftId     = "draft-id"
   private val scopedCisId = "AB12"
-  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
-  private val id = flowId.toString
-  private val otherId = "22222222-2222-2222-2222-222222222222"
+  private val flowId      = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val id          = flowId.toString
+  private val otherId     = "22222222-2222-2222-2222-222222222222"
 
   private def scopedReviewRoute =
     routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId).url
@@ -130,7 +130,7 @@ class ReviewSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
       .setOrException(VerifyFinalValidationModePage(id), mode)
       .setOrException(VerifyFinalValidationContinuationPage(id), continuation)
       .setOrException(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
-  
+
   private def answersWithCorrectedName(
     answers: UserAnswers,
     name: String
@@ -1295,7 +1295,7 @@ class ReviewSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
     "must render the scoped draft and scoped navigation" in {
 
       val finalValidationDraftService = mock[FinalValidationDraftService]
-      val sessionRepository = mock[SessionRepository]
+      val sessionRepository           = mock[SessionRepository]
 
       val answers =
         scopedUserAnswers()
@@ -1336,7 +1336,7 @@ class ReviewSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
             .url
         )
 
-        val cisIdCaptor = ArgumentCaptor.forClass(classOf[String])
+        val cisIdCaptor   = ArgumentCaptor.forClass(classOf[String])
         val draftIdCaptor = ArgumentCaptor.forClass(classOf[String])
 
         verify(finalValidationDraftService)
@@ -1350,7 +1350,7 @@ class ReviewSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
     "must redirect to Journey Recovery when the scoped draft id is missing but a legacy draft id exists" in {
 
       val finalValidationDraftService = mock[FinalValidationDraftService]
-      val sessionRepository = mock[SessionRepository]
+      val sessionRepository           = mock[SessionRepository]
 
       val answers =
         scopedUserAnswers()
@@ -1386,7 +1386,7 @@ class ReviewSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
     "must redirect to the scoped review page when the draft is incomplete" in {
 
       val finalValidationDraftService = mock[FinalValidationDraftService]
-      val sessionRepository = mock[SessionRepository]
+      val sessionRepository           = mock[SessionRepository]
 
       when(
         finalValidationDraftService.get(any[String], any[String])(any[HeaderCarrier])
@@ -1416,7 +1416,7 @@ class ReviewSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
     "must commit the scoped draft, synchronise names and preserve other journeys" in {
 
       val finalValidationDraftService = mock[FinalValidationDraftService]
-      val sessionRepository = mock[SessionRepository]
+      val sessionRepository           = mock[SessionRepository]
 
       val answers =
         scopedUserAnswers()
@@ -1474,7 +1474,7 @@ class ReviewSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
             .onPageLoadAfterFinalValidationWithId(flowId, NormalMode)
             .url
 
-        val cisIdCaptor = ArgumentCaptor.forClass(classOf[String])
+        val cisIdCaptor   = ArgumentCaptor.forClass(classOf[String])
         val draftIdCaptor = ArgumentCaptor.forClass(classOf[String])
 
         verify(finalValidationDraftService)
@@ -1522,7 +1522,7 @@ class ReviewSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
     "must continue to the scoped email not stored page in CheckMode" in {
 
       val finalValidationDraftService = mock[FinalValidationDraftService]
-      val sessionRepository = mock[SessionRepository]
+      val sessionRepository           = mock[SessionRepository]
 
       val answers =
         scopedUserAnswers(

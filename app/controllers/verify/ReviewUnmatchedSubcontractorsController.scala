@@ -117,22 +117,22 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
     subJourneyId: Option[String] = None
   ): Future[play.api.mvc.Result] = {
     val contextPage = subJourneyId.map(FinalValidationContextPage.apply).getOrElse(FinalValidationContextPage)
-    val sourcePage = subJourneyId.map(VerifyFinalValidationSourcePage.apply).getOrElse(VerifyFinalValidationSourcePage)
+    val sourcePage  = subJourneyId.map(VerifyFinalValidationSourcePage.apply).getOrElse(VerifyFinalValidationSourcePage)
 
     for {
       withContext <- Future.fromTry(
-        userAnswers.set(
-          contextPage,
-          FinalValidationContext.VerifySubcontractor
-        )
-      )
-      withSource <- Future.fromTry(
-        withContext.set(
-          sourcePage,
-          VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
-        )
-      )
-      _ <- sessionRepository.set(withSource)
+                       userAnswers.set(
+                         contextPage,
+                         FinalValidationContext.VerifySubcontractor
+                       )
+                     )
+      withSource  <- Future.fromTry(
+                       withContext.set(
+                         sourcePage,
+                         VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+                       )
+                     )
+      _           <- sessionRepository.set(withSource)
     } yield Redirect(continue)
   }
 }

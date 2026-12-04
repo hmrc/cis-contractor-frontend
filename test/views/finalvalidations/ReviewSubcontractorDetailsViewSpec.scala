@@ -138,8 +138,8 @@ class ReviewSubcontractorDetailsViewSpec extends SpecBase {
       val submitAction =
         Call("POST", "/scoped-review-subcontractor-details")
 
-      val updateAction = (subcontractorId: Long) =>
-        Call("GET", s"/scoped-update-subcontractor-details/$subcontractorId")
+      val updateAction =
+        (subcontractorId: Long) => Call("GET", s"/scoped-update-subcontractor-details/$subcontractorId")
 
       val request =
         CSRFTokenHelper.addCSRFToken(

@@ -55,9 +55,9 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
   def onwardRoute: Call = Call("GET", "/foo")
 
-  val formProvider = new SelectSubcontractorFormProvider()
+  val formProvider            = new SelectSubcontractorFormProvider()
   val form: Form[Set[String]] = formProvider()
-  val paginationService = new PaginationService()
+  val paginationService       = new PaginationService()
 
   def url(page: Int = 1): String =
     controllers.verify.routes.SelectSubcontractorController.onPageLoad(NormalMode, page).url
@@ -89,7 +89,7 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       )
     }
 
-  private val subcontractorCount = 10
+  private val subcontractorCount                 = 10
   private val subcontractors: Seq[Subcontractor] = generateSubcontractors(subcontractorCount)
 
   private val getNewestVerificationBatchResponse: GetNewestVerificationBatchResponse =
@@ -114,8 +114,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
   private def uaWithSubcontractors: UserAnswers =
     userAnswersWithCisId
-      .set(NewestVerificationBatchResponsePage, getNewestVerificationBatchResponse).success.value
-      .set(UnverifiedSubcontractorsPage, subcontractors).success.value
+      .set(NewestVerificationBatchResponsePage, getNewestVerificationBatchResponse)
+      .success
+      .value
+      .set(UnverifiedSubcontractorsPage, subcontractors)
+      .success
+      .value
 
   private def uaWithPendingVerificationRequest: UserAnswers =
     userAnswersWithCisId
@@ -130,11 +134,15 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
             )
           )
         )
-      ).success.value
-      .set(UnverifiedSubcontractorsPage, subcontractors).success.value
+      )
+      .success
+      .value
+      .set(UnverifiedSubcontractorsPage, subcontractors)
+      .success
+      .value
 
-  private val allSubs = SubcontractorViewModel.fromSubcontractors(subcontractors)
-  private val brodyMartin = allSubs.head
+  private val allSubs          = SubcontractorViewModel.fromSubcontractors(subcontractors)
+  private val brodyMartin      = allSubs.head
   private val epsilonCarpentry = allSubs(6)
 
   "SelectSubcontractor Controller" - {
@@ -158,14 +166,15 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
         .overrides(
           bind[SessionRepository].toInstance(mockSessionRepository),
           bind[VerificationPreSelectionService].toInstance(mockVerificationPreSelectionService)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result = route(application, request).value
-        val view = application.injector.instanceOf[SelectSubcontractorView]
+        val result  = route(application, request).value
+        val view    = application.injector.instanceOf[SelectSubcontractorView]
 
-        val allItems = SubcontractorViewModel.checkboxItems(allSubs)
+        val allItems         = SubcontractorViewModel.checkboxItems(allSubs)
         val paginationResult = paginationService.paginateCheckboxItems(allItems, 1)
 
         status(result) mustEqual OK
@@ -192,7 +201,7 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
@@ -207,10 +216,10 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result = route(application, request).value
-        val view = application.injector.instanceOf[SelectSubcontractorView]
+        val result  = route(application, request).value
+        val view    = application.injector.instanceOf[SelectSubcontractorView]
 
-        val allItems = SubcontractorViewModel.checkboxItems(allSubs)
+        val allItems         = SubcontractorViewModel.checkboxItems(allSubs)
         val paginationResult = paginationService.paginateCheckboxItems(allItems, 1)
 
         status(result) mustEqual OK
@@ -237,11 +246,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
         .overrides(
           bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
           bind[SessionRepository].toInstance(mockSessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, url()).withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
@@ -254,7 +264,7 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
       running(application) {
         val request = FakeRequest(POST, url()).withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
@@ -268,13 +278,14 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
       running(application) {
         val request = FakeRequest(POST, url()).withFormUrlEncodedBody()
-        val view = application.injector.instanceOf[SelectSubcontractorView]
+        val view    = application.injector.instanceOf[SelectSubcontractorView]
 
-        val allItems = SubcontractorViewModel.checkboxItems(allSubs)
+        val allItems         = SubcontractorViewModel.checkboxItems(allSubs)
         val paginationResult = paginationService.paginateCheckboxItems(allItems, 1)
-        val result = route(application, request).value
+        val result           = route(application, request).value
 
-        val expectedForm = form.fill(Set.empty[String])
+        val expectedForm = form
+          .fill(Set.empty[String])
           .withError("value", "verify.selectSubcontractor.error.required")
 
         status(result) mustEqual BAD_REQUEST
@@ -295,30 +306,36 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
     "must return BadRequest when more than 100 subcontractors are selected" in {
 
       val manySubcontractors = generateSubcontractors(201)
-      val manySubs = SubcontractorViewModel.fromSubcontractors(manySubcontractors)
-      val allItems = SubcontractorViewModel.checkboxItems(manySubs)
-      val firstPage = paginationService.paginateCheckboxItems(allItems, 1)
+      val manySubs           = SubcontractorViewModel.fromSubcontractors(manySubcontractors)
+      val allItems           = SubcontractorViewModel.checkboxItems(manySubs)
+      val firstPage          = paginationService.paginateCheckboxItems(allItems, 1)
 
-      val currentPageIds: Set[String] = firstPage.paginatedData.map(_.value).toSet
+      val currentPageIds: Set[String]                  = firstPage.paginatedData.map(_.value).toSet
       val priorSelections: Set[SubcontractorViewModel] =
         manySubs.filterNot(sub => currentPageIds.contains(sub.id)).take(100).toSet
 
       priorSelections.size mustBe 100
 
-      val newlySelectedId = firstPage.paginatedData.head.value
+      val newlySelectedId                = firstPage.paginatedData.head.value
       val responseWithManySubcontractors =
         getNewestVerificationBatchResponse.copy(subcontractors = manySubcontractors)
 
       val userAnswers = userAnswersWithCisId
-        .set(NewestVerificationBatchResponsePage, responseWithManySubcontractors).success.value
-        .set(UnverifiedSubcontractorsPage, manySubcontractors).success.value
-        .set(SelectSubcontractorPage, priorSelections).success.value
+        .set(NewestVerificationBatchResponsePage, responseWithManySubcontractors)
+        .success
+        .value
+        .set(UnverifiedSubcontractorsPage, manySubcontractors)
+        .success
+        .value
+        .set(SelectSubcontractorPage, priorSelections)
+        .success
+        .value
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
       running(application) {
         val request = FakeRequest(POST, url()).withFormUrlEncodedBody("value[0]" -> newlySelectedId)
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustBe BAD_REQUEST
 
@@ -333,11 +350,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers = Some(uaWithSubcontractors))
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository)).build()
+        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, url(2))
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual OK
       }
@@ -349,10 +367,11 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers = Some(uaWithSubcontractors))
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository)).build()
+        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+        .build()
 
       val request = FakeRequest(GET, url())
-      val result = route(application, request).value
+      val result  = route(application, request).value
 
       status(result) mustBe OK
     }
@@ -360,8 +379,8 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
     "must return BadRequest for POST when no existing data and form has errors" in {
 
       val application = applicationBuilder(userAnswers = Some(uaWithSubcontractors)).build()
-      val request = FakeRequest(POST, url()).withFormUrlEncodedBody("value" -> "")
-      val result = route(application, request).value
+      val request     = FakeRequest(POST, url()).withFormUrlEncodedBody("value" -> "")
+      val result      = route(application, request).value
 
       status(result) mustBe BAD_REQUEST
     }
@@ -372,11 +391,11 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val manySubcontractors = generateSubcontractors(201)
-      val manySubs = SubcontractorViewModel.fromSubcontractors(manySubcontractors)
-      val allItems = SubcontractorViewModel.checkboxItems(manySubs)
-      val firstPage = paginationService.paginateCheckboxItems(allItems, 1)
+      val manySubs           = SubcontractorViewModel.fromSubcontractors(manySubcontractors)
+      val allItems           = SubcontractorViewModel.checkboxItems(manySubs)
+      val firstPage          = paginationService.paginateCheckboxItems(allItems, 1)
 
-      val currentPageIds: Set[String] = firstPage.paginatedData.map(_.value).toSet
+      val currentPageIds: Set[String]                  = firstPage.paginatedData.map(_.value).toSet
       val priorSelections: Set[SubcontractorViewModel] =
         manySubs.filterNot(sub => currentPageIds.contains(sub.id)).take(100).toSet
 
@@ -384,18 +403,25 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
         getNewestVerificationBatchResponse.copy(subcontractors = manySubcontractors)
 
       val userAnswers = userAnswersWithCisId
-        .set(NewestVerificationBatchResponsePage, responseWithManySubcontractors).success.value
-        .set(UnverifiedSubcontractorsPage, manySubcontractors).success.value
-        .set(SelectSubcontractorPage, priorSelections).success.value
+        .set(NewestVerificationBatchResponsePage, responseWithManySubcontractors)
+        .success
+        .value
+        .set(UnverifiedSubcontractorsPage, manySubcontractors)
+        .success
+        .value
+        .set(SelectSubcontractorPage, priorSelections)
+        .success
+        .value
 
       val application = applicationBuilder(userAnswers = Some(userAnswers))
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository)).build()
+        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+        .build()
 
       running(application) {
         val newlySelectedId = firstPage.paginatedData.head.value
-        val request = FakeRequest(POST, url())
+        val request         = FakeRequest(POST, url())
           .withFormUrlEncodedBody("value[0]" -> newlySelectedId, "gotoPage" -> "2")
-        val result = route(application, request).value
+        val result          = route(application, request).value
 
         status(result) mustBe SEE_OTHER
         redirectLocation(result).value mustEqual url(2)
@@ -405,8 +431,8 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
     "must initialise verification data and render the page for a GET if no existing data is found" in {
 
       val mockVerificationService = mock[VerificationService]
-      val mockCisManageService = mock[CisManageService]
-      val mockSessionRepository = mock[SessionRepository]
+      val mockCisManageService    = mock[CisManageService]
+      val mockSessionRepository   = mock[SessionRepository]
 
       when(mockCisManageService.ensureCisIdInUserAnswers(any[UserAnswers])(any[HeaderCarrier]))
         .thenReturn(Future.successful(emptyUserAnswers))
@@ -421,11 +447,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
           bind[VerificationService].toInstance(mockVerificationService),
           bind[CisManageService].toInstance(mockCisManageService),
           bind[SessionRepository].toInstance(mockSessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual OK
 
@@ -437,17 +464,18 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
     "must not initialise verification data when existing session data is available" in {
 
       val mockVerificationService = mock[VerificationService]
-      val mockCisManageService = mock[CisManageService]
+      val mockCisManageService    = mock[CisManageService]
 
       val application = applicationBuilder(userAnswers = Some(uaWithSubcontractors))
         .overrides(
           bind[VerificationService].toInstance(mockVerificationService),
           bind[CisManageService].toInstance(mockCisManageService)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual OK
         verifyNoInteractions(mockVerificationService)
@@ -458,7 +486,7 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
     "must redirect to Journey Recovery when initialising verification data fails" in {
 
       val mockVerificationService = mock[VerificationService]
-      val mockCisManageService = mock[CisManageService]
+      val mockCisManageService    = mock[CisManageService]
 
       when(mockCisManageService.ensureCisIdInUserAnswers(any[UserAnswers])(any[HeaderCarrier]))
         .thenReturn(Future.failed(new RuntimeException("failed to initialise CIS ID")))
@@ -467,11 +495,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
         .overrides(
           bind[VerificationService].toInstance(mockVerificationService),
           bind[CisManageService].toInstance(mockCisManageService)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
@@ -481,8 +510,8 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
     "must initialise verification data and render the page for an authorised agent with no existing data" in {
 
       val mockVerificationService = mock[VerificationService]
-      val mockCisManageService = mock[CisManageService]
-      val mockSessionRepository = mock[SessionRepository]
+      val mockCisManageService    = mock[CisManageService]
+      val mockSessionRepository   = mock[SessionRepository]
 
       val ton = "754"
       val tor = "EZ10800"
@@ -514,11 +543,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
           bind[VerificationService].toInstance(mockVerificationService),
           bind[CisManageService].toInstance(mockCisManageService),
           bind[SessionRepository].toInstance(mockSessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual OK
 
@@ -557,7 +587,7 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
@@ -576,7 +606,7 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
@@ -590,7 +620,7 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
@@ -606,7 +636,7 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
@@ -619,11 +649,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers = None)
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository)).build()
+        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, url()).withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
@@ -636,11 +667,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers = Some(userAnswersWithCisId))
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository)).build()
+        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, url()).withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
@@ -653,17 +685,20 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
       def uaWithNoUnverifiedSubcontractor: UserAnswers =
         userAnswersWithCisId
-          .set(UnverifiedSubcontractorsPage, generateSubcontractors(subcontractorCount)).success.value
+          .set(UnverifiedSubcontractorsPage, generateSubcontractors(subcontractorCount))
+          .success
+          .value
 
       val mockSessionRepository = mock[SessionRepository]
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers = Some(uaWithNoUnverifiedSubcontractor))
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository)).build()
+        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, url()).withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
@@ -676,12 +711,13 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers = Some(uaWithSubcontractors))
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository)).build()
+        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, url())
           .withFormUrlEncodedBody("value[0]" -> allSubs.head.id, "gotoPage" -> "2")
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual url(2)
@@ -694,11 +730,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers = Some(uaWithSubcontractors))
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository)).build()
+        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, url()).withFormUrlEncodedBody("gotoPage" -> "2")
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual url(2)
@@ -715,14 +752,15 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val priorSelection: Set[SubcontractorViewModel] = Set(brodyMartin)
-      val userAnswers = uaWithSubcontractors.set(SelectSubcontractorPage, priorSelection).success.value
+      val userAnswers                                 = uaWithSubcontractors.set(SelectSubcontractorPage, priorSelection).success.value
 
       val application = applicationBuilder(userAnswers = Some(userAnswers))
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository)).build()
+        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, url()).withFormUrlEncodedBody("gotoPage" -> "2")
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual url(2)
@@ -734,8 +772,8 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       val mockSessionRepository = mock[SessionRepository]
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
-      val allItems = SubcontractorViewModel.checkboxItems(allSubs)
-      val page1 = paginationService.paginateCheckboxItems(allItems, 1)
+      val allItems           = SubcontractorViewModel.checkboxItems(allSubs)
+      val page1              = paginationService.paginateCheckboxItems(allItems, 1)
       val page1Subcontractor = allSubs.find(_.id == page1.paginatedData.head.value).value
 
       val userAnswers = uaWithSubcontractors.set(SelectSubcontractorPage, Set(page1Subcontractor)).success.value
@@ -744,11 +782,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
         .overrides(
           bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
           bind[SessionRepository].toInstance(mockSessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, url(2)).withFormUrlEncodedBody()
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustBe SEE_OTHER
         redirectLocation(result).value mustBe onwardRoute.url
@@ -771,11 +810,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
         .overrides(
           bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
           bind[SessionRepository].toInstance(mockSessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, checkModeUrl()).withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
@@ -794,17 +834,18 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val page1Selection: Set[SubcontractorViewModel] = Set(brodyMartin)
-      val userAnswers = uaWithSubcontractors.set(SelectSubcontractorPage, page1Selection).success.value
+      val userAnswers                                 = uaWithSubcontractors.set(SelectSubcontractorPage, page1Selection).success.value
 
       val application = applicationBuilder(userAnswers = Some(userAnswers))
         .overrides(
           bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
           bind[SessionRepository].toInstance(mockSessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, url(2)).withFormUrlEncodedBody("value[0]" -> epsilonCarpentry.id)
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
@@ -822,8 +863,8 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val allItems = SubcontractorViewModel.checkboxItems(allSubs)
-      val page1 = paginationService.paginateCheckboxItems(allItems, 1)
-      val page2 = paginationService.paginateCheckboxItems(allItems, 2)
+      val page1    = paginationService.paginateCheckboxItems(allItems, 1)
+      val page2    = paginationService.paginateCheckboxItems(allItems, 2)
 
       val page1Subs: Set[SubcontractorViewModel] =
         page1.paginatedData.flatMap(item => allSubs.find(_.id == item.value)).toSet
@@ -834,18 +875,19 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       page2Subs.nonEmpty mustBe true
 
       val otherPageSelection: Set[SubcontractorViewModel] = Set(page2Subs.head)
-      val userAnswers = uaWithSubcontractors.set(SelectSubcontractorPage, otherPageSelection).success.value
+      val userAnswers                                     = uaWithSubcontractors.set(SelectSubcontractorPage, otherPageSelection).success.value
 
       val appWithAnswers = applicationBuilder(userAnswers = Some(userAnswers))
         .overrides(
           bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
           bind[SessionRepository].toInstance(mockSessionRepository)
-        ).build()
+        )
+        .build()
 
       running(appWithAnswers) {
         val newSelectionOnPage1: SubcontractorViewModel = page1Subs.diff(otherPageSelection).head
-        val request = FakeRequest(POST, url()).withFormUrlEncodedBody("value[0]" -> newSelectionOnPage1.id)
-        val result = route(appWithAnswers, request).value
+        val request                                     = FakeRequest(POST, url()).withFormUrlEncodedBody("value[0]" -> newSelectionOnPage1.id)
+        val result                                      = route(appWithAnswers, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
@@ -859,7 +901,7 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
     "must redirect when form binds but submitted ids match no known subcontractor and selection is not mandatory" in {
 
-      class TestSelectSubcontractorFormProvider @Inject()() extends SelectSubcontractorFormProvider {
+      class TestSelectSubcontractorFormProvider @Inject() () extends SelectSubcontractorFormProvider {
         override def apply(): Form[Set[String]] =
           Form(single("value" -> ignored(Set("non-existent-id"))))
       }
@@ -871,8 +913,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
         getNewestVerificationBatchResponse.copy(subcontractors = subcontractorsWithVerifiedInBatch)
 
       val userAnswers = userAnswersWithCisId
-        .set(NewestVerificationBatchResponsePage, responseWithVerified).success.value
-        .set(UnverifiedSubcontractorsPage, subcontractors).success.value
+        .set(NewestVerificationBatchResponsePage, responseWithVerified)
+        .success
+        .value
+        .set(UnverifiedSubcontractorsPage, subcontractors)
+        .success
+        .value
 
       val mockSessionRepository = mock[SessionRepository]
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
@@ -882,11 +928,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
           bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
           bind[SessionRepository].toInstance(mockSessionRepository),
           bind[SelectSubcontractorFormProvider].to[TestSelectSubcontractorFormProvider]
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, url()).withFormUrlEncodedBody()
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
@@ -907,8 +954,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
         getNewestVerificationBatchResponse.copy(subcontractors = subcontractorsWithVerified)
 
       val ua = userAnswersWithCisId
-        .set(NewestVerificationBatchResponsePage, responseWithVerified).success.value
-        .set(UnverifiedSubcontractorsPage, subcontractorsWithVerified).success.value
+        .set(NewestVerificationBatchResponsePage, responseWithVerified)
+        .success
+        .value
+        .set(UnverifiedSubcontractorsPage, subcontractorsWithVerified)
+        .success
+        .value
 
       val mockSessionRepository = mock[SessionRepository]
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
@@ -917,11 +968,12 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
         .overrides(
           bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
           bind[SessionRepository].toInstance(mockSessionRepository)
-        ).build()
+        )
+        .build()
 
       running(application) {
         val request = FakeRequest(POST, url()).withFormUrlEncodedBody()
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustBe SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
@@ -930,19 +982,24 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
   }
 
   // Multi-tab Final Validation
-  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
-  private val id = flowId.toString
+  private val flowId  = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val id      = flowId.toString
   private val otherId = "22222222-2222-2222-2222-222222222222"
 
   private def scopedUserAnswers: UserAnswers =
     uaWithSubcontractors
-      .set(VerifyCisIdQuery(id), "AB12").success.value
+      .set(VerifyCisIdQuery(id), "AB12")
+      .success
+      .value
       .setOrException(NewestVerificationBatchResponsePage(id), getNewestVerificationBatchResponse)
       .setOrException(UnverifiedSubcontractorsPage(id), subcontractors)
       .setOrException(FinalValidationContextPage, FinalValidationContext.MonthlyReturn)
       .setOrException(VerifyFinalValidationSourcePage, VerifyFinalValidationSource.SelectSubcontractorsToReverify)
       .setOrException(FinalValidationContextPage(otherId), FinalValidationContext.MonthlyReturn)
-      .setOrException(VerifyFinalValidationSourcePage(otherId), VerifyFinalValidationSource.ReviewUnmatchedSubcontractors)
+      .setOrException(
+        VerifyFinalValidationSourcePage(otherId),
+        VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+      )
 
   private def scopedUrl(page: Int = 1): String =
     controllers.verify.routes.SelectSubcontractorController.onPageLoadWithId(flowId, NormalMode, page).url
@@ -962,12 +1019,13 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
         .setOrException(SelectSubcontractorPage(id), Set(allSubs.head))
 
       val application = applicationBuilder(userAnswers = Some(answers))
-        .overrides(bind[SessionRepository].toInstance(sessionRepository)).build()
+        .overrides(bind[SessionRepository].toInstance(sessionRepository))
+        .build()
 
       running(application) {
         val request = FakeRequest(GET, scopedUrl())
-        val result = route(application, request).value
-        val view = application.injector.instanceOf[SelectSubcontractorView]
+        val result  = route(application, request).value
+        val view    = application.injector.instanceOf[SelectSubcontractorView]
 
         val paginationResult =
           paginationService.paginateCheckboxItems(SubcontractorViewModel.checkboxItems(allSubs), 1)
@@ -993,7 +1051,6 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
   "SelectSubcontractorController.onSubmitWithId" - {
 
     Seq(NormalMode, CheckMode).foreach { mode =>
-
       s"must save the scoped Final Validation context and source in $mode" in {
 
         val sessionRepository = mock[SessionRepository]
@@ -1008,7 +1065,8 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
           .overrides(
             bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
             bind[SessionRepository].toInstance(sessionRepository)
-          ).build()
+          )
+          .build()
 
         running(application) {
           val request = FakeRequest(
@@ -1023,16 +1081,20 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
           val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
           verify(sessionRepository).set(captor.capture())
-          val saved = captor.getValue
+          val saved  = captor.getValue
 
           saved.get(SelectSubcontractorPage(id)) mustEqual Some(Set(allSubs.head))
           saved.get(FinalValidationContextPage(id)) mustEqual Some(FinalValidationContext.VerifySubcontractor)
           saved.get(VerifyFinalValidationSourcePage(id)) mustEqual Some(VerifyFinalValidationSource.SelectSubcontractor)
 
           saved.get(FinalValidationContextPage) mustEqual Some(FinalValidationContext.MonthlyReturn)
-          saved.get(VerifyFinalValidationSourcePage) mustEqual Some(VerifyFinalValidationSource.SelectSubcontractorsToReverify)
+          saved.get(VerifyFinalValidationSourcePage) mustEqual Some(
+            VerifyFinalValidationSource.SelectSubcontractorsToReverify
+          )
           saved.get(FinalValidationContextPage(otherId)) mustEqual Some(FinalValidationContext.MonthlyReturn)
-          saved.get(VerifyFinalValidationSourcePage(otherId)) mustEqual Some(VerifyFinalValidationSource.ReviewUnmatchedSubcontractors)
+          saved.get(VerifyFinalValidationSourcePage(otherId)) mustEqual Some(
+            VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+          )
           saved.get(SelectSubcontractorPage) mustEqual None
 
           saved.get(RebuildVerificationFromWarningPage) mustEqual Some(true)
@@ -1049,7 +1111,8 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
       when(sessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers = Some(scopedUserAnswers))
-        .overrides(bind[SessionRepository].toInstance(sessionRepository)).build()
+        .overrides(bind[SessionRepository].toInstance(sessionRepository))
+        .build()
 
       running(application) {
         val request = FakeRequest(
@@ -1064,13 +1127,15 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(captor.capture())
-        val saved = captor.getValue
+        val saved  = captor.getValue
 
         saved.get(SelectSubcontractorPage(id)) mustEqual Some(Set(allSubs.head))
         saved.get(FinalValidationContextPage(id)) mustEqual None
         saved.get(VerifyFinalValidationSourcePage(id)) mustEqual None
         saved.get(FinalValidationContextPage) mustEqual Some(FinalValidationContext.MonthlyReturn)
-        saved.get(VerifyFinalValidationSourcePage(otherId)) mustEqual Some(VerifyFinalValidationSource.ReviewUnmatchedSubcontractors)
+        saved.get(VerifyFinalValidationSourcePage(otherId)) mustEqual Some(
+          VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+        )
       }
     }
   }
@@ -1078,11 +1143,27 @@ class SelectSubcontractorControllerSpec extends WithFakeCisTaxpayer with Mockito
   "SelectSubcontractorController scoped pending verification guard" - {
 
     Seq(GET, POST).foreach { method =>
-
       s"must redirect to scoped VerificationRequestInProgress when a verification request is pending for $method" in {
-        // TODO DTR-9464: Restore the scoped VerificationRequestInProgress
-        // redirect test when onPageLoadWithId is available.
-        pending
+
+        val sessionRepository = mock[SessionRepository]
+
+        val answers = scopedUserAnswers
+          .setOrException(NewestVerificationBatchResponsePage(id), scopedPendingResponse)
+
+        val application = applicationBuilder(userAnswers = Some(answers))
+          .overrides(bind[SessionRepository].toInstance(sessionRepository))
+          .build()
+
+        running(application) {
+          val request = FakeRequest(method, scopedUrl())
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.verify.routes.VerificationRequestInProgressController.onPageLoadWithId(flowId).url
+
+          verifyNoInteractions(sessionRepository)
+        }
       }
     }
   }

@@ -98,7 +98,7 @@ class SelectSubcontractorViewSpec extends SpecBase with Matchers {
           .fill(Set.empty[String])
           .withError("value", "verify.selectSubcontractor.error.required")
 
-      val allItems                     = SubcontractorViewModel.checkboxItems(subcontractorsVm)
+      val allItems                      = SubcontractorViewModel.checkboxItems(subcontractorsVm)
       val page1Items: Seq[CheckboxItem] = allItems.slice(0, 6)
       val page2Items: Seq[CheckboxItem] = allItems.slice(6, 9)
 

@@ -128,11 +128,11 @@ class FinalValidationChangeControllerSpec extends WithFakeCisTaxpayer {
       )
       .build()
 
-  private val scopedCisId = "AB12"
+  private val scopedCisId   = "AB12"
   private val scopedDraftId = "scoped-draft-id"
-  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
-  private val id = flowId.toString
-  private val otherId = "22222222-2222-2222-2222-222222222222"
+  private val flowId        = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val id            = flowId.toString
+  private val otherId       = "22222222-2222-2222-2222-222222222222"
 
   private def scopedUserAnswers: UserAnswers =
     userAnswers
@@ -149,7 +149,7 @@ class FinalValidationChangeControllerSpec extends WithFakeCisTaxpayer {
     targetKey: String = changeTarget.key
   ): String =
     routes.FinalValidationChangeController.onPageLoadWithId(flowId, subcontractorId, fieldKey, targetKey).url
-  
+
   "FinalValidationChangeController.onPageLoad" - {
 
     "must populate and save the Final Validation answers and redirect to the start page" in {
@@ -826,7 +826,7 @@ class FinalValidationChangeControllerSpec extends WithFakeCisTaxpayer {
 
         redirectLocation(result).value mustBe onwardRoute.url
 
-        val cisIdCaptor = ArgumentCaptor.forClass(classOf[String])
+        val cisIdCaptor   = ArgumentCaptor.forClass(classOf[String])
         val draftIdCaptor = ArgumentCaptor.forClass(classOf[String])
 
         verify(finalValidationDraftService)

@@ -49,8 +49,8 @@ class ReverifyExistingSubcontractorsYesNoPageSpec extends SpecBase with PageBeha
   }
 
   "must remove only the scoped reverify selections when the answer is false" in {
-    val selections = Set(SelectedSubcontractors("1", "ABC Ltd"))
-    val otherSelections = Set(SelectedSubcontractors("2", "Other Ltd"))
+    val selections       = Set(SelectedSubcontractors("1", "ABC Ltd"))
+    val otherSelections  = Set(SelectedSubcontractors("2", "Other Ltd"))
     val legacySelections = Set(SelectedSubcontractors("3", "Legacy Ltd"))
 
     val ua = emptyUserAnswers

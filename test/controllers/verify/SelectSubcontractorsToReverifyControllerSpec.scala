@@ -1876,21 +1876,32 @@ class SelectSubcontractorsToReverifyControllerSpec extends WithFakeCisTaxpayer w
   }
 
   // Multi-tab Final Validation
-  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
-  private val id = flowId.toString
+  private val flowId  = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val id      = flowId.toString
   private val otherId = "22222222-2222-2222-2222-222222222222"
 
   private val scopedRow = SubcontractorReverifyRow(
-    "100", "ABC Ltd", "1234567890", "Yes", "Unknown", "Unknown", "11 May 2020"
+    "100",
+    "ABC Ltd",
+    "1234567890",
+    "Yes",
+    "Unknown",
+    "Unknown",
+    "11 May 2020"
   )
 
   private val legacyRow = scopedRow.copy(id = "200", name = "Legacy Ltd")
-  private val otherRow = scopedRow.copy(id = "300", name = "Other Ltd")
+  private val otherRow  = scopedRow.copy(id = "300", name = "Other Ltd")
 
   private def scopedUserAnswers: UserAnswers =
     userAnswersWithCisId
-      .set(VerifyCisIdQuery(id), "AB12").success.value
-      .setOrException(NewestVerificationBatchResponsePage(id), newestBatchResponse(Seq(mkVerifiedSubcontractor(100L, "ABC Ltd"))))
+      .set(VerifyCisIdQuery(id), "AB12")
+      .success
+      .value
+      .setOrException(
+        NewestVerificationBatchResponsePage(id),
+        newestBatchResponse(Seq(mkVerifiedSubcontractor(100L, "ABC Ltd")))
+      )
       .setOrException(SubcontractorReverifyRowsPage(id), Seq(scopedRow))
       .setOrException(SubcontractorReverifyRowsPage, Seq(legacyRow))
       .setOrException(SubcontractorReverifyRowsPage(otherId), Seq(otherRow))
@@ -1899,7 +1910,10 @@ class SelectSubcontractorsToReverifyControllerSpec extends WithFakeCisTaxpayer w
       .setOrException(FinalValidationContextPage, FinalValidationContext.MonthlyReturn)
       .setOrException(VerifyFinalValidationSourcePage, VerifyFinalValidationSource.SelectSubcontractor)
       .setOrException(FinalValidationContextPage(otherId), FinalValidationContext.MonthlyReturn)
-      .setOrException(VerifyFinalValidationSourcePage(otherId), VerifyFinalValidationSource.ReviewUnmatchedSubcontractors)
+      .setOrException(
+        VerifyFinalValidationSourcePage(otherId),
+        VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+      )
 
   "SelectSubcontractorsToReverifyController.onPageLoadWithId" - {
 
@@ -1908,18 +1922,25 @@ class SelectSubcontractorsToReverifyControllerSpec extends WithFakeCisTaxpayer w
       when(mockRepo.set(any())).thenReturn(Future.successful(true))
 
       val answers = scopedUserAnswers
-        .setOrException(NewestVerificationBatchResponsePage, newestBatchResponse(Seq(mkVerifiedSubcontractor(200L, "Legacy Ltd"))))
+        .setOrException(
+          NewestVerificationBatchResponsePage,
+          newestBatchResponse(Seq(mkVerifiedSubcontractor(200L, "Legacy Ltd")))
+        )
         .setOrException(SelectSubcontractorsToReverifyPage(id), Set(SelectedSubcontractors("100", "ABC Ltd")))
 
       val app = applicationBuilder(userAnswers = Some(answers))
         .overrides(
           bind[Clock].toInstance(fixedClock),
           bind[SessionRepository].toInstance(mockRepo)
-        ).build()
+        )
+        .build()
 
       running(app) {
-        val request = FakeRequest(GET, controllers.verify.routes.SelectSubcontractorsToReverifyController.onPageLoadWithId(flowId, NormalMode).url)
-        val result = route(app, request).value
+        val request = FakeRequest(
+          GET,
+          controllers.verify.routes.SelectSubcontractorsToReverifyController.onPageLoadWithId(flowId, NormalMode).url
+        )
+        val result  = route(app, request).value
 
         status(result) mustBe OK
 
@@ -1932,7 +1953,7 @@ class SelectSubcontractorsToReverifyControllerSpec extends WithFakeCisTaxpayer w
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(mockRepo).set(captor.capture())
-        val saved = captor.getValue
+        val saved  = captor.getValue
 
         saved.get(SubcontractorReverifyRowsPage(id)).value.map(_.id) mustBe Seq("100")
         saved.get(SubcontractorReverifyRowsPage) mustBe Some(Seq(legacyRow))
@@ -1956,7 +1977,8 @@ class SelectSubcontractorsToReverifyControllerSpec extends WithFakeCisTaxpayer w
             bind[Clock].toInstance(fixedClock),
             bind[SessionRepository].toInstance(mockRepo),
             bind[Navigator].toInstance(new FakeNavigator(onwardRoute))
-          ).build()
+          )
+          .build()
 
         running(app) {
           val request = FakeRequest(
@@ -1971,18 +1993,24 @@ class SelectSubcontractorsToReverifyControllerSpec extends WithFakeCisTaxpayer w
 
           val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
           verify(mockRepo).set(captor.capture())
-          val saved = captor.getValue
+          val saved  = captor.getValue
 
           saved.get(SelectSubcontractorsToReverifyPage(id)) mustBe Some(Set(SelectedSubcontractors("100", "ABC Ltd")))
           saved.get(FinalValidationContextPage(id)) mustBe Some(FinalValidationContext.VerifySubcontractor)
-          saved.get(VerifyFinalValidationSourcePage(id)) mustBe Some(VerifyFinalValidationSource.SelectSubcontractorsToReverify)
+          saved.get(VerifyFinalValidationSourcePage(id)) mustBe Some(
+            VerifyFinalValidationSource.SelectSubcontractorsToReverify
+          )
 
           saved.get(FinalValidationContextPage) mustBe Some(FinalValidationContext.MonthlyReturn)
           saved.get(VerifyFinalValidationSourcePage) mustBe Some(VerifyFinalValidationSource.SelectSubcontractor)
           saved.get(FinalValidationContextPage(otherId)) mustBe Some(FinalValidationContext.MonthlyReturn)
-          saved.get(VerifyFinalValidationSourcePage(otherId)) mustBe Some(VerifyFinalValidationSource.ReviewUnmatchedSubcontractors)
+          saved.get(VerifyFinalValidationSourcePage(otherId)) mustBe Some(
+            VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+          )
           saved.get(SelectSubcontractorsToReverifyPage) mustBe Some(Set(SelectedSubcontractors("200", "Legacy Ltd")))
-          saved.get(SelectSubcontractorsToReverifyPage(otherId)) mustBe Some(Set(SelectedSubcontractors("300", "Other Ltd")))
+          saved.get(SelectSubcontractorsToReverifyPage(otherId)) mustBe Some(
+            Set(SelectedSubcontractors("300", "Other Ltd"))
+          )
         }
       }
     }
@@ -1992,7 +2020,8 @@ class SelectSubcontractorsToReverifyControllerSpec extends WithFakeCisTaxpayer w
       when(mockRepo.set(any())).thenReturn(Future.successful(true))
 
       val app = applicationBuilder(userAnswers = Some(scopedUserAnswers))
-        .overrides(bind[SessionRepository].toInstance(mockRepo)).build()
+        .overrides(bind[SessionRepository].toInstance(mockRepo))
+        .build()
 
       running(app) {
         val request = FakeRequest(
@@ -2008,7 +2037,7 @@ class SelectSubcontractorsToReverifyControllerSpec extends WithFakeCisTaxpayer w
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(mockRepo).set(captor.capture())
-        val saved = captor.getValue
+        val saved  = captor.getValue
 
         saved.get(SelectSubcontractorsToReverifyPage(id)) mustBe Some(Set(SelectedSubcontractors("100", "ABC Ltd")))
         saved.get(FinalValidationContextPage(id)) mustBe None
@@ -2020,7 +2049,8 @@ class SelectSubcontractorsToReverifyControllerSpec extends WithFakeCisTaxpayer w
       val mockRepo = mock[SessionRepository]
 
       val app = applicationBuilder(userAnswers = Some(scopedUserAnswers))
-        .overrides(bind[SessionRepository].toInstance(mockRepo)).build()
+        .overrides(bind[SessionRepository].toInstance(mockRepo))
+        .build()
 
       running(app) {
         val request = FakeRequest(

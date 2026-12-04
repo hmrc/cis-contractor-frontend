@@ -134,8 +134,8 @@ class ContinueVerificationSubmissionControllerSpec extends WithFakeCisTaxpayer {
     )
 
   // Multi-tab
-  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
-  private val id = flowId.toString
+  private val flowId  = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val id      = flowId.toString
   private val otherId = "22222222-2222-2222-2222-222222222222"
 
   private val expectedSelections = Set(
@@ -144,23 +144,26 @@ class ContinueVerificationSubmissionControllerSpec extends WithFakeCisTaxpayer {
   )
 
   private val legacySelections = Set(SelectedSubcontractors("100", "Legacy Ltd"))
-  private val otherSelections = Set(SelectedSubcontractors("200", "Other Ltd"))
+  private val otherSelections  = Set(SelectedSubcontractors("200", "Other Ltd"))
 
   private lazy val scopedEndpointUrl =
     routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId).url
 
   private lazy val scopedReadinessUrl =
     routes.CheckVerificationBatchReadinessController
-      .checkVerificationBatchReadinessWithId(flowId, NormalMode).url
+      .checkVerificationBatchReadinessWithId(flowId, NormalMode)
+      .url
 
   private def scopedUserAnswers: UserAnswers =
     emptyUserAnswers
-      .set(VerifyCisIdQuery(id), "AB12").success.value
+      .set(VerifyCisIdQuery(id), "AB12")
+      .success
+      .value
       .setOrException(CurrentVerificationBatchResponsePage(id), readyCurrentBatch)
       .setOrException(CurrentVerificationBatchResponsePage, notReadyCurrentBatch)
       .setOrException(SelectSubcontractorsToReverifyPage, legacySelections)
       .setOrException(SelectSubcontractorsToReverifyPage(otherId), otherSelections)
-  
+
   "ContinueVerificationSubmissionController" - {
 
     "when there are no existing verification selections" - {
@@ -511,7 +514,7 @@ class ContinueVerificationSubmissionControllerSpec extends WithFakeCisTaxpayer {
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual scopedReadinessUrl
 
-          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+          val captor       = ArgumentCaptor.forClass(classOf[UserAnswers])
           verify(sessionRepository).set(captor.capture())
           val savedAnswers = captor.getValue
 
@@ -579,7 +582,9 @@ class ContinueVerificationSubmissionControllerSpec extends WithFakeCisTaxpayer {
 
       "must redirect to Journey Recovery when the scoped current batch is missing but a legacy batch exists" in {
         val userAnswers = scopedUserAnswers
-          .remove(CurrentVerificationBatchResponsePage(id)).success.value
+          .remove(CurrentVerificationBatchResponsePage(id))
+          .success
+          .value
 
         val sessionRepository = mockSessionRepository(Some(userAnswers))
 

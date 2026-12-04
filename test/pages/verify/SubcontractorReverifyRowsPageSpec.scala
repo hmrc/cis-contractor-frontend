@@ -70,7 +70,7 @@ class SubcontractorReverifyRowsPageSpec extends PageBehaviours {
 
   "must store and retrieve rows within the scoped journey" in {
     val rows = Seq(SubcontractorReverifyRow("1", "ABC Ltd", "1234567890", "Yes", "Unknown", "Unknown", "11 May 2020"))
-    val ua = emptyUserAnswers.setOrException(SubcontractorReverifyRowsPage("uuid-1"), rows)
+    val ua   = emptyUserAnswers.setOrException(SubcontractorReverifyRowsPage("uuid-1"), rows)
 
     ua.get(SubcontractorReverifyRowsPage("uuid-1")) mustBe Some(rows)
     ua.get(SubcontractorReverifyRowsPage("uuid-2")) mustBe None

@@ -172,7 +172,8 @@ class VerificationPreSelectionServiceSpec extends SpecBase {
       val id = "flow-1"
       val ua = emptyUserAnswers
         .set(NewestVerificationBatchResponsePage(id), newestBatch(Some("STARTED"), Seq(newestVerification)))
-        .success.value
+        .success
+        .value
 
       service.preSelectedSubcontractorIds(displayedSubcontractors, ua, Some(id)) mustBe Set("1")
       service.preSelectedSubcontractorIds(displayedSubcontractors, ua) mustBe Set("1", "2", "3")

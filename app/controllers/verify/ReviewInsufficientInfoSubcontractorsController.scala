@@ -77,23 +77,33 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
                         _              <- sessionRepository.set(updatedAnswers)
                       } yield Ok(view(viewModel))
                     } else {
-                      logger.error("[ReviewInsufficientInfoSubcontractorsController][onPageLoad] - no missing or ready subcontractors in view model")
+                      logger.error(
+                        "[ReviewInsufficientInfoSubcontractorsController][onPageLoad] - no missing or ready subcontractors in view model"
+                      )
                       Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
                     }
 
                   case Failure(error) =>
-                    logger.error("[ReviewInsufficientInfoSubcontractorsController.onPageLoad] Failed to build view model", error)
+                    logger.error(
+                      "[ReviewInsufficientInfoSubcontractorsController.onPageLoad] Failed to build view model",
+                      error
+                    )
                     Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
                 }
 
               case None =>
-                logger.error("[ReviewInsufficientInfoSubcontractorsController][onPageLoad] - CurrentVerificationBatchResponsePage missing from userAnswers")
+                logger.error(
+                  "[ReviewInsufficientInfoSubcontractorsController][onPageLoad] - CurrentVerificationBatchResponsePage missing from userAnswers"
+                )
                 Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
             }
           }
         }
         .recover { case t =>
-          logger.error("[ReviewInsufficientInfoSubcontractorsController.onPageLoad] Failed final contractor validation", t)
+          logger.error(
+            "[ReviewInsufficientInfoSubcontractorsController.onPageLoad] Failed final contractor validation",
+            t
+          )
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
     }
@@ -122,9 +132,8 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
   // TODO DTR-9569: Restore scoped contractor details validation
   // and review insufficient information GET implementation after merge.
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) {
-      implicit request =>
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) { implicit request =>
+      Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
     }
 
   def onSubmitWithId(flowId: UUID): Action[AnyContent] =
@@ -133,18 +142,18 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
         val id = flowId.toString
         for {
           withContext <- Future.fromTry(
-            request.userAnswers.set(
-              FinalValidationContextPage(id),
-              FinalValidationContext.VerifySubcontractor
-            )
-          )
-          withSource <- Future.fromTry(
-            withContext.set(
-              VerifyFinalValidationSourcePage(id),
-              VerifyFinalValidationSource.ReviewInsufficientInfoSubcontractors
-            )
-          )
-          _ <- sessionRepository.set(withSource)
+                           request.userAnswers.set(
+                             FinalValidationContextPage(id),
+                             FinalValidationContext.VerifySubcontractor
+                           )
+                         )
+          withSource  <- Future.fromTry(
+                           withContext.set(
+                             VerifyFinalValidationSourcePage(id),
+                             VerifyFinalValidationSource.ReviewInsufficientInfoSubcontractors
+                           )
+                         )
+          _           <- sessionRepository.set(withSource)
         } yield Redirect(
           controllers.verify.routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId)
         )

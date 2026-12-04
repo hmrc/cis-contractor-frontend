@@ -167,9 +167,9 @@ class FinalValidationChangeController @Inject() (
                 for {
                   subcontractor <- draft.subcontractor(subcontractorId)
                   if subcontractor.readiness == FinalValidationReadiness.Incomplete
-                  issue <- subcontractor.issues.find(_.fieldKey == fieldKey)
-                  field <- FinalValidationField.fromKey(issue.fieldKey)
-                  target <- FinalValidationChangeTarget.fromKey(targetKey)
+                  issue         <- subcontractor.issues.find(_.fieldKey == fieldKey)
+                  field         <- FinalValidationField.fromKey(issue.fieldKey)
+                  target        <- FinalValidationChangeTarget.fromKey(targetKey)
                 } yield FinalValidationHandoffPayload(
                   draftId = draftId,
                   instanceId = cisId,
@@ -188,13 +188,13 @@ class FinalValidationChangeController @Inject() (
                     case Some(subcontractor) =>
                       val updatedAnswers =
                         for {
-                          populated <- finalValidationSubcontractorService.populateFinalValidationUserAnswers(
-                            request.userAnswers,
-                            cisId,
-                            subcontractor,
-                            finalValidationPayload.changeTarget,
-                            id
-                          )
+                          populated   <- finalValidationSubcontractorService.populateFinalValidationUserAnswers(
+                                           request.userAnswers,
+                                           cisId,
+                                           subcontractor,
+                                           finalValidationPayload.changeTarget,
+                                           id
+                                         )
                           withPayload <- populated.set(VerifyFinalValidationPayloadPage(id), finalValidationPayload)
                           withContext <-
                             withPayload.set(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
@@ -210,7 +210,9 @@ class FinalValidationChangeController @Inject() (
                       }
 
                     case None =>
-                      logger.error("[FinalValidationChangeController][onPageLoadWithId] - subcontractor missing from draft")
+                      logger.error(
+                        "[FinalValidationChangeController][onPageLoadWithId] - subcontractor missing from draft"
+                      )
                       Future.successful(
                         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
                       )

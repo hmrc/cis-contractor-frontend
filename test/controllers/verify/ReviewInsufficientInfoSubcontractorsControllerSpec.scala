@@ -184,7 +184,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends WithFakeCisTaxp
     applicationBuilder(userAnswers = Some(userAnswers))
       .overrides(bind[ContractorDetailsFinalValidationService].toInstance(mockFinalValidationService))
   }
-  */
+   */
 
   "ReviewInsufficientInfoSubcontractorsController" - {
 
@@ -415,7 +415,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends WithFakeCisTaxp
         savedAnswers.get(VerificationBatchReadinessPage) mustBe Some(false)
         savedAnswers.get(VerificationBatchReadinessPage(otherId)) mustBe Some(false)
       }
-      */
+       */
     }
 
     "must save scoped readiness as false when the scoped batch contains missing information" in {
@@ -456,7 +456,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends WithFakeCisTaxp
         savedAnswers.get(VerificationBatchReadinessPage) mustBe Some(true)
         savedAnswers.get(VerificationBatchReadinessPage(otherId)) mustBe Some(true)
       }
-      */
+       */
     }
 
     "must redirect to scoped review contractor details when final contractor validations fail" in {
@@ -485,7 +485,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends WithFakeCisTaxp
           controllers.finalvalidations.routes.ContractorDetailsFinalValidationController
             .onPageLoadWithId(flowId).url
       }
-      */
+       */
     }
 
     "must redirect to Journey Recovery when the scoped current batch is missing but a legacy batch exists" in {
@@ -511,7 +511,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends WithFakeCisTaxp
 
         mockVerify(mockSessionRepository, never()).set(any[UserAnswers])
       }
-      */
+       */
     }
 
     "must save scoped final validation metadata and continue without modifying other journeys" in {
@@ -529,7 +529,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends WithFakeCisTaxp
         )
 
       val mockSessionRepository = mock[SessionRepository]
-      val savedAnswersCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
+      val savedAnswersCaptor    = ArgumentCaptor.forClass(classOf[UserAnswers])
 
       when(mockSessionRepository.set(savedAnswersCaptor.capture())).thenReturn(Future.successful(true))
 
@@ -544,7 +544,8 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends WithFakeCisTaxp
 
         redirectLocation(result).value mustEqual
           controllers.verify.routes.ContinueVerificationSubmissionController
-            .onSubmitWithId(flowId).url
+            .onSubmitWithId(flowId)
+            .url
 
         val savedAnswers = savedAnswersCaptor.getValue
 

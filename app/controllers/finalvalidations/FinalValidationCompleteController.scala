@@ -138,22 +138,22 @@ class FinalValidationCompleteController @Inject() (
     ) match {
 
       case (Some(cisId), Some(payload), Some(draftId))
-        if payload.draftId == draftId &&
-          payload.flowId.contains(id) &&
-          payload.instanceId == cisId =>
+          if payload.draftId == draftId &&
+            payload.flowId.contains(id) &&
+            payload.instanceId == cisId =>
         for {
           correction <- Future.fromTry(
-            correctionBuilder.build(
-              request.userAnswers,
-              payload,
-              id
-            )
-          )
-          _ <- finalValidationDraftService.updateCorrection(
-            instanceId = cisId,
-            draftId = draftId,
-            correction = correction
-          )
+                          correctionBuilder.build(
+                            request.userAnswers,
+                            payload,
+                            id
+                          )
+                        )
+          _          <- finalValidationDraftService.updateCorrection(
+                          instanceId = cisId,
+                          draftId = draftId,
+                          correction = correction
+                        )
         } yield Redirect(
           controllers.finalvalidations.routes.UpdateSubcontractorDetailsController
             .onPageLoadWithId(UUID.fromString(id), payload.subcontractorId)
@@ -175,7 +175,7 @@ class FinalValidationCompleteController @Inject() (
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         )
     }
-  
+
   private def completeMonthlyReturn()(implicit request: DataRequest[?]): Future[Result] =
     request.userAnswers.get(FinalValidationHandoffPage) match {
 

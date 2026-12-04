@@ -59,7 +59,7 @@ class ContinueVerificationSubmissionController @Inject() (
   private def continue(userAnswers: UserAnswers, flowId: Option[UUID])(implicit
     messages: Messages
   ): Future[Result] = {
-    val id = flowId.map(_.toString)
+    val id          = flowId.map(_.toString)
     val currentPage = id.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
 
     userAnswers.get(currentPage) match {
@@ -72,7 +72,7 @@ class ContinueVerificationSubmissionController @Inject() (
         )
 
       case Some(currentBatch) =>
-        val currentIds = currentBatchSubcontractorIds(currentBatch)
+        val currentIds  = currentBatchSubcontractorIds(currentBatch)
         val selectedIds = existingSelectedIds(userAnswers, id)
 
         if (currentIds.isEmpty) {
@@ -103,23 +103,23 @@ class ContinueVerificationSubmissionController @Inject() (
               Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
             )
           } else {
-            val selectPage = id.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
-            val verifyYesNo =
+            val selectPage    = id.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
+            val verifyYesNo   =
               id.map(VerifyYourSubcontractorsYesNoPage.apply).getOrElse(VerifyYourSubcontractorsYesNoPage)
             val reverifyYesNo =
               id.map(ReverifyExistingSubcontractorsYesNoPage.apply).getOrElse(ReverifyExistingSubcontractorsYesNoPage)
-            val reverifyPage =
+            val reverifyPage  =
               id.map(SelectSubcontractorsToReverifyPage.apply).getOrElse(SelectSubcontractorsToReverifyPage)
 
             for {
               updatedAnswers <- Future.fromTry(
-                userAnswers
-                  .remove(selectPage)
-                  .flatMap(_.remove(verifyYesNo))
-                  .flatMap(_.set(reverifyYesNo, true))
-                  .flatMap(_.set(reverifyPage, selectedSubcontractors))
-              )
-              _ <- sessionRepository.set(updatedAnswers)
+                                  userAnswers
+                                    .remove(selectPage)
+                                    .flatMap(_.remove(verifyYesNo))
+                                    .flatMap(_.set(reverifyYesNo, true))
+                                    .flatMap(_.set(reverifyPage, selectedSubcontractors))
+                                )
+              _              <- sessionRepository.set(updatedAnswers)
             } yield Redirect(readinessCall(flowId))
           }
         }
@@ -141,7 +141,7 @@ class ContinueVerificationSubmissionController @Inject() (
     userAnswers: UserAnswers,
     subJourneyId: Option[String]
   ): Set[String] = {
-    val selectPage = subJourneyId.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
+    val selectPage   = subJourneyId.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
     val reverifyPage =
       subJourneyId.map(SelectSubcontractorsToReverifyPage.apply).getOrElse(SelectSubcontractorsToReverifyPage)
 

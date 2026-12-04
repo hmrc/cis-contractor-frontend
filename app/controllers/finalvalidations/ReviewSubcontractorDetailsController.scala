@@ -274,7 +274,7 @@ class ReviewSubcontractorDetailsController @Inject() (
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen
       multiTabAction.forJourney(flowId, SubcontractorFinalValidation)).async { implicit request =>
-      
+
       val id = flowId.toString
 
       (
@@ -304,8 +304,7 @@ class ReviewSubcontractorDetailsController @Inject() (
                   backUrl = backUrl(source, mode, flowId)
                 ),
                 routes.ReviewSubcontractorDetailsController.onSubmitWithId(flowId),
-                subcontractorId =>
-                  routes.UpdateSubcontractorDetailsController.onPageLoadWithId(flowId, subcontractorId)
+                subcontractorId => routes.UpdateSubcontractorDetailsController.onPageLoadWithId(flowId, subcontractorId)
               )
             )
           }
@@ -349,14 +348,14 @@ class ReviewSubcontractorDetailsController @Inject() (
 
                 val cleanedAnswers =
                   for {
-                    withCorrectedNames <- answersWithCorrectedNames
-                    withoutDraftId <- withCorrectedNames.remove(FinalValidationDraftIdPage(id))
-                    withoutSource <- withoutDraftId.remove(VerifyFinalValidationSourcePage(id))
-                    withoutMode <- withoutSource.remove(VerifyFinalValidationModePage(id))
-                    withoutContext <- withoutMode.remove(FinalValidationContextPage(id))
-                    withoutPayload <- withoutContext.remove(VerifyFinalValidationPayloadPage(id))
+                    withCorrectedNames  <- answersWithCorrectedNames
+                    withoutDraftId      <- withCorrectedNames.remove(FinalValidationDraftIdPage(id))
+                    withoutSource       <- withoutDraftId.remove(VerifyFinalValidationSourcePage(id))
+                    withoutMode         <- withoutSource.remove(VerifyFinalValidationModePage(id))
+                    withoutContext      <- withoutMode.remove(FinalValidationContextPage(id))
+                    withoutPayload      <- withoutContext.remove(VerifyFinalValidationPayloadPage(id))
                     withoutChangeTarget <- withoutPayload.remove(FinalValidationChangeTargetPage(id))
-                    withoutBaseUtr <- withoutChangeTarget.remove(FinalValidationBaseUtrPage(id))
+                    withoutBaseUtr      <- withoutChangeTarget.remove(FinalValidationBaseUtrPage(id))
                     withoutContinuation <- withoutBaseUtr.remove(VerifyFinalValidationContinuationPage(id))
                   } yield withoutContinuation
 
@@ -401,11 +400,11 @@ class ReviewSubcontractorDetailsController @Inject() (
     flowId: UUID
   ): String =
     source match {
-      case SelectSubcontractor =>
+      case SelectSubcontractor                  =>
         controllers.verify.routes.SelectSubcontractorController.onPageLoadWithId(flowId, mode).url
-      case SelectSubcontractorsToReverify =>
+      case SelectSubcontractorsToReverify       =>
         controllers.verify.routes.SelectSubcontractorsToReverifyController.onPageLoadWithId(flowId, mode).url
-      case ReviewUnmatchedSubcontractors =>
+      case ReviewUnmatchedSubcontractors        =>
         controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onPageLoadWithId(flowId).url
       case ReviewInsufficientInfoSubcontractors =>
         controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(flowId).url
@@ -467,5 +466,5 @@ class ReviewSubcontractorDetailsController @Inject() (
             Success(withSelectedSubcontractors)
           )
     } yield withReverifySubcontractors
-  }  
+  }
 }

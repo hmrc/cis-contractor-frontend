@@ -239,7 +239,8 @@ class UpdateSubcontractorDetailsController @Inject() (
                 )
 
               case None =>
-                logger.error("[UpdateSubcontractorDetailsController][onPageLoadWithId] - subcontractor missing from draft")
+                logger
+                  .error("[UpdateSubcontractorDetailsController][onPageLoadWithId] - subcontractor missing from draft")
                 Redirect(
                   controllers.routes.JourneyRecoveryController.onPageLoad()
                 )
@@ -279,23 +280,24 @@ class UpdateSubcontractorDetailsController @Inject() (
               case Some(_) =>
                 for {
                   issues <- Future.fromTry(
-                    verifyFinalValidationService.validateDraftSubcontractor(
-                      draft,
-                      subcontractorId
-                    )
-                  )
-                  _ <- finalValidationDraftService.updateReadiness(
-                    cisId,
-                    draftId,
-                    subcontractorId,
-                    issues
-                  )
+                              verifyFinalValidationService.validateDraftSubcontractor(
+                                draft,
+                                subcontractorId
+                              )
+                            )
+                  _      <- finalValidationDraftService.updateReadiness(
+                              cisId,
+                              draftId,
+                              subcontractorId,
+                              issues
+                            )
                 } yield Redirect(
                   routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId)
                 )
 
               case None =>
-                logger.error("[UpdateSubcontractorDetailsController][onSubmitWithId] - subcontractor missing from draft")
+                logger
+                  .error("[UpdateSubcontractorDetailsController][onSubmitWithId] - subcontractor missing from draft")
                 Future.successful(
                   Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
                 )
@@ -337,6 +339,6 @@ class UpdateSubcontractorDetailsController @Inject() (
             Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
           )
       }
-    }  
+    }
 
 }

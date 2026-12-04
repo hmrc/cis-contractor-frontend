@@ -60,9 +60,9 @@ class CheckVerificationBatchReadinessController @Inject() (
     val id = flowId.map(_.toString)
     updateVerificationBatchReadiness(request.userAnswers, id).map {
       case Some(updatedAnswers)
-        if updatedAnswers
-          .get(id.map(VerificationBatchReadinessPage.apply).getOrElse(VerificationBatchReadinessPage))
-          .contains(true) =>
+          if updatedAnswers
+            .get(id.map(VerificationBatchReadinessPage.apply).getOrElse(VerificationBatchReadinessPage))
+            .contains(true) =>
         val redirect = mode match {
           case NormalMode =>
             nextEmailConfirmationPage(updatedAnswers, flowId)
