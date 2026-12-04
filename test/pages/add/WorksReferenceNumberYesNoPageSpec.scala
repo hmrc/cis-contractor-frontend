@@ -17,6 +17,7 @@
 package pages.add
 
 import pages.behaviours.PageBehaviours
+import models.JourneyNamespace.AddSubcontractor
 
 class WorksReferenceNumberYesNoPageSpec extends PageBehaviours {
 
@@ -29,12 +30,13 @@ class WorksReferenceNumberYesNoPageSpec extends PageBehaviours {
   }
 
   "WorksReferenceNumberYesNoPage with id" - {
-    val id = "testId"
+    val id        = "testId"
+    val namespace = AddSubcontractor
 
-    beRetrievable[Boolean](WorksReferenceNumberYesNoPage(id))
+    beRetrievable[Boolean](WorksReferenceNumberYesNoPage(id, namespace))
 
-    beSettable[Boolean](WorksReferenceNumberYesNoPage(id))
+    beSettable[Boolean](WorksReferenceNumberYesNoPage(id, namespace))
 
-    beRemovable[Boolean](WorksReferenceNumberYesNoPage(id))
+    beRemovable[Boolean](WorksReferenceNumberYesNoPage(id, namespace))
   }
 }

@@ -294,7 +294,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
           .get(AmendSubbieResourceRefQuery(id, AmendSubcontractor))
           .value mustBe subbieResourceRef
 
-        answers.get(SubcontractorNamePage(id)).value mustBe SubcontractorName(
+        answers.get(SubcontractorNamePage(id, AmendSubcontractor)).value mustBe SubcontractorName(
           firstName = "John",
           middleName = Some("Middle"),
           lastName = "Smith"
@@ -418,7 +418,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val answers =
           AmendSubcontractorPopulator.IndividualPopulator
-            .populate(emptyUserAnswers, cisId, subcontractor, id)
+            .populate(emptyUserAnswers, cisId, subcontractor, Some(id))
             .get
 
         answers.get(SubcontractorNamePage(id, AmendSubcontractor)) mustBe Some(SubcontractorName("", None, "Smith"))
@@ -996,7 +996,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
             .populate(emptyUserAnswers, cisId, subcontractor, Some(id))
             .get
 
-        answers.get(TrustNamePage(id)).value mustBe "Fallback Trust"
+        answers.get(TrustNamePage(id, AmendSubcontractor)).value mustBe "Fallback Trust"
         answers.get(OriginalTrustAnswersQuery(id, AmendSubcontractor)).value.trustName mustBe Some(
           "Fallback Trust"
         )
