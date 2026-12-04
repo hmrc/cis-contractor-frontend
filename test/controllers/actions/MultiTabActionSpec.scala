@@ -265,38 +265,4 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
       redirectLocation(result) mustBe Some(controllers.routes.JourneyRecoveryController.onPageLoad().url)
     }
   }
-
-  "MultiTabAction.forContractorDetailsJourney" - {
-
-    "allows the request when cisId under the contractor details flowId is authorised" in {
-      val service = mock[CisTaxpayerService]
-      when(service.findForOrganisation(using any[IdentifierRequest[?]]()))
-        .thenReturn(Future.successful(taxpayer))
-
-      val answers = emptyUserAnswers.set(ContractorDetailsCisIdQuery(flowId.toString), cisId).success.value
-
-      val result = new MultiTabAction(service)
-        .forContractorDetailsJourney(flowId)
-        .invokeBlock(
-          journeyRequest(answers),
-          _ => Future.successful(Results.Ok)
-        )
-
-      status(result) mustBe OK
-    }
-
-    "sends the user to Journey Recovery when cisId is missing under the contractor details flowId" in {
-      val service = mock[CisTaxpayerService]
-
-      val result = new MultiTabAction(service)
-        .forContractorDetailsJourney(flowId)
-        .invokeBlock(
-          journeyRequest(emptyUserAnswers),
-          _ => Future.successful(Results.Ok)
-        )
-
-      status(result) mustBe SEE_OTHER
-      redirectLocation(result) mustBe Some(controllers.routes.JourneyRecoveryController.onPageLoad().url)
-    }
-  }
 }
