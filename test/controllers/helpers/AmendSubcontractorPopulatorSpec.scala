@@ -275,7 +275,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
       "must populate individual user answers" in {
         val result =
           AmendSubcontractorPopulator.IndividualPopulator
-            .populate(emptyUserAnswers, cisId, baseSubcontractor, id)
+            .populate(emptyUserAnswers, cisId, baseSubcontractor, Some(id))
 
         result.isSuccess mustBe true
 
@@ -358,7 +358,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val answers =
           AmendSubcontractorPopulator.IndividualPopulator
-            .populate(emptyUserAnswers, cisId, subcontractor, id)
+            .populate(emptyUserAnswers, cisId, subcontractor, Some(id))
             .get
 
         answers.get(IndividualNamesOptionsPage(id, AmendSubcontractor)).value mustBe Set(
@@ -388,7 +388,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val answers =
           AmendSubcontractorPopulator.IndividualPopulator
-            .populate(emptyUserAnswers, cisId, subcontractor, id)
+            .populate(emptyUserAnswers, cisId, subcontractor, Some(id))
             .get
 
         answers.get(IndividualNamesOptionsPage(id, AmendSubcontractor)).value mustBe Set(
@@ -440,7 +440,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val answers =
           AmendSubcontractorPopulator.IndividualPopulator
-            .populate(emptyUserAnswers, cisId, subcontractor, id)
+            .populate(emptyUserAnswers, cisId, subcontractor, Some(id))
             .get
 
         answers.get(SubcontractorNamePage(id, AmendSubcontractor)) mustBe Some(SubcontractorName("John", None, ""))
@@ -462,7 +462,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val answers =
           AmendSubcontractorPopulator.IndividualPopulator
-            .populate(emptyUserAnswers, cisId, subcontractor, id)
+            .populate(emptyUserAnswers, cisId, subcontractor, Some(id))
             .get
 
         answers.get(SubcontractorNamePage(id, AmendSubcontractor)) mustBe Some(
@@ -585,7 +585,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val result =
           AmendSubcontractorPopulator.CompanyPopulator
-            .populate(emptyUserAnswers, cisId, subcontractor, id)
+            .populate(emptyUserAnswers, cisId, subcontractor, Some(id))
 
         result.isSuccess mustBe true
 
@@ -650,7 +650,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val answers =
           AmendSubcontractorPopulator.CompanyPopulator
-            .populate(emptyUserAnswers, cisId, subcontractor, id)
+            .populate(emptyUserAnswers, cisId, subcontractor, Some(id))
             .get
 
         answers.get(CompanyNamePage(id, AmendSubcontractor)) mustBe None
@@ -763,7 +763,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val result =
           AmendSubcontractorPopulator.PartnershipPopulator
-            .populate(emptyUserAnswers, cisId, subcontractor, id)
+            .populate(emptyUserAnswers, cisId, subcontractor, Some(id))
 
         result.isSuccess mustBe true
 
@@ -935,7 +935,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val result =
           AmendSubcontractorPopulator.TrustPopulator
-            .populate(emptyUserAnswers, cisId, subcontractor, id)
+            .populate(emptyUserAnswers, cisId, subcontractor, Some(id))
 
         result.isSuccess mustBe true
 
@@ -993,7 +993,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val answers =
           AmendSubcontractorPopulator.TrustPopulator
-            .populate(emptyUserAnswers, cisId, subcontractor, id)
+            .populate(emptyUserAnswers, cisId, subcontractor, Some(id))
             .get
 
         answers.get(TrustNamePage(id)).value mustBe "Fallback Trust"
@@ -1011,7 +1011,7 @@ class AmendSubcontractorPopulatorSpec extends SpecBase {
 
         val answers =
           AmendSubcontractorPopulator.TrustPopulator
-            .populate(emptyUserAnswers, cisId, subcontractor, id)
+            .populate(emptyUserAnswers, cisId, subcontractor, Some(id))
             .get
 
         answers.get(TrustNamePage(id, AmendSubcontractor)) mustBe None
