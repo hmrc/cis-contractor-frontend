@@ -98,17 +98,16 @@ class ContractorDetailsNavigatorSpec extends SpecBase {
           controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
       }
 
-      "must go from ContractorUtrPage with id to AddSchemeNameYesNo" in {
+      "must go from ContractorUtrPage with id to ManageContractorDetails" in {
         val flowId =
           java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
-        val id     = flowId.toString
 
         navigator.nextPage(
-          ContractorUtrPage(id),
+          ContractorUtrPage(flowId.toString),
           NormalMode,
           emptyUserAnswers
-        ) mustBe contractorDetailsRoutes.AddSchemeNameYesNoController
-          .onPageLoadWithId(flowId, NormalMode)
+        ) mustBe contractorDetailsRoutes.ManageContractorDetailsController
+          .onPageLoadWithId(flowId)
       }
 
       "must go from AddSchemeNameYesNoPage with id to SchemeName when Yes" in {

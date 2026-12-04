@@ -19,7 +19,7 @@ package controllers.contractordetails
 import controllers.AgentClientChecks
 import controllers.actions.*
 import controllers.helpers.ContractorDetailsPopulator
-import models.{Scheme, UserAnswers}
+import models.{NormalMode, Scheme, UserAnswers}
 import pages.contractordetails.{ContractorDetailsValidationTargetPage, ContractorSchemePage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
@@ -127,43 +127,42 @@ class ManageContractorDetailsController @Inject() (
       implicit request =>
 
         val userAnswers = request.userAnswers
+        val id          = flowId.toString
 
         Future
           .fromTry(userAnswers.remove(ContractorDetailsValidationTargetPage(flowId.toString)))
           .flatMap { cleanedAnswers =>
             getCisId(cleanedAnswers, Some(flowId)).flatMap { cisId =>
-              contractorDetailsService
-                .getScheme(cisId)
-                .flatMap { scheme =>
-                  cleanedAnswers.set(ContractorSchemePage(flowId.toString), scheme) match {
-                    case Failure(error)             => Future.failed(error)
-                    case Success(answersWithScheme) =>
-                      if (shouldRedirectToCheckAnswers(scheme)) {
-                        ContractorDetailsPopulator
-                          .populate(answersWithScheme, scheme, flowId.toString)
-                          .fold(
-                            Future.failed,
-                            updatedAnswers =>
-                              sessionRepository
-                                .set(updatedAnswers)
-                                .map(_ =>
-                                  Redirect(
-                                    routes.ContractorDetailsCheckAnswersController
-                                      .onPageLoadWithId(flowId, target)
-                                  )
-                                )
-                          )
-                      } else {
-                        sessionRepository
-                          .set(answersWithScheme)
-                          .map(_ =>
-                            Redirect(
-                              routes.ContractorDetailsController.onPageLoadWithId(flowId)
-                            )
-                          )
+              contractorDetailsService.getScheme(cisId).flatMap { scheme =>
+                cleanedAnswers.set(ContractorSchemePage(id), scheme) match {
+
+                  case Failure(error) =>
+                    Future.failed(error)
+
+                  case Success(answersWithScheme) =>
+                    if (shouldRedirectToCheckAnswers(scheme)) {
+                      ContractorDetailsPopulator
+                        .populate(answersWithScheme, scheme, id)
+                        .fold(
+                          Future.failed,
+                          updatedAnswers =>
+                            sessionRepository.set(updatedAnswers).map { _ =>
+                              Redirect(
+                                routes.ContractorDetailsCheckAnswersController
+                                  .onPageLoadWithId(flowId, target)
+                              )
+                            }
+                        )
+                    } else {
+                      sessionRepository.set(answersWithScheme).map { _ =>
+                        Redirect(
+                          controllers.contractordetails.routes.AddSchemeNameYesNoController
+                            .onPageLoadWithId(flowId, NormalMode)
+                        )
                       }
-                  }
+                    }
                 }
+              }
             }
           }
           .recover { case error =>
