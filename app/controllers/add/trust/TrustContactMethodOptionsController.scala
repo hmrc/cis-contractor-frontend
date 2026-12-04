@@ -103,31 +103,31 @@ class TrustContactMethodOptionsController @Inject() (
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
-      val id = flowId.toString
-      if (!request.userAnswers.get(AddTrustContactMethodsYesNoPage(id, namespace)).contains(true)) {
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      } else {
-        SubcontractorNameDisplayHelper
-          .getTrustDisplayName(request.userAnswers, mode, id, namespace)
-          .map { trustName =>
-            val page         = TrustContactMethodOptionsPage(id, namespace)
-            val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
-            Ok(
-              view(
-                preparedForm,
-                mode,
-                trustName,
-                routes.TrustContactMethodOptionsController.onSubmitWithId(flowId, mode)
-              )
+      val id                = flowId.toString
+      val yesOrNoPage       = AddTrustContactMethodsYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      SubcontractorNameDisplayHelper
+        .getTrustDisplayName(request.userAnswers, mode, id, namespace)
+        .map { trustName =>
+          val page         = TrustContactMethodOptionsPage(id, namespace)
+          val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+          val result       = Ok(
+            view(
+              preparedForm,
+              mode,
+              trustName,
+              routes.TrustContactMethodOptionsController.onSubmitWithId(flowId, mode)
             )
-          }
-          .getOrElse {
-            logger.error(
-              s"[TrustContactMethodOptionsController][onPageLoadWithId] - TrustNamePage missing from userAnswers"
-            )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          }
-      }
+          )
+          yesOrNoPageGuardService.yesOrNoPageRoute(result, yesOrNoPageOption, yesOrNoPage, mode)
+        }
+        .getOrElse {
+          logger.error(
+            s"[TrustContactMethodOptionsController][onPageLoadWithId] - TrustNamePage missing from userAnswers"
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =

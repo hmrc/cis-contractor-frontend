@@ -105,31 +105,31 @@ class PartnershipContactMethodOptionsController @Inject() (
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
-      val id = flowId.toString
-      if (!request.userAnswers.get(AddPartnershipContactMethodsYesNoPage(id, namespace)).contains(true)) {
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      } else {
-        SubcontractorNameDisplayHelper
-          .getPartnershipDisplayName(request.userAnswers, mode, id, namespace)
-          .map { partnershipName =>
-            val page         = PartnershipContactMethodOptionsPage(id, namespace)
-            val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
-            Ok(
-              view(
-                preparedForm,
-                mode,
-                partnershipName,
-                routes.PartnershipContactMethodOptionsController.onSubmitWithId(flowId, mode)
-              )
+      val id                = flowId.toString
+      val yesOrNoPage       = AddPartnershipContactMethodsYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      SubcontractorNameDisplayHelper
+        .getPartnershipDisplayName(request.userAnswers, mode, id, namespace)
+        .map { partnershipName =>
+          val page         = PartnershipContactMethodOptionsPage(id, namespace)
+          val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+          val result       = Ok(
+            view(
+              preparedForm,
+              mode,
+              partnershipName,
+              routes.PartnershipContactMethodOptionsController.onSubmitWithId(flowId, mode)
             )
-          }
-          .getOrElse {
-            logger.error(
-              s"[PartnershipContactMethodOptionsController][onPageLoadWithId] - PartnershipNamePage missing from userAnswers"
-            )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          }
-      }
+          )
+          yesOrNoPageGuardService.yesOrNoPageRoute(result, yesOrNoPageOption, yesOrNoPage, mode)
+        }
+        .getOrElse {
+          logger.error(
+            s"[PartnershipContactMethodOptionsController][onPageLoadWithId] - PartnershipNamePage missing from userAnswers"
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =

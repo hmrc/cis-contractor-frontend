@@ -211,31 +211,31 @@ class CompanyUtrController @Inject() (
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
-      val id = flowId.toString
-      if (!request.userAnswers.get(CompanyUtrYesNoPage(id, namespace)).contains(true)) {
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      } else {
-        SubcontractorNameDisplayHelper
-          .getCompanyDisplayName(request.userAnswers, mode, id, namespace)
-          .map { companyName =>
-            val page         = CompanyUtrPage(id, namespace)
-            val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
-            Ok(
-              view(
-                preparedForm,
-                mode,
-                companyName,
-                routes.CompanyUtrController.onSubmitWithId(flowId, mode)
-              )
+      val id                = flowId.toString
+      val yesOrNoPage       = CompanyUtrYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      SubcontractorNameDisplayHelper
+        .getCompanyDisplayName(request.userAnswers, mode, id, namespace)
+        .map { companyName =>
+          val page         = CompanyUtrPage(id, namespace)
+          val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
+          val result       = Ok(
+            view(
+              preparedForm,
+              mode,
+              companyName,
+              routes.CompanyUtrController.onSubmitWithId(flowId, mode)
             )
-          }
-          .getOrElse {
-            logger.error(
-              "[CompanyUtrController][onPageLoadWithId] - CompanyNamePage missing from userAnswers"
-            )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          }
-      }
+          )
+          yesOrNoPageGuardService.yesOrNoPageRoute(result, yesOrNoPageOption, yesOrNoPage, mode)
+        }
+        .getOrElse {
+          logger.error(
+            "[CompanyUtrController][onPageLoadWithId] - CompanyNamePage missing from userAnswers"
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
