@@ -17,6 +17,7 @@
 package pages.add
 
 import pages.behaviours.PageBehaviours
+import models.JourneyNamespace.AddSubcontractor
 
 class AddIndividualContactMethodsYesNoPageSpec extends PageBehaviours {
 
@@ -50,30 +51,31 @@ class AddIndividualContactMethodsYesNoPageSpec extends PageBehaviours {
 
   "AddIndividualContactMethodsYesNoPage with id" - {
     val id = "testId"
+    val namespace = AddSubcontractor
 
-    beRetrievable[Boolean](AddIndividualContactMethodsYesNoPage(id))
+    beRetrievable[Boolean](AddIndividualContactMethodsYesNoPage(id, namespace))
 
-    beSettable[Boolean](AddIndividualContactMethodsYesNoPage(id))
+    beSettable[Boolean](AddIndividualContactMethodsYesNoPage(id, namespace))
 
-    beRemovable[Boolean](AddIndividualContactMethodsYesNoPage(id))
+    beRemovable[Boolean](AddIndividualContactMethodsYesNoPage(id, namespace))
 
     "cleanup: must remove all methods of contact userAnswers when No is selected" in {
       val userAnswers = emptyUserAnswers
-        .set(IndividualEmailAddressPage(id), "old@email.com")
+        .set(IndividualEmailAddressPage(id, namespace), "old@email.com")
         .success
         .value
-        .set(IndividualPhoneNumberPage(id), "01234567890")
+        .set(IndividualPhoneNumberPage(id, namespace), "01234567890")
         .success
         .value
-        .set(IndividualMobileNumberPage(id), "01234567890")
+        .set(IndividualMobileNumberPage(id, namespace), "01234567890")
         .success
         .value
 
-      val updatedUserAnswers = userAnswers.set(AddIndividualContactMethodsYesNoPage(id), false).success.value
+      val updatedUserAnswers = userAnswers.set(AddIndividualContactMethodsYesNoPage(id, namespace), false).success.value
 
-      updatedUserAnswers.get(IndividualEmailAddressPage(id)) mustBe None
-      updatedUserAnswers.get(IndividualPhoneNumberPage(id)) mustBe None
-      updatedUserAnswers.get(IndividualMobileNumberPage(id)) mustBe None
+      updatedUserAnswers.get(IndividualEmailAddressPage(id, namespace)) mustBe None
+      updatedUserAnswers.get(IndividualPhoneNumberPage(id, namespace)) mustBe None
+      updatedUserAnswers.get(IndividualMobileNumberPage(id, namespace)) mustBe None
     }
   }
 }
