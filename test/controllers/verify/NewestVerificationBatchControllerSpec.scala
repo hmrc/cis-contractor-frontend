@@ -16,10 +16,10 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import models.response.GetNewestVerificationBatchResponse
-import models.{MonthlyReturn, MonthlyReturnSubmission, NormalMode, Subcontractor, Submission, UserAnswers, Verification}
+import models.{EmployerReference, MonthlyReturn, MonthlyReturnSubmission, NormalMode, Subcontractor, Submission, UserAnswers, Verification}
 import models.verify.ReverificationDecision
 import generators.ModelGenerators
 import models.agent.AgentClientData
@@ -32,6 +32,7 @@ import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import queries.{VerifyCisIdQuery, VerifyEmployerReferenceQuery}
 import repositories.SessionRepository
 import services.CisManageService
 import services.VerificationService
@@ -40,7 +41,11 @@ import uk.gov.hmrc.http.HeaderCarrier
 import java.time.{Clock, LocalDateTime, ZoneOffset}
 import scala.concurrent.Future
 
-class NewestVerificationBatchControllerSpec extends SpecBase with MockitoSugar with ModelGenerators {
+class NewestVerificationBatchControllerSpec
+    extends SpecBase
+    with MockitoSugar
+    with ModelGenerators
+    with WithFakeCisTaxpayer {
 
   private val endpointUrl = "/subcontractor/verify/newest"
 
@@ -1608,6 +1613,231 @@ class NewestVerificationBatchControllerSpec extends SpecBase with MockitoSugar w
           .refreshNewestVerificationBatch(any[UserAnswers])(
             any[HeaderCarrier]
           )
+      }
+    }
+
+    "on start" - {
+
+      val startCisId = "AB12"
+      val startUrl   = s"/subcontractor/verify/newest/start/$startCisId"
+
+      "must create a uuid nest and redirect to select subcontractors when unverified subcontractors exist" in {
+        val mockService = mock[VerificationService]
+
+        when(mockService.refreshNewestVerificationBatch(any(), any())(any()))
+          .thenAnswer { invocation =>
+            val answers = invocation.getArgument[UserAnswers](0)
+            val id      = invocation.getArgument[Option[String]](1).get
+            answers.get(VerifyCisIdQuery(id)) mustBe Some(startCisId)
+            answers.get(VerifyEmployerReferenceQuery(id)) mustBe Some(
+              EmployerReference("taxOfficeNumber", "taxOfficeReference")
+            )
+            Future.successful(
+              answers
+                .set(
+                  NewestVerificationBatchResponsePage(id),
+                  newestBatchResponse(
+                    subcontractors = Seq(unverifiedSubcontractor),
+                    monthlyReturn = Some(activeMonthlyReturn)
+                  )
+                )
+                .flatMap(_.set(UnverifiedSubcontractorsPage(id), Seq(unverifiedSubcontractor)))
+                .success
+                .value
+            )
+          }
+
+        val application = appBuilder(mockService).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, startUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value must include(
+            "/subcontractor/verify/select-subcontractors-to-verify/"
+          )
+          redirectLocation(result).value must not include "/subcontractor/verify/select-subcontractors-to-verify?"
+        }
+      }
+
+      "must redirect to Journey Recovery when the organisation is not authorised for the cisId" in {
+        val mockService = mock[VerificationService]
+        val application = appBuilder(mockService).build()
+
+        running(application) {
+          val result =
+            route(
+              application,
+              FakeRequest(GET, "/subcontractor/verify/newest/start/other")
+            ).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+        }
+      }
+
+      "must redirect to inactive scheme warning with the uuid when the scheme is inactive" in {
+        val mockService = mock[VerificationService]
+
+        when(mockService.refreshNewestVerificationBatch(any(), any())(any()))
+          .thenAnswer { invocation =>
+            val answers = invocation.getArgument[UserAnswers](0)
+            val id      = invocation.getArgument[Option[String]](1).get
+            Future.successful(
+              answers
+                .set(
+                  NewestVerificationBatchResponsePage(id),
+                  newestBatchResponse(
+                    subcontractors = Seq.empty,
+                    monthlyReturn = Some(inactiveMonthlyReturn),
+                    monthlyReturnSubmission = Some(
+                      MonthlyReturnSubmission(
+                        submissionId = 1L,
+                        submissionRequestDate = Some(withinSixMonthsDateTime)
+                      )
+                    )
+                  )
+                )
+                .success
+                .value
+            )
+          }
+
+        val application = appBuilder(mockService).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, startUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value must include("/subcontractor/verify/inactive-scheme-warning/")
+          redirectLocation(result).value must not include "/continue"
+        }
+      }
+
+      "must redirect to unmatched subcontractors with the uuid when unmatched verifications exist" in {
+        val mockService = mock[VerificationService]
+
+        when(mockService.refreshNewestVerificationBatch(any(), any())(any()))
+          .thenAnswer { invocation =>
+            val answers = invocation.getArgument[UserAnswers](0)
+            val id      = invocation.getArgument[Option[String]](1).get
+            Future.successful(
+              answers
+                .set(
+                  NewestVerificationBatchResponsePage(id),
+                  newestBatchResponse(
+                    subcontractors = Seq(associatedUnverifiedSubcontractor),
+                    verifications = Seq(unmatchedVerification(verificationResourceRef)),
+                    monthlyReturn = Some(activeMonthlyReturn),
+                    status = Some("SUBMITTED")
+                  )
+                )
+                .flatMap(_.set(UnverifiedSubcontractorsPage(id), Seq(associatedUnverifiedSubcontractor)))
+                .success
+                .value
+            )
+          }
+
+        val application = appBuilder(mockService).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, startUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value must include("/subcontractor/verify/unmatched-subcontractors-exist/")
+        }
+      }
+
+      "must redirect to no subcontractors added with the uuid when there are no subcontractors" in {
+        val mockService = mock[VerificationService]
+
+        when(mockService.refreshNewestVerificationBatch(any(), any())(any()))
+          .thenAnswer { invocation =>
+            val answers = invocation.getArgument[UserAnswers](0)
+            val id      = invocation.getArgument[Option[String]](1).get
+            Future.successful(
+              answers
+                .set(
+                  NewestVerificationBatchResponsePage(id),
+                  newestBatchResponse(
+                    subcontractors = Seq.empty,
+                    monthlyReturn = Some(activeMonthlyReturn)
+                  )
+                )
+                .success
+                .value
+            )
+          }
+
+        val application = appBuilder(mockService).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, startUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value must include("/subcontractor/verify/no-subcontractors-added/")
+        }
+      }
+
+      "must nest the tax office for the cisId even when a different client is currently selected" in {
+        val mockService           = mock[VerificationService]
+        val mockCisManagerService = mock[CisManageService]
+        val mockSessionRepository = mock[SessionRepository]
+        val tabEmployerRef        = EmployerReference("123", "AB456")
+
+        when(mockCisManagerService.getAgentClient(any[String])(any[HeaderCarrier]))
+          .thenReturn(
+            Future.successful(
+              Some(
+                AgentClientData(
+                  uniqueId = "800",
+                  taxOfficeNumber = "754",
+                  taxOfficeReference = "EZ10800",
+                  schemeName = None
+                )
+              )
+            )
+          )
+        when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
+
+        when(mockService.refreshNewestVerificationBatch(any(), any())(any()))
+          .thenAnswer { invocation =>
+            val answers = invocation.getArgument[UserAnswers](0)
+            val id      = invocation.getArgument[Option[String]](1).get
+            answers.get(VerifyCisIdQuery(id)) mustBe Some(startCisId)
+            answers.get(VerifyEmployerReferenceQuery(id)) mustBe Some(tabEmployerRef)
+            Future.successful(
+              answers
+                .set(
+                  NewestVerificationBatchResponsePage(id),
+                  newestBatchResponse(
+                    subcontractors = Seq(unverifiedSubcontractor),
+                    monthlyReturn = Some(activeMonthlyReturn)
+                  )
+                )
+                .flatMap(_.set(UnverifiedSubcontractorsPage(id), Seq(unverifiedSubcontractor)))
+                .success
+                .value
+            )
+          }
+
+        val application =
+          applicationBuilder(userAnswers = Some(emptyUserAnswers), isAgent = true)
+            .overrides(
+              bind[VerificationService].toInstance(mockService),
+              bind[CisManageService].toInstance(mockCisManagerService),
+              bind[SessionRepository].toInstance(mockSessionRepository),
+              bind[Clock].toInstance(fixedClock)
+            )
+            .build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, startUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value must include("/subcontractor/verify/select-subcontractors-to-verify/")
+          verify(mockCisManagerService, never()).getAgentClient(any[String])(any[HeaderCarrier])
+        }
       }
     }
   }

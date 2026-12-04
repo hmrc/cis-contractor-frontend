@@ -60,14 +60,7 @@ class MultiTabAction @Inject() (cisTaxpayerService: CisTaxpayerService)(using ec
           case None        =>
             Future.successful(Some(Results.Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())))
           case Some(cisId) =>
-            given IdentifierRequest[A] = IdentifierRequest(
-              request.request,
-              request.userId,
-              request.employerReference,
-              request.agentReference,
-              request.isAgent,
-              request.agentCode
-            )
+            given IdentifierRequest[A] = request.toIdentifierRequest
             isAuthorised(cisId).map {
               case true  => None
               case false => Some(Results.Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))

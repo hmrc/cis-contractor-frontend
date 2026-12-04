@@ -57,6 +57,38 @@ class SubcontractorAddedController @Inject() (
       subcontractorAdded(TypeOfSubcontractor.Individualorsoletrader)
     }
 
+  def individualSubcontractorAddedWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AddSubcontractor)) {
+      implicit request =>
+        val id               = flowId.toString
+        def recoveryRedirect =
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+
+        if (request.userAnswers.get(CheckYourAnswersSubmittedPage(id)).contains(true)) {
+          val name  = subcontractorNameExtractor.getSubcontractorName(request.userAnswers, id, AddSubcontractor)
+          val cisId = request.userAnswers.get(CisIdQuery(id, AddSubcontractor))
+
+          (name, cisId) match {
+            case (Some(name), Some(cisId)) =>
+              val manageSubcontractorsUrl =
+                s"${appConfig.manageSubcontractorsUrl}/$cisId"
+
+              Ok(view(name, Messages("subcontractorAdded.individual"), manageSubcontractorsUrl))
+
+            case _ =>
+              logger.error(
+                "[SubcontractorAddedController][individualSubcontractorAddedWithId] - name or CIS ID missing from userAnswers"
+              )
+              recoveryRedirect
+          }
+        } else {
+          logger.error(
+            "[SubcontractorAddedController][individualSubcontractorAddedWithId] - CheckYourAnswersSubmitted not true"
+          )
+          recoveryRedirect
+        }
+    }
+
   def companySubcontractorAdded: Action[AnyContent] =
     (identify andThen getData andThen requireData).async { implicit request =>
       subcontractorAdded(TypeOfSubcontractor.Limitedcompany)

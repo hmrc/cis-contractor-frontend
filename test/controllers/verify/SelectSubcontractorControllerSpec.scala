@@ -156,7 +156,8 @@ class SelectSubcontractorControllerSpec extends SpecBase with MockitoSugar {
       when(
         mockVerificationPreSelectionService.preSelectedSubcontractorIds(
           any[Seq[Subcontractor]],
-          any[UserAnswers]
+          any[UserAnswers],
+          any()
         )
       ).thenReturn(Set.empty[String])
 
@@ -191,13 +192,15 @@ class SelectSubcontractorControllerSpec extends SpecBase with MockitoSugar {
           1,
           paginationResult.startIndex,
           paginationResult.totalCount,
-          paginationResult.totalPages
+          paginationResult.totalPages,
+          controllers.verify.routes.SelectSubcontractorController.onSubmit(NormalMode, 1)
         )(request, messages(application)).toString
 
         verify(mockVerificationPreSelectionService)
           .preSelectedSubcontractorIds(
             any[Seq[Subcontractor]],
-            any[UserAnswers]
+            any[UserAnswers],
+            any()
           )
       }
     }
@@ -244,7 +247,8 @@ class SelectSubcontractorControllerSpec extends SpecBase with MockitoSugar {
           1,
           paginationResult.startIndex,
           paginationResult.totalCount,
-          paginationResult.totalPages
+          paginationResult.totalPages,
+          controllers.verify.routes.SelectSubcontractorController.onSubmit(NormalMode, 1)
         )(request, messages(application)).toString
       }
     }
@@ -321,7 +325,8 @@ class SelectSubcontractorControllerSpec extends SpecBase with MockitoSugar {
           1,
           paginationResult.startIndex,
           paginationResult.totalCount,
-          paginationResult.totalPages
+          paginationResult.totalPages,
+          controllers.verify.routes.SelectSubcontractorController.onSubmit(NormalMode, 1)
         )(request, messages(application)).toString
       }
     }

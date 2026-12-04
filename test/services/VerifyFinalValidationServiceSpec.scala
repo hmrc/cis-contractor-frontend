@@ -17,14 +17,14 @@
 package services
 
 import base.SpecBase
-import models.{Subcontractor, SubcontractorCurrentVerification, UserAnswers}
+import models.{Subcontractor, SubcontractorCurrentVerification, SubcontractorViewModel, UserAnswers}
 import models.finalvalidation.*
 import models.response.{GetNewestVerificationBatchResponse, GetSubcontractorResponse, SubcontractorResponse}
 import models.validation.SubcontractorValidationField
 import models.verify.SelectedSubcontractors
 import org.mockito.Mockito.{verify, verifyNoInteractions, when}
 import org.scalatestplus.mockito.MockitoSugar.mock
-import pages.verify.{NewestVerificationBatchResponsePage, SelectSubcontractorsToReverifyPage}
+import pages.verify.{NewestVerificationBatchResponsePage, SelectSubcontractorPage, SelectSubcontractorsToReverifyPage, UnverifiedSubcontractorsPage}
 import play.api.libs.json.{JsObject, Json}
 import services.finalvalidation.SubcontractorValidator
 import uk.gov.hmrc.http.HeaderCarrier
@@ -331,6 +331,75 @@ class VerifyFinalValidationServiceSpec extends SpecBase {
       verify(subcontractorValidator).validateFields(
         Seq(expectedCurrentVerification)
       )
+    }
+
+    "must read nested selected subcontractors when a subJourneyId is given" in {
+
+      val subcontractorService   = mock[SubcontractorService]
+      val subcontractorValidator = mock[SubcontractorValidator]
+
+      val finalValidationService =
+        service(
+          subcontractorService,
+          subcontractorValidator
+        )
+
+      val subcontractor =
+        subcontractorResponse()
+
+      val expectedCurrentVerification =
+        currentVerification(subcontractor)
+
+      val id = "flow-1"
+
+      val nestedAnswers =
+        emptyUserAnswers
+          .set(SelectSubcontractorPage(id), Set(SubcontractorViewModel("1", "John Smith")))
+          .success
+          .value
+          .set(UnverifiedSubcontractorsPage(id), Seq(this.subcontractor(1L, Some(10L))))
+          .success
+          .value
+
+      when(
+        subcontractorService.getSubcontractor(
+          "instance-id",
+          10L
+        )(hc)
+      ).thenReturn(
+        Future.successful(
+          GetSubcontractorResponse(
+            scheme = None,
+            subcontractor = Some(subcontractor)
+          )
+        )
+      )
+
+      when(
+        subcontractorValidator.validateFields(
+          Seq(expectedCurrentVerification)
+        )
+      ).thenReturn(Map.empty)
+
+      val result =
+        finalValidationService
+          .validate(
+            "instance-id",
+            nestedAnswers,
+            Some(id)
+          )
+          .futureValue
+
+      result mustBe
+        VerifyFinalValidationResult(
+          subcontractors = Seq(subcontractor),
+          failures = Seq.empty
+        )
+
+      verify(subcontractorService).getSubcontractor(
+        "instance-id",
+        10L
+      )(hc)
     }
 
     "must return Final Validation failures for the selected subcontractor" in {
