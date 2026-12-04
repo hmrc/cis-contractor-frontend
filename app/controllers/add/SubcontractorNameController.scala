@@ -123,8 +123,7 @@ class SubcontractorNameController @Inject() (
               Ok(view(preparedForm, mode, Some(flowId)))
 
             case _ =>
-              // TODO: Restore scoped Add Subcontractor navigation once Individual Add routes are integrated.
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              Redirect(controllers.add.routes.IndividualNamesOptionsController.onPageLoadWithId(flowId, mode))
           }
       }
     }

@@ -19,7 +19,7 @@ package models.verify
 import forms.mappings.Constants.MaxLength254
 import models.response.GetNewestVerificationBatchResponse
 import models.verify.ContractorEmailConfirmationStored.{CurrentEmail, DifferentEmail, DoNotSend}
-import models.{InvalidAnswer, JourneyNamespace, MissingAnswer, SubcontractorViewModel, UserAnswers, Validation, ValidationError}
+import models.{InvalidAnswer, MissingAnswer, SubcontractorViewModel, UserAnswers, Validation, ValidationError}
 import pages.QuestionPage
 import pages.verify.*
 

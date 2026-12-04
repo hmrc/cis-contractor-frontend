@@ -136,8 +136,7 @@ class IndividualMobileNumberController @Inject() (
           Ok(view(preparedForm, mode, subcontractorName, Some(flowId)))
 
         case (Some(_), false) =>
-          // TODO: Restore scoped Add Subcontractor navigation when Add routes are integrated.
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          Redirect(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, mode))
 
         case _ =>
           logger.error(
