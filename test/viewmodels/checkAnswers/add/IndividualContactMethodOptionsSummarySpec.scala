@@ -176,8 +176,8 @@ class IndividualContactMethodOptionsSummarySpec extends SpecBase with Matchers {
   }
 
   "IndividualContactMethodOptionsSummary.row with id" - {
-    val flowId = UUID.randomUUID()
-    val id     = flowId.toString
+    val flowId    = UUID.randomUUID()
+    val id        = flowId.toString
     val namespace = AddSubcontractor
 
     "must return a row with multiple selected options" in {

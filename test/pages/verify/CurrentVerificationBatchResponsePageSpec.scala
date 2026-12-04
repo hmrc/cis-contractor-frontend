@@ -83,7 +83,7 @@ class CurrentVerificationBatchResponsePageSpec extends SpecBase {
   }
 
   "CurrentVerificationBatchResponsePage with id" - {
-    val id        = "testId"
+    val id = "testId"
 
     "must have the correct path" in {
       CurrentVerificationBatchResponsePage(id).path.toString mustBe "/currentVerificationBatchResponse"

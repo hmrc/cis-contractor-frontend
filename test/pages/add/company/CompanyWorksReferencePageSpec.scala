@@ -31,7 +31,7 @@ class CompanyWorksReferencePageSpec extends PageBehaviours {
   }
 
   "CompanyWorksReferencePage with id" - {
-    val id = "testId"
+    val id        = "testId"
     val namespace = AddSubcontractor
 
     beRetrievable[String](CompanyWorksReferencePage(id, namespace))
