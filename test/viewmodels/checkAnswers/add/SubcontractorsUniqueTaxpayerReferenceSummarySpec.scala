@@ -160,7 +160,7 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
   "SubcontractorsUniqueTaxpayerReferenceSummary.row with id" - {
 
     val flowId     = UUID.randomUUID()
-    val id         = id.toString
+    val id         = flowId.toString
     val testUrlStr = "testUrl"
 
     "must return a SummaryListRow when the answer exists" in {
@@ -175,7 +175,7 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
         mode = CheckMode,
         showActions = true,
         changeUrl = Some(testUrlStr),
-        id,
+        Some(id),
         Some(AddSubcontractor)
       )
       maybeRow shouldBe defined
@@ -217,7 +217,7 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
         mode = AmendMode,
         showActions = true,
         changeUrl = Some(testUrlStr),
-        id,
+        Some(id),
         Some(AmendSubcontractor)
       )
       maybeRow shouldBe defined
@@ -254,7 +254,7 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
         mode = CheckMode,
         showActions = true,
         changeUrl = Some(testUrlStr),
-        id,
+        Some(id),
         Some(AddSubcontractor)
       ) shouldBe None
     }
@@ -275,7 +275,7 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
           mode = CheckMode,
           showActions = true,
           changeUrl = Some(testUrlStr),
-          id,
+          Some(id),
           Some(AddSubcontractor)
         )
         .value
@@ -300,7 +300,7 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
         mode = CheckMode,
         showActions = false,
         changeUrl = Some(testUrlStr),
-        id,
+        Some(id),
         Some(AddSubcontractor)
       )
 

@@ -110,7 +110,7 @@ class WorksReferenceNumberSummarySpec extends AnyFreeSpec with Matchers with Cya
   }
 
   "WorksReferenceNumberSummary.row with id" - {
-    val flowId = UUID.randowmUUID()
+    val flowId = UUID.randomUUID()
     val id     = flowId.toString
 
     "must return a SummaryListRow when the answer exists" in {

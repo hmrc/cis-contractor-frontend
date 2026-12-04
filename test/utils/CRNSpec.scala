@@ -17,10 +17,9 @@
 package utils
 
 import base.SpecBase
+import utils.CRN.{isValid, isLengthInRange}
 
 class CRNSpec extends SpecBase {
-  import CRN.isValid
-  import CRN.isLengthInRange
 
   "The CRN utility object" - {
 
