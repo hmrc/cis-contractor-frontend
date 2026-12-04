@@ -16,8 +16,9 @@
 
 package controllers.add
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
+import models.JourneyNamespace.AddSubcontractor
 import models.UserAnswers
 import pages.add.{CheckYourAnswersSubmittedPage, TradingNameOfSubcontractorPage}
 import pages.add.company.CompanyNamePage
@@ -28,7 +29,7 @@ import play.api.test.Helpers.*
 import queries.CisIdQuery
 import views.html.add.SubcontractorAddedView
 
-class SubcontractorAddedControllerSpec extends SpecBase {
+class SubcontractorAddedControllerSpec extends SpecBase with WithFakeCisTaxpayer {
 
   private val subcontractorName = "Test subcontractor"
   private val cisId             = "12345"
@@ -860,6 +861,58 @@ class SubcontractorAddedControllerSpec extends SpecBase {
 
         redirectLocation(result).value mustBe
           routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+  }
+
+  "SubcontractorAddedController.individualSubcontractorAddedWithId" - {
+    val flowId          = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+    val id              = flowId.toString
+    lazy val addedRoute =
+      controllers.add.routes.SubcontractorAddedController.individualSubcontractorAddedWithId(flowId).url
+
+    "must return OK when the tab was submitted and the name and CIS ID are present" in {
+      val userAnswers =
+        emptyUserAnswers
+          .set(CisIdQuery(id, AddSubcontractor), "AB12")
+          .success
+          .value
+          .set(TradingNameOfSubcontractorPage(id, AddSubcontractor), subcontractorName)
+          .success
+          .value
+          .set(CheckYourAnswersSubmittedPage(id), true)
+          .success
+          .value
+
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, addedRoute)
+        val result  = route(application, request).value
+
+        status(result) mustBe OK
+        contentAsString(result) must include(subcontractorName)
+      }
+    }
+
+    "must redirect to Journey Recovery when the tab has not been submitted" in {
+      val userAnswers =
+        emptyUserAnswers
+          .set(CisIdQuery(id, AddSubcontractor), "AB12")
+          .success
+          .value
+          .set(TradingNameOfSubcontractorPage(id, AddSubcontractor), subcontractorName)
+          .success
+          .value
+
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, addedRoute)
+        val result  = route(application, request).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe routes.JourneyRecoveryController.onPageLoad().url
       }
     }
   }

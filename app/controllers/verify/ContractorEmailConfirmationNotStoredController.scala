@@ -18,26 +18,14 @@ package controllers.verify
 
 import controllers.actions.*
 import forms.verify.ContractorEmailConfirmationNotStoredFormProvider
-import models.Mode
-import models.UserAnswers
-import models.finalvalidation.{FinalValidationDraftRequestBuilder, VerifyFinalValidationContinuation}
-import navigation.Navigator
-import pages.finalvalidation.{FinalValidationDraftIdPage, VerifyFinalValidationContinuationPage, VerifyFinalValidationModePage}
-import pages.verify.{ContractorEmailConfirmationNotStoredPage, ContractorEmailConfirmationStoredPage, NewestVerificationBatchResponsePage}
-import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
-import repositories.SessionRepository
-import services.VerifyFinalValidationService
-import services.finalvalidation.FinalValidationDraftService
-import forms.verify.ContractorEmailConfirmationNotStoredFormProvider
-import models.*
+import models.{Mode, UserAnswers}
 import models.JourneyNamespace.SubcontractorFinalValidation
 import models.finalvalidation.{FinalValidationContext, FinalValidationDraftRequestBuilder, VerifyFinalValidationContinuation}
 import navigation.Navigator
-import pages.finalvalidation.*
-import pages.verify.*
+import pages.finalvalidation.{FinalValidationContextPage, FinalValidationDraftIdPage, VerifyFinalValidationContinuationPage, VerifyFinalValidationModePage}
+import pages.verify.{ContractorEmailConfirmationNotStoredPage, ContractorEmailConfirmationStoredPage, NewestVerificationBatchResponsePage}
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.*
+import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Result}
 import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.VerifyFinalValidationService

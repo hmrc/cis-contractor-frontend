@@ -20,7 +20,8 @@ import viewmodels.verify.SubcontractorReverifyRow
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
-case class SubcontractorReverifyRowsPage(id: String) extends QuestionPage[Seq[SubcontractorReverifyRow]]
+case class SubcontractorReverifyRowsPage(id: String)
+    extends QuestionPage[Seq[SubcontractorReverifyRow]]
     with VerifyJourney {
 
   override def path: JsPath = JsPath \ "verify" \ id \ toString
@@ -29,6 +30,8 @@ case class SubcontractorReverifyRowsPage(id: String) extends QuestionPage[Seq[Su
 }
 
 case object SubcontractorReverifyRowsPage extends QuestionPage[Seq[SubcontractorReverifyRow]] with VerifyJourney {
-  override def path: JsPath     = JsPath \ toString
+
+  override def path: JsPath = JsPath \ toString
+
   override def toString: String = "subcontractorReverifyRows"
 }

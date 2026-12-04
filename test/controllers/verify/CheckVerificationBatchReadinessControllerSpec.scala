@@ -405,6 +405,32 @@ class CheckVerificationBatchReadinessControllerSpec extends WithFakeCisTaxpayer 
             controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoad().url
         }
       }
+
+      "must bind the legacy change route instead of treating change as a flow id" in {
+        val ua = emptyUserAnswers
+          .setOrException(SelectSubcontractorPage, Set(selectedSub))
+          .setOrException(
+            CurrentVerificationBatchResponsePage,
+            currentBatchResponse(
+              Seq(readyCurrentIndividual(1))
+            )
+          )
+
+        val application = applicationBuilder(userAnswers = Some(ua)).build()
+
+        running(application) {
+          val changeUrl =
+            controllers.verify.routes.CheckVerificationBatchReadinessController
+              .checkVerificationBatchReadiness(CheckMode)
+              .url
+
+          val result = route(application, FakeRequest(GET, changeUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoad().url
+        }
+      }
     }
 
     "AmendMode — batch ready" - {

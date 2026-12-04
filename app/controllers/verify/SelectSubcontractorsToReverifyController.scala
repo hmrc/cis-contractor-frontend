@@ -223,7 +223,7 @@ class SelectSubcontractorsToReverifyController @Inject() (
     }
 
   private def loadReverifyPage(mode: Mode, page: Int, flowId: Option[UUID])(implicit
-                                                                            request: DataRequest[?]
+    request: DataRequest[?]
   ): Future[Result] = {
     val id = flowId.map(_.toString)
     redirectIfVerificationRequestInProgress(request.userAnswers, id) match {
@@ -280,11 +280,20 @@ class SelectSubcontractorsToReverifyController @Inject() (
 
             for {
               updatedAnswers <- Future.fromTry(
-                request.userAnswers
-                  .set(rowsPage, sortedRows)
-                  .flatMap(_.set(reverifyPage, selectedSubcontractors))
-              )
-              _              <- sessionRepository.set(updatedAnswers)
+                                  request.userAnswers
+                                    .set(
+                                      rowsPage,
+                                      sortedRows
+                                    )
+                                    .flatMap(
+                                      _.set(
+                                        reverifyPage,
+                                        selectedSubcontractors
+                                      )
+                                      )
+                                  )
+
+              _ <- sessionRepository.set(updatedAnswers)
 
             } yield Ok(
               view(
@@ -318,7 +327,7 @@ class SelectSubcontractorsToReverifyController @Inject() (
     }
 
   private def submitReverify(mode: Mode, page: Int, flowId: Option[UUID])(implicit
-                                                                          request: DataRequest[AnyContent]
+    request: DataRequest[AnyContent]
   ): Future[Result] = {
     val id = flowId.map(_.toString)
     redirectIfVerificationRequestInProgress(request.userAnswers, id) match {
@@ -332,8 +341,8 @@ class SelectSubcontractorsToReverifyController @Inject() (
         val unverifiedPage = id.map(UnverifiedSubcontractorsPage.apply).getOrElse(UnverifiedSubcontractorsPage)
         val selectPage     = id.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
 
-        val contextPage    = id.map(FinalValidationContextPage.apply).getOrElse(FinalValidationContextPage)
-        val sourcePage     = id.map(VerifyFinalValidationSourcePage.apply).getOrElse(VerifyFinalValidationSourcePage)
+        val contextPage = id.map(FinalValidationContextPage.apply).getOrElse(FinalValidationContextPage)
+        val sourcePage  = id.map(VerifyFinalValidationSourcePage.apply).getOrElse(VerifyFinalValidationSourcePage)
 
         val allRows: Seq[SubcontractorReverifyRow] =
           request.userAnswers
@@ -386,7 +395,10 @@ class SelectSubcontractorsToReverifyController @Inject() (
           result.items
             .filter(row => selectedIdsThisPage.contains(row.id))
             .map { row =>
-              SelectedSubcontractors(row.id, row.name)
+                SelectedSubcontractors(
+                  row.id,
+                  row.name
+                )
             }
             .toSet
 
@@ -399,7 +411,9 @@ class SelectSubcontractorsToReverifyController @Inject() (
             .flatMap(_.headOption)
             .flatMap(_.toIntOption)
 
-        def renderForm(formWithErrors: Form[Set[String]]): Result =
+        def renderForm(
+          formWithErrors: Form[Set[String]]
+        ): Result =
           BadRequest(
             view(
               formWithErrors,
@@ -414,11 +428,16 @@ class SelectSubcontractorsToReverifyController @Inject() (
             )
           )
 
-        def saveSelectionsAndRedirect(redirectTo: UserAnswers => Call): Future[Result] =
+        def saveSelectionsAndRedirect(
+          redirectTo: UserAnswers => Call
+        ): Future[Result] =
           for {
             updatedAnswers <- Future.fromTry(
-              request.userAnswers.set(reverifyPage, updatedSelections)
-            )
+                                request.userAnswers.set(
+                                  reverifyPage,
+                                  updatedSelections
+                                )
+                              )
             _              <- sessionRepository.set(updatedAnswers)
           } yield Redirect(redirectTo(updatedAnswers))
 
@@ -451,27 +470,34 @@ class SelectSubcontractorsToReverifyController @Inject() (
                 _ =>
                   for {
                     withSelections <- Future.fromTry(
-                      request.userAnswers.set(reverifyPage, updatedSelections)
-                    )
+                                        request.userAnswers.set(
+                                          reverifyPage,
+                                          updatedSelections
+                                        )
+                                      )
 
                     withContext <- Future.fromTry(
-                      withSelections.set(
-                        contextPage,
-                        FinalValidationContext.VerifySubcontractor
-                      )
-                    )
+                                     withSelections.set(
+                                       contextPage,
+                                       FinalValidationContext.VerifySubcontractor
+                                     )
+                                   )
 
                     withSource <- Future.fromTry(
-                      withContext.set(
-                        sourcePage,
-                        VerifyFinalValidationSource.SelectSubcontractorsToReverify
-                      )
-                    )
+                                    withContext.set(
+                                      sourcePage,
+                                      VerifyFinalValidationSource.SelectSubcontractorsToReverify
+                                    )
+                                  )
 
                     _ <- sessionRepository.set(withSource)
 
                   } yield Redirect(
-                    navigator.nextPage(reverifyPage, mode, withSource)
+                    navigator.nextPage(
+                      reverifyPage,
+                      mode,
+                      withSource
+                    )
                   )
               )
             }

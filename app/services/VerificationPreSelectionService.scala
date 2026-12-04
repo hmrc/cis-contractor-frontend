@@ -40,10 +40,7 @@ class VerificationPreSelectionService @Inject() () {
     if (hasOpenCurrentVerificationBatch(userAnswers, subJourneyId)) {
       preSelectedFromNewestBatch(displayedSubcontractors, userAnswers, subJourneyId)
     } else {
-      displayedSubcontractors
-        .take(100)
-        .map(_.subcontractorId.toString)
-        .toSet
+      Set.empty[String]
     }
 
   private def hasOpenCurrentVerificationBatch(userAnswers: UserAnswers, subJourneyId: Option[String]): Boolean = {
@@ -65,7 +62,7 @@ class VerificationPreSelectionService @Inject() () {
     userAnswers: UserAnswers,
     subJourneyId: Option[String]
   ): Set[String] = {
-    val newestPage =
+    val newestPage               =
       subJourneyId.map(NewestVerificationBatchResponsePage.apply).getOrElse(NewestVerificationBatchResponsePage)
     val verificationResourceRefs =
       userAnswers

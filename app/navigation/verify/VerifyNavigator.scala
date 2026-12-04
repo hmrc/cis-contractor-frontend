@@ -53,31 +53,31 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
       userAnswers => navigatorFromSelectSubcontractorPage(NormalMode, Some(id))(userAnswers)
     case SelectSubcontractorPage                          =>
       userAnswers => navigatorFromSelectSubcontractorPage(NormalMode)(userAnswers)
-    case VerifyYourSubcontractorsYesNoPage(id)             =>
+    case VerifyYourSubcontractorsYesNoPage(id)            =>
       userAnswers => navigatorFromVerifyYourSubcontractorsYesNoPage(NormalMode, Some(id))(userAnswers)
-    case VerifyYourSubcontractorsYesNoPage                 =>
+    case VerifyYourSubcontractorsYesNoPage                =>
       userAnswers => navigatorFromVerifyYourSubcontractorsYesNoPage(NormalMode)(userAnswers)
-    case ReverifyExistingSubcontractorsYesNoPage(id)       =>
+    case ReverifyExistingSubcontractorsYesNoPage(id)      =>
       userAnswers => navigatorFromReverifyExistingSubcontractorsYesNoPage(NormalMode, Some(id))(userAnswers)
-    case ReverifyExistingSubcontractorsYesNoPage           =>
+    case ReverifyExistingSubcontractorsYesNoPage          =>
       userAnswers => navigatorFromReverifyExistingSubcontractorsYesNoPage(NormalMode)(userAnswers)
-    case ContractorEmailConfirmationStoredPage(id)         =>
+    case ContractorEmailConfirmationStoredPage(id)        =>
       userAnswers => navigatorFromContractorEmailConfirmationStoredPage(NormalMode, Some(id))(userAnswers)
-    case ContractorEmailConfirmationStoredPage             =>
+    case ContractorEmailConfirmationStoredPage            =>
       userAnswers => navigatorFromContractorEmailConfirmationStoredPage(NormalMode)(userAnswers)
-    case SelectSubcontractorsToReverifyPage(id)            =>
+    case SelectSubcontractorsToReverifyPage(id)           =>
       userAnswers => navigatorFromSelectSubcontractorsToReverifyPage(NormalMode, Some(id))(userAnswers)
-    case SelectSubcontractorsToReverifyPage                =>
+    case SelectSubcontractorsToReverifyPage               =>
       userAnswers => navigatorFromSelectSubcontractorsToReverifyPage(NormalMode)(userAnswers)
-    case EmailAddressPage(id)                              =>
-      _ => cyaCall(Some(id))
-    case EmailAddressPage                                  =>
+    case EmailAddressPage(id)                             =>
+      _ => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoadWithId(UUID.fromString(id))
+    case EmailAddressPage                                 =>
       _ => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoad()
-    case VerificationDeclarationPage                       =>
+    case VerificationDeclarationPage                      =>
       _ => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoad()
-    case ProceedInsufficientSubcontractorNameYesNoPage(_)  =>
+    case ProceedInsufficientSubcontractorNameYesNoPage(_) =>
       _ => controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoad()
-    case ProceedSubcontractorVerifyRequestPage(_)          =>
+    case ProceedSubcontractorVerifyRequestPage(_)         =>
       _ => controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onPageLoad()
     case unexpected                                       =>
       _ =>
@@ -90,33 +90,33 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
       userAnswers => navigatorFromContractorEmailConfirmationNotStoredPage(CheckMode, Some(id))(userAnswers)
     case ContractorEmailConfirmationNotStoredPage     =>
       userAnswers => navigatorFromContractorEmailConfirmationNotStoredPage(CheckMode)(userAnswers)
-    case SelectSubcontractorPage(id)                   =>
+    case SelectSubcontractorPage(id)                  =>
       userAnswers => navigatorFromSelectSubcontractorPage(CheckMode, Some(id))(userAnswers)
-    case SelectSubcontractorPage                       =>
+    case SelectSubcontractorPage                      =>
       userAnswers => navigatorFromSelectSubcontractorPage(CheckMode)(userAnswers)
-    case VerifyYourSubcontractorsYesNoPage(id)          =>
+    case VerifyYourSubcontractorsYesNoPage(id)        =>
       userAnswers => navigatorFromVerifyYourSubcontractorsYesNoPage(CheckMode, Some(id))(userAnswers)
-    case VerifyYourSubcontractorsYesNoPage              =>
+    case VerifyYourSubcontractorsYesNoPage            =>
       userAnswers => navigatorFromVerifyYourSubcontractorsYesNoPage(CheckMode)(userAnswers)
-    case ReverifyExistingSubcontractorsYesNoPage(id)    =>
+    case ReverifyExistingSubcontractorsYesNoPage(id)  =>
       userAnswers => navigatorFromReverifyExistingSubcontractorsYesNoPage(CheckMode, Some(id))(userAnswers)
-    case ReverifyExistingSubcontractorsYesNoPage        =>
+    case ReverifyExistingSubcontractorsYesNoPage      =>
       userAnswers => navigatorFromReverifyExistingSubcontractorsYesNoPage(CheckMode)(userAnswers)
-    case ContractorEmailConfirmationStoredPage(id)      =>
+    case ContractorEmailConfirmationStoredPage(id)    =>
       userAnswers => navigatorFromContractorEmailConfirmationStoredPage(CheckMode, Some(id))(userAnswers)
-    case ContractorEmailConfirmationStoredPage          =>
+    case ContractorEmailConfirmationStoredPage        =>
       userAnswers => navigatorFromContractorEmailConfirmationStoredPage(CheckMode)(userAnswers)
-    case SelectSubcontractorsToReverifyPage(id)         =>
+    case SelectSubcontractorsToReverifyPage(id)       =>
       userAnswers => navigatorFromSelectSubcontractorsToReverifyPage(CheckMode, Some(id))(userAnswers)
-    case SelectSubcontractorsToReverifyPage             =>
+    case SelectSubcontractorsToReverifyPage           =>
       userAnswers => navigatorFromSelectSubcontractorsToReverifyPage(CheckMode)(userAnswers)
-    case EmailAddressPage(id)                           =>
-      _ => cyaCall(Some(id))
-    case EmailAddressPage                               =>
+    case EmailAddressPage(id)                         =>
+      _ => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoadWithId(UUID.fromString(id))
+    case EmailAddressPage                             =>
       _ => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoad()
-    case VerificationDeclarationPage                    =>
+    case VerificationDeclarationPage                  =>
       _ => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoad()
-    case unexpected                                    =>
+    case unexpected                                   =>
       _ =>
         logger.error(s"[VerifyNavigator][checkRouteMap] - navigator fallback reached, page=$unexpected")
         controllers.routes.JourneyRecoveryController.onPageLoad()
@@ -126,9 +126,9 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
     mode: Mode,
     subJourneyId: Option[String] = None
   )(ua: UserAnswers): Call = {
-    val page =
-      subJourneyId.map(ContractorEmailConfirmationNotStoredPage.apply).getOrElse(ContractorEmailConfirmationNotStoredPage)
-
+    val page = subJourneyId
+      .map(ContractorEmailConfirmationNotStoredPage.apply)
+      .getOrElse(ContractorEmailConfirmationNotStoredPage)
     (ua.get(page), mode) match {
 
       case (Some(true), m) =>
@@ -242,7 +242,6 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
     ua: UserAnswers
   ): Call = {
     val page = subJourneyId.map(VerifyYourSubcontractorsYesNoPage.apply).getOrElse(VerifyYourSubcontractorsYesNoPage)
-
     (ua.get(page), mode) match {
 
       case (Some(true), _) =>
@@ -305,7 +304,6 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
   )(ua: UserAnswers): Call = {
     val page =
       subJourneyId.map(ContractorEmailConfirmationStoredPage.apply).getOrElse(ContractorEmailConfirmationStoredPage)
-
     (ua.get(page), mode) match {
 
       case (Some(CurrentEmail), NormalMode) =>
@@ -331,30 +329,39 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
     }
   }
 
-  // Multi-tab
-  // TODO DTR-9464: Restore scoped NoSubcontractorsSelectedWarningController routes
   private def noSubcontractorsSelectedWarningCall(mode: Mode, subJourneyId: Option[String]): Call =
     subJourneyId
-      .map(_ => controllers.routes.JourneyRecoveryController.onPageLoad())
+      .map { id =>
+        val flowId = UUID.fromString(id)
+        mode match {
+          case CheckMode =>
+            controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId)
+          case _         =>
+            controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadWithId(flowId)
+        }
+      }
       .getOrElse {
         mode match {
           case CheckMode =>
             controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckMode()
-          case _ =>
+          case _         =>
             controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoad()
         }
       }
 
-  // TODO DTR-9464: Restore scoped CurrentVerificationBatchController.onPageLoadWithId
   private def currentBatchCall(mode: Mode, subJourneyId: Option[String]): Call =
     subJourneyId
-      .map(_ => controllers.routes.JourneyRecoveryController.onPageLoad())
+      .map(id =>
+        controllers.verify.routes.CurrentVerificationBatchController.onPageLoadWithId(UUID.fromString(id), mode)
+      )
       .getOrElse(controllers.verify.routes.CurrentVerificationBatchController.onPageLoad(mode))
 
-  // TODO DTR-9464: Restore scoped ReverifyExistingSubcontractorsYesNoController.onPageLoadWithId
   private def reverifyYesNoCall(mode: Mode, subJourneyId: Option[String]): Call =
     subJourneyId
-      .map(_ => controllers.routes.JourneyRecoveryController.onPageLoad())
+      .map(id =>
+        controllers.verify.routes.ReverifyExistingSubcontractorsYesNoController
+          .onPageLoadWithId(UUID.fromString(id), mode)
+      )
       .getOrElse(controllers.verify.routes.ReverifyExistingSubcontractorsYesNoController.onPageLoad(mode))
 
   private def selectToReverifyCall(mode: Mode, subJourneyId: Option[String]): Call =
@@ -374,15 +381,13 @@ class VerifyNavigator @Inject() () extends NavigatorForJourney {
         controllers.verify.routes.CheckVerificationBatchReadinessController.checkVerificationBatchReadiness(mode)
       )
 
-  // TODO DTR-9464: Restore scoped EmailAddressController.onPageLoadWithId
   private def emailAddressCall(mode: Mode, subJourneyId: Option[String]): Call =
     subJourneyId
-      .map(_ => controllers.routes.JourneyRecoveryController.onPageLoad())
+      .map(id => controllers.verify.routes.EmailAddressController.onPageLoadWithId(UUID.fromString(id), mode))
       .getOrElse(controllers.verify.routes.EmailAddressController.onPageLoad(mode))
 
-  // TODO DTR-9464: Restore scoped VerifyCheckYourAnswersController.onPageLoadWithId
   private def cyaCall(subJourneyId: Option[String]): Call =
     subJourneyId
-      .map(_ => controllers.routes.JourneyRecoveryController.onPageLoad())
+      .map(id => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoadWithId(UUID.fromString(id)))
       .getOrElse(controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoad())
 }

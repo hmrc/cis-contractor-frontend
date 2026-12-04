@@ -21,7 +21,7 @@ import models.verify.SelectedSubcontractors
 import play.api.libs.json.JsPath
 
 case class SelectSubcontractorsToReverifyPage(id: String)
-  extends QuestionPage[Set[SelectedSubcontractors]]
+    extends QuestionPage[Set[SelectedSubcontractors]]
     with VerifyJourney {
 
   override def path: JsPath = JsPath \ "verify" \ id \ toString

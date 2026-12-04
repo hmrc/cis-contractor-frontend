@@ -39,8 +39,8 @@ trait PendingVerificationRequestGuard extends Results {
         Redirect(
           subJourneyId
             .map(id =>
-              // TODO DTR-9464: Restore scoped VerificationRequestInProgressController.onPageLoadWithId
-              controllers.routes.JourneyRecoveryController.onPageLoad()
+              controllers.verify.routes.VerificationRequestInProgressController
+                .onPageLoadWithId(java.util.UUID.fromString(id))
             )
             .getOrElse(controllers.verify.routes.VerificationRequestInProgressController.onPageLoad())
         )

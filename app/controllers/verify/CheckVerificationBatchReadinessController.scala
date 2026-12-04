@@ -48,14 +48,15 @@ class CheckVerificationBatchReadinessController @Inject() (
       checkReadiness(mode, None)
     }
 
-  // Multi-tab
   def checkVerificationBatchReadinessWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>
         checkReadiness(mode, Some(flowId))
     }
 
-  private def checkReadiness(mode: Mode, flowId: Option[UUID])(implicit request: models.requests.DataRequest[?]) = {
+  private def checkReadiness(mode: Mode, flowId: Option[UUID])(implicit
+    request: models.requests.DataRequest[?]
+  ) = {
     val id = flowId.map(_.toString)
     updateVerificationBatchReadiness(request.userAnswers, id).map {
       case Some(updatedAnswers)
@@ -68,8 +69,7 @@ class CheckVerificationBatchReadinessController @Inject() (
 
           case CheckMode =>
             flowId
-              // TODO DTR-9464: Restore scoped VerifyCheckYourAnswersController.onPageLoadWithId(fid)
-              .map(_ => controllers.routes.JourneyRecoveryController.onPageLoad())
+              .map(fid => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoadWithId(fid))
               .getOrElse(controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoad())
 
           case AmendMode =>
@@ -102,7 +102,7 @@ class CheckVerificationBatchReadinessController @Inject() (
       case Some(batchReady) =>
         for {
           updatedAnswers <- Future.fromTry(ua.set(readinessPage, batchReady))
-          _ <- sessionRepository.set(updatedAnswers)
+          _              <- sessionRepository.set(updatedAnswers)
         } yield Some(updatedAnswers)
 
       case None =>
@@ -114,10 +114,10 @@ class CheckVerificationBatchReadinessController @Inject() (
   }
 
   private def batchReadiness(ua: UserAnswers, subJourneyId: Option[String] = None): Option[Boolean] = {
-    val selectPage = subJourneyId.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
+    val selectPage   = subJourneyId.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
     val reverifyPage =
       subJourneyId.map(SelectSubcontractorsToReverifyPage.apply).getOrElse(SelectSubcontractorsToReverifyPage)
-    val currentPage =
+    val currentPage  =
       subJourneyId.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
 
     val selectedUnverifiedIds: Set[String] =
@@ -156,7 +156,7 @@ class CheckVerificationBatchReadinessController @Inject() (
   }
 
   private def nextEmailConfirmationPage(ua: UserAnswers, flowId: Option[UUID]): Call = {
-    val newestPage =
+    val newestPage     =
       flowId
         .map(id => NewestVerificationBatchResponsePage(id.toString))
         .getOrElse(NewestVerificationBatchResponsePage)

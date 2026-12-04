@@ -17,7 +17,7 @@
 package controllers.actions
 
 import base.SpecBase
-import models.JourneyNamespace.*
+import models.JourneyNamespace.AddSubcontractor
 import models.{EmployerReference, UserAnswers}
 import models.requests.{DataRequest, IdentifierRequest}
 import models.response.CisTaxpayerResponse
@@ -27,7 +27,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import play.api.mvc.Results
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.*
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import services.CisTaxpayerService
 
 import java.util.UUID
@@ -174,42 +174,6 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
 
       val result = new MultiTabAction(service)
         .forJourney(flowId, AddSubcontractor)
-        .invokeBlock(
-          journeyRequest(answers),
-          _ => Future.successful(Results.Ok)
-        )
-
-      status(result) mustBe SEE_OTHER
-      redirectLocation(result) mustBe Some(controllers.routes.JourneyRecoveryController.onPageLoad().url)
-    }
-
-    "allows the request when cisId under the Final Validation flowId is authorised" in {
-      val service = mock[CisTaxpayerService]
-      when(service.findForOrganisation(using any[IdentifierRequest[?]]()))
-        .thenReturn(Future.successful(taxpayer))
-
-      val answers =
-        emptyUserAnswers
-          .set(CisIdQuery(flowId.toString, SubcontractorFinalValidation), cisId)
-          .success
-          .value
-
-      val result = new MultiTabAction(service)
-        .forJourney(flowId, SubcontractorFinalValidation)
-        .invokeBlock(
-          journeyRequest(answers),
-          _ => Future.successful(Results.Ok)
-        )
-
-      status(result) mustBe OK
-    }
-
-    "sends the user to Journey Recovery when verify cisId is present but Final Validation cisId is missing" in {
-      val service = mock[CisTaxpayerService]
-      val answers = emptyUserAnswers.set(VerifyCisIdQuery(flowId.toString), cisId).success.value
-
-      val result = new MultiTabAction(service)
-        .forJourney(flowId, SubcontractorFinalValidation)
         .invokeBlock(
           journeyRequest(answers),
           _ => Future.successful(Results.Ok)

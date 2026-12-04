@@ -17,14 +17,14 @@
 package services
 
 import base.SpecBase
-import models.*
+import models.{Subcontractor, SubcontractorCurrentVerification, SubcontractorViewModel, UserAnswers}
 import models.finalvalidation.*
 import models.response.{GetNewestVerificationBatchResponse, GetSubcontractorResponse, SubcontractorResponse}
 import models.validation.SubcontractorValidationField
 import models.verify.SelectedSubcontractors
 import org.mockito.Mockito.{verify, verifyNoInteractions, when}
 import org.scalatestplus.mockito.MockitoSugar.mock
-import pages.verify.*
+import pages.verify.{NewestVerificationBatchResponsePage, SelectSubcontractorPage, SelectSubcontractorsToReverifyPage, UnverifiedSubcontractorsPage}
 import play.api.libs.json.{JsObject, Json}
 import services.finalvalidation.SubcontractorValidator
 import uk.gov.hmrc.http.HeaderCarrier

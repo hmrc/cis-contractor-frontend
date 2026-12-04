@@ -19,17 +19,16 @@ package controllers.verify
 import controllers.actions.*
 import controllers.AgentClientChecks
 import forms.verify.SelectSubcontractorFormProvider
-import models.{Mode, Subcontractor, SubcontractorViewModel, UserAnswers}
 import models.requests.DataRequest
+import models.{Mode, Subcontractor, SubcontractorViewModel, UserAnswers}
 import navigation.Navigator
-import pages.verify.{NewestVerificationBatchResponsePage, SelectSubcontractorPage, UnverifiedSubcontractorsPage}
+import pages.verify.{NewestVerificationBatchResponsePage, RebuildVerificationFromWarningPage, SelectSubcontractorPage, UnverifiedSubcontractorsPage}
 import play.api.data.Form
 import play.api.i18n.{I18nSupport, MessagesApi}
 import models.CheckMode
 import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSource}
 import pages.finalvalidation.*
-import pages.verify.RebuildVerificationFromWarningPage
-import play.api.mvc.*
+import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Request, Result}
 import repositories.SessionRepository
 import services.{CheckboxPaginationResult, CisManageService, PaginationService, VerificationPreSelectionService, VerificationService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -232,7 +231,6 @@ class SelectSubcontractorController @Inject() (
     val selectPage  = id.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
     val unverifiedP = id.map(UnverifiedSubcontractorsPage.apply).getOrElse(UnverifiedSubcontractorsPage)
     val rebuildPage = id.map(RebuildVerificationFromWarningPage.apply).getOrElse(RebuildVerificationFromWarningPage)
-
     val contextPage = id.map(FinalValidationContextPage.apply).getOrElse(FinalValidationContextPage)
     val sourcePage  = id.map(VerifyFinalValidationSourcePage.apply).getOrElse(VerifyFinalValidationSourcePage)
 
@@ -388,8 +386,7 @@ class SelectSubcontractorController @Inject() (
       case Some(newestVerificationBatchResponse) if newestVerificationBatchResponse.subcontractors.isEmpty =>
         Left(
           flowId
-            // TODO DTR-9464: Restore scoped NoSubcontractorsAddedController.onPageLoadWithId
-            .map(_ => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+            .map(id => Redirect(routes.NoSubcontractorsAddedController.onPageLoadWithId(id)))
             .getOrElse(Redirect(routes.NoSubcontractorsAddedController.onPageLoad()))
         )
 
@@ -401,8 +398,7 @@ class SelectSubcontractorController @Inject() (
           case Some(_) =>
             Left(
               flowId
-                // TODO DTR-9464: Restore scoped VerifyYourSubcontractorsYesNoController.onPageLoadWithId
-                .map(_ => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+                .map(id => Redirect(routes.VerifyYourSubcontractorsYesNoController.onPageLoadWithId(id)))
                 .getOrElse(Redirect(routes.VerifyYourSubcontractorsYesNoController.onPageLoad))
             )
 

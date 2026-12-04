@@ -30,7 +30,7 @@ case class ContractorEmailConfirmationNotStoredPage(id: String) extends Question
   override def cleanup(value: Option[Boolean], userAnswers: UserAnswers): Try[UserAnswers] =
     value match {
       case Some(false) => userAnswers.remove(EmailAddressPage(id))
-      case _ => super.cleanup(value, userAnswers)
+      case _           => super.cleanup(value, userAnswers)
     }
 }
 
