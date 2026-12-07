@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.add.SubcontractorName.format
 import models.{CheckMode, Mode, UserAnswers}
 import pages.add.SubcontractorNamePage
@@ -28,27 +29,35 @@ import models.info.IndividualAnswers
 
 object SubcontractorNameSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(SubcontractorNamePage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(SubcontractorNamePage(id, AddSubcontractor)))
+      .getOrElse(answers.get(SubcontractorNamePage))
+      .map { answer =>
 
-      val fullName = Seq(
-        Some(answer.firstName),
-        answer.middleName,
-        Some(answer.lastName)
-      ).flatten.mkString(" ")
+        val fullName = Seq(
+          Some(answer.firstName),
+          answer.middleName,
+          Some(answer.lastName)
+        ).flatten.mkString(" ")
 
-      SummaryListRowViewModel(
-        key = "subcontractorName.checkYourAnswersLabel",
-        value = ValueViewModel(Text(fullName)),
-        actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            controllers.add.routes.SubcontractorNameController.onPageLoad(mode).url
-          ).withVisuallyHiddenText(messages("subcontractorName.change.hidden"))
-            .withAttribute("id" -> "subcontractor-name")
+        SummaryListRowViewModel(
+          key = "subcontractorName.checkYourAnswersLabel",
+          value = ValueViewModel(Text(fullName)),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(controllers.add.routes.SubcontractorNameController.onPageLoad(mode).url)
+            ).withVisuallyHiddenText(messages("subcontractorName.change.hidden"))
+              .withAttribute("id" -> "subcontractor-name")
+          )
         )
-      )
-    }
+      }
 
   def row(
     answers: IndividualAnswers

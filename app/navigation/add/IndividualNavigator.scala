@@ -16,12 +16,14 @@
 
 package navigation.add
 
+import java.util.UUID
 import javax.inject.{Inject, Singleton}
 import navigation.NavigatorForJourney
 import controllers.routes
 import models.add.IndividualNamesOptions.{SubcontractorName, TradingName}
 import models.amend.AmendIndividualRemoveDetail
 import models.contact.ContactMethodOptions
+import models.JourneyNamespace.AddSubcontractor
 import models.{AmendMode, CheckMode, Mode, NormalMode, UserAnswers}
 import pages.{Page, QuestionPage}
 import pages.add.*
@@ -30,7 +32,281 @@ import play.api.mvc.Call
 @Singleton
 class IndividualNavigator @Inject() () extends NavigatorForJourney {
 
-  override def nextPage(page: Page, mode: Mode, userAnswers: UserAnswers): Call = mode match {
+  override def nextPage(page: Page, mode: Mode, userAnswers: UserAnswers): Call =
+    extractId(page) match {
+      case Some(id) =>
+        val flowId = UUID.fromString(id)
+        mode match {
+          case NormalMode => normalRoutesWithId(flowId, id)(page)(userAnswers)
+          case CheckMode  => checkRouteMapWithId(flowId, id)(page)(userAnswers)
+          case _          => nextPageWithoutId(page, mode, userAnswers)
+        }
+      case None     => nextPageWithoutId(page, mode, userAnswers)
+    }
+
+  private def extractId(page: Page): Option[String] =
+    page match {
+      case IndividualNamesOptionsPage(id, AddSubcontractor)                => Some(id)
+      case SubcontractorNamePage(id, AddSubcontractor)                     => Some(id)
+      case TradingNameOfSubcontractorPage(id, AddSubcontractor)            => Some(id)
+      case SubAddressYesNoPage(id, AddSubcontractor)                       => Some(id)
+      case AddIndividualContactMethodsYesNoPage(id, AddSubcontractor)      => Some(id)
+      case IndividualContactMethodOptionsPage(id, AddSubcontractor)        => Some(id)
+      case IndividualEmailAddressPage(id, AddSubcontractor)                => Some(id)
+      case IndividualPhoneNumberPage(id, AddSubcontractor)                 => Some(id)
+      case IndividualMobileNumberPage(id, AddSubcontractor)                => Some(id)
+      case UniqueTaxpayerReferenceYesNoPage(id, AddSubcontractor)          => Some(id)
+      case SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor) => Some(id)
+      case NationalInsuranceNumberYesNoPage(id, AddSubcontractor)          => Some(id)
+      case SubNationalInsuranceNumberPage(id, AddSubcontractor)            => Some(id)
+      case WorksReferenceNumberYesNoPage(id, AddSubcontractor)             => Some(id)
+      case WorksReferenceNumberPage(id, AddSubcontractor)                  => Some(id)
+      case _                                                               => None
+    }
+
+  private def cyaRouteWithId(flowId: UUID): Call =
+    controllers.add.routes.CheckYourAnswersController.onPageLoadWithId(flowId)
+
+  private def normalRoutesWithId(flowId: UUID, id: String): Page => UserAnswers => Call = {
+    case IndividualNamesOptionsPage(_, AddSubcontractor)                =>
+      navigatorFromIndividualNamesOptionsPageWithId(flowId, id, NormalMode)(_)
+    case SubcontractorNamePage(_, AddSubcontractor)                     =>
+      navigatorFromSubcontractorNamePageWithId(flowId, id, NormalMode)(_)
+    case TradingNameOfSubcontractorPage(_, AddSubcontractor)            =>
+      _ => controllers.add.routes.SubAddressYesNoController.onPageLoadWithId(flowId, NormalMode)
+    case SubAddressYesNoPage(_, AddSubcontractor)                       =>
+      navigatorFromSubAddressYesNoPageWithId(flowId, id, NormalMode)(_)
+    case AddIndividualContactMethodsYesNoPage(_, AddSubcontractor)      =>
+      navigatorFromAddIndividualContactMethodsYesNoPageWithId(flowId, id, NormalMode)(_)
+    case IndividualContactMethodOptionsPage(_, AddSubcontractor)        =>
+      nextSelectedContactMethodPageAfterWithId(flowId, id, current = None)(_)
+    case IndividualEmailAddressPage(_, AddSubcontractor)                =>
+      nextSelectedContactMethodPageAfterWithId(flowId, id, current = Some(ContactMethodOptions.Email))(_)
+    case IndividualPhoneNumberPage(_, AddSubcontractor)                 =>
+      nextSelectedContactMethodPageAfterWithId(flowId, id, current = Some(ContactMethodOptions.Phone))(_)
+    case IndividualMobileNumberPage(_, AddSubcontractor)                =>
+      nextSelectedContactMethodPageAfterWithId(flowId, id, current = Some(ContactMethodOptions.Mobile))(_)
+    case UniqueTaxpayerReferenceYesNoPage(_, AddSubcontractor)          =>
+      navigatorFromUniqueTaxpayerReferenceYesNoPageWithId(flowId, id, NormalMode)(_)
+    case SubcontractorsUniqueTaxpayerReferencePage(_, AddSubcontractor) =>
+      _ => controllers.add.routes.NationalInsuranceNumberYesNoController.onPageLoadWithId(flowId, NormalMode)
+    case NationalInsuranceNumberYesNoPage(_, AddSubcontractor)          =>
+      navigatorFromNationalInsuranceNumberYesNoPageWithId(flowId, id, NormalMode)(_)
+    case SubNationalInsuranceNumberPage(_, AddSubcontractor)            =>
+      _ => controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoadWithId(flowId, NormalMode)
+    case WorksReferenceNumberYesNoPage(_, AddSubcontractor)             =>
+      navigatorFromWorksReferenceNumberYesNoPageWithId(flowId, id, NormalMode)(_)
+    case WorksReferenceNumberPage(_, AddSubcontractor)                  =>
+      _ => cyaRouteWithId(flowId)
+    case _                                                              => _ => routes.IndexController.onPageLoad()
+  }
+
+  private def checkRouteMapWithId(flowId: UUID, id: String): Page => UserAnswers => Call = {
+    case IndividualNamesOptionsPage(_, AddSubcontractor)           =>
+      navigatorFromIndividualNamesOptionsPageWithId(flowId, id, CheckMode)(_)
+    case SubcontractorNamePage(_, AddSubcontractor)                =>
+      navigatorFromSubcontractorNamePageWithId(flowId, id, CheckMode)(_)
+    case SubAddressYesNoPage(_, AddSubcontractor)                  =>
+      navigatorFromSubAddressYesNoPageWithId(flowId, id, CheckMode)(_)
+    case AddIndividualContactMethodsYesNoPage(_, AddSubcontractor) =>
+      navigatorFromAddIndividualContactMethodsYesNoPageWithId(flowId, id, CheckMode)(_)
+    case IndividualContactMethodOptionsPage(_, AddSubcontractor)   =>
+      nextMissingSelectedContactMethodPageAfterWithId(flowId, id, current = None)(_)
+    case IndividualEmailAddressPage(_, AddSubcontractor)           =>
+      nextMissingSelectedContactMethodPageAfterWithId(flowId, id, current = Some(ContactMethodOptions.Email))(_)
+    case IndividualPhoneNumberPage(_, AddSubcontractor)            =>
+      nextMissingSelectedContactMethodPageAfterWithId(flowId, id, current = Some(ContactMethodOptions.Phone))(_)
+    case IndividualMobileNumberPage(_, AddSubcontractor)           =>
+      nextMissingSelectedContactMethodPageAfterWithId(flowId, id, current = Some(ContactMethodOptions.Mobile))(_)
+    case UniqueTaxpayerReferenceYesNoPage(_, AddSubcontractor)     =>
+      navigatorFromUniqueTaxpayerReferenceYesNoPageWithId(flowId, id, CheckMode)(_)
+    case NationalInsuranceNumberYesNoPage(_, AddSubcontractor)     =>
+      navigatorFromNationalInsuranceNumberYesNoPageWithId(flowId, id, CheckMode)(_)
+    case WorksReferenceNumberYesNoPage(_, AddSubcontractor)        =>
+      navigatorFromWorksReferenceNumberYesNoPageWithId(flowId, id, CheckMode)(_)
+    case _                                                         => _ => cyaRouteWithId(flowId)
+  }
+
+  private def navigatorFromIndividualNamesOptionsPageWithId(flowId: UUID, id: String, mode: Mode)(
+    ua: UserAnswers
+  ): Call =
+    (ua.get(IndividualNamesOptionsPage(id, AddSubcontractor)), mode) match {
+      case (Some(nameOptions), NormalMode) if nameOptions.contains(SubcontractorName) =>
+        controllers.add.routes.SubcontractorNameController.onPageLoadWithId(flowId, NormalMode)
+
+      case (Some(nameOptions), NormalMode) if nameOptions.contains(TradingName) =>
+        controllers.add.routes.TradingNameOfSubcontractorController.onPageLoadWithId(flowId, NormalMode)
+
+      case (Some(nameOptions), CheckMode)
+          if nameOptions.contains(SubcontractorName) && ua.get(SubcontractorNamePage(id, AddSubcontractor)).isEmpty =>
+        controllers.add.routes.SubcontractorNameController.onPageLoadWithId(flowId, CheckMode)
+
+      case (Some(nameOptions), CheckMode)
+          if nameOptions.contains(TradingName) && ua
+            .get(TradingNameOfSubcontractorPage(id, AddSubcontractor))
+            .isEmpty =>
+        controllers.add.routes.TradingNameOfSubcontractorController.onPageLoadWithId(flowId, CheckMode)
+
+      case (Some(_), CheckMode) =>
+        cyaRouteWithId(flowId)
+
+      case _ =>
+        logger.error(
+          s"[IndividualNavigator][navigatorFromIndividualNamesOptionsPageWithId] - unexpected state, mode=$mode"
+        )
+        routes.JourneyRecoveryController.onPageLoad()
+    }
+
+  private def navigatorFromSubcontractorNamePageWithId(flowId: UUID, id: String, mode: Mode)(ua: UserAnswers): Call =
+    (ua.get(IndividualNamesOptionsPage(id, AddSubcontractor)), mode) match {
+      case (Some(nameOptions), NormalMode) if nameOptions.contains(TradingName) =>
+        controllers.add.routes.TradingNameOfSubcontractorController.onPageLoadWithId(flowId, NormalMode)
+
+      case (Some(_), NormalMode) =>
+        controllers.add.routes.SubAddressYesNoController.onPageLoadWithId(flowId, NormalMode)
+
+      case (Some(nameOptions), CheckMode)
+          if nameOptions.contains(TradingName) && ua
+            .get(TradingNameOfSubcontractorPage(id, AddSubcontractor))
+            .isEmpty =>
+        controllers.add.routes.TradingNameOfSubcontractorController.onPageLoadWithId(flowId, CheckMode)
+
+      case (Some(_), CheckMode) =>
+        cyaRouteWithId(flowId)
+
+      case _ =>
+        logger.error(s"[IndividualNavigator][navigatorFromSubcontractorNamePageWithId] - unexpected state, mode=$mode")
+        routes.JourneyRecoveryController.onPageLoad()
+    }
+
+  private def navigatorFromSubAddressYesNoPageWithId(flowId: UUID, id: String, mode: Mode)(ua: UserAnswers): Call =
+    addressLookupYesNoRoute(
+      mode,
+      ua.get(SubAddressYesNoPage(id, AddSubcontractor)),
+      ua.get(AddressOfSubcontractorPage(id, AddSubcontractor)).isDefined,
+      onYes =
+        controllers.add.routes.AddressOfSubcontractorController.redirectToAddressLookupWithId(flowId, NormalMode, None),
+      onYesChange = controllers.add.routes.AddressOfSubcontractorController
+        .redirectToAddressLookupWithId(flowId, NormalMode, Some(CheckMode.toString)),
+      onNo = controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode),
+      checkYourAnswers = cyaRouteWithId(flowId)
+    )
+
+  private def navigatorFromAddIndividualContactMethodsYesNoPageWithId(flowId: UUID, id: String, mode: Mode)(
+    ua: UserAnswers
+  ): Call =
+    yesNoRouteWithId(
+      flowId,
+      mode,
+      yesNo = ua.get(AddIndividualContactMethodsYesNoPage(id, AddSubcontractor)),
+      detailAnswered = ua.get(IndividualContactMethodOptionsPage(id, AddSubcontractor)).isDefined,
+      onYes = controllers.add.routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, _),
+      onNo = controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoadWithId(flowId, NormalMode),
+      logContext = "navigatorFromAddIndividualContactMethodsYesNoPageWithId"
+    )
+
+  private def navigatorFromUniqueTaxpayerReferenceYesNoPageWithId(flowId: UUID, id: String, mode: Mode)(
+    ua: UserAnswers
+  ): Call =
+    yesNoRouteWithId(
+      flowId,
+      mode,
+      yesNo = ua.get(UniqueTaxpayerReferenceYesNoPage(id, AddSubcontractor)),
+      detailAnswered = ua.get(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor)).isDefined,
+      onYes = controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoadWithId(flowId, _),
+      onNo = controllers.add.routes.NationalInsuranceNumberYesNoController.onPageLoadWithId(flowId, NormalMode),
+      logContext = "navigatorFromUniqueTaxpayerReferenceYesNoPageWithId"
+    )
+
+  private def navigatorFromNationalInsuranceNumberYesNoPageWithId(flowId: UUID, id: String, mode: Mode)(
+    ua: UserAnswers
+  ): Call =
+    yesNoRouteWithId(
+      flowId,
+      mode,
+      yesNo = ua.get(NationalInsuranceNumberYesNoPage(id, AddSubcontractor)),
+      detailAnswered = ua.get(SubNationalInsuranceNumberPage(id, AddSubcontractor)).isDefined,
+      onYes = controllers.add.routes.SubNationalInsuranceNumberController.onPageLoadWithId(flowId, _),
+      onNo = controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoadWithId(flowId, NormalMode),
+      logContext = "navigatorFromNationalInsuranceNumberYesNoPageWithId"
+    )
+
+  private def navigatorFromWorksReferenceNumberYesNoPageWithId(flowId: UUID, id: String, mode: Mode)(
+    ua: UserAnswers
+  ): Call =
+    yesNoRouteWithId(
+      flowId,
+      mode,
+      yesNo = ua.get(WorksReferenceNumberYesNoPage(id, AddSubcontractor)),
+      detailAnswered = ua.get(WorksReferenceNumberPage(id, AddSubcontractor)).isDefined,
+      onYes = controllers.add.routes.WorksReferenceNumberController.onPageLoadWithId(flowId, _),
+      onNo = cyaRouteWithId(flowId),
+      logContext = "navigatorFromWorksReferenceNumberYesNoPageWithId"
+    )
+
+  private def yesNoRouteWithId(
+    flowId: UUID,
+    mode: Mode,
+    yesNo: Option[Boolean],
+    detailAnswered: Boolean,
+    onYes: Mode => Call,
+    onNo: Call,
+    logContext: String
+  ): Call =
+    (yesNo, mode) match {
+      case (Some(true), NormalMode)                  => onYes(NormalMode)
+      case (Some(false), NormalMode)                 => onNo
+      case (Some(true), CheckMode) if detailAnswered => cyaRouteWithId(flowId)
+      case (Some(true), CheckMode)                   => onYes(CheckMode)
+      case (Some(false), CheckMode)                  => cyaRouteWithId(flowId)
+      case _                                         =>
+        logger.error(s"[IndividualNavigator][$logContext] - unexpected state, mode=$mode")
+        routes.JourneyRecoveryController.onPageLoad()
+    }
+
+  private def nextSelectedContactMethodPageAfterWithId(
+    flowId: UUID,
+    id: String,
+    current: Option[ContactMethodOptions]
+  )(userAnswers: UserAnswers): Call =
+    navigateFromContactMethodPage(current, userAnswers.get(IndividualContactMethodOptionsPage(id, AddSubcontractor))) {
+      remaining =>
+        remaining.headOption.fold {
+          controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoadWithId(flowId, NormalMode)
+        }(contactMethodPageCallWithId(flowId, _, NormalMode))
+    }
+
+  private def nextMissingSelectedContactMethodPageAfterWithId(
+    flowId: UUID,
+    id: String,
+    current: Option[ContactMethodOptions]
+  )(userAnswers: UserAnswers): Call =
+    navigateFromContactMethodPage(current, userAnswers.get(IndividualContactMethodOptionsPage(id, AddSubcontractor))) {
+      remaining =>
+        remaining
+          .find(contactMethod => userAnswers.get(contactMethodPageWithId(id, contactMethod)).isEmpty)
+          .map(contactMethodPageCallWithId(flowId, _, CheckMode))
+          .getOrElse(cyaRouteWithId(flowId))
+    }
+
+  private def contactMethodPageCallWithId(flowId: UUID, contactMethod: ContactMethodOptions, mode: Mode): Call =
+    contactMethod match {
+      case ContactMethodOptions.Email  =>
+        controllers.add.routes.IndividualEmailAddressController.onPageLoadWithId(flowId, mode)
+      case ContactMethodOptions.Phone  =>
+        controllers.add.routes.IndividualPhoneNumberController.onPageLoadWithId(flowId, mode)
+      case ContactMethodOptions.Mobile =>
+        controllers.add.routes.IndividualMobileNumberController.onPageLoadWithId(flowId, mode)
+    }
+
+  private def contactMethodPageWithId(id: String, contactMethod: ContactMethodOptions): QuestionPage[String] =
+    contactMethod match {
+      case ContactMethodOptions.Email  => IndividualEmailAddressPage(id, AddSubcontractor)
+      case ContactMethodOptions.Phone  => IndividualPhoneNumberPage(id, AddSubcontractor)
+      case ContactMethodOptions.Mobile => IndividualMobileNumberPage(id, AddSubcontractor)
+    }
+
+  private def nextPageWithoutId(page: Page, mode: Mode, userAnswers: UserAnswers): Call = mode match {
     case NormalMode =>
       normalRoutes(page)(userAnswers)
     case CheckMode  =>
@@ -317,7 +593,7 @@ class IndividualNavigator @Inject() () extends NavigatorForJourney {
   private def nextSelectedContactMethodPageAfter(
     current: Option[ContactMethodOptions]
   )(userAnswers: UserAnswers): Call =
-    navigateFromContactMethodPage(current, userAnswers) { remaining =>
+    navigateFromContactMethodPage(current, userAnswers.get(IndividualContactMethodOptionsPage)) { remaining =>
       remaining.headOption.fold {
         controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoad(NormalMode)
       }(contactMethodPageCall(_, NormalMode))
@@ -327,7 +603,7 @@ class IndividualNavigator @Inject() () extends NavigatorForJourney {
     current: Option[ContactMethodOptions],
     mode: Mode = CheckMode
   )(userAnswers: UserAnswers): Call =
-    navigateFromContactMethodPage(current, userAnswers) { remaining =>
+    navigateFromContactMethodPage(current, userAnswers.get(IndividualContactMethodOptionsPage)) { remaining =>
       remaining
         .find(isMissingAnswer(_)(userAnswers))
         .map(contactMethodPageCall(_, mode))
@@ -338,9 +614,10 @@ class IndividualNavigator @Inject() () extends NavigatorForJourney {
 
   private def navigateFromContactMethodPage(
     current: Option[ContactMethodOptions],
-    userAnswers: UserAnswers
+    selected: Option[Set[ContactMethodOptions]]
   )(terminalStep: Seq[ContactMethodOptions] => Call): Call =
-    selectedContactMethodsInOrder(userAnswers)
+    selected
+      .map(ContactMethodOptions.ordered)
       .filter(_.nonEmpty)
       .fold {
         logger.error(
@@ -369,11 +646,6 @@ class IndividualNavigator @Inject() () extends NavigatorForJourney {
             terminalStep(remaining)
         }
       }
-
-  private def selectedContactMethodsInOrder(userAnswers: UserAnswers): Option[Seq[ContactMethodOptions]] =
-    userAnswers.get(IndividualContactMethodOptionsPage).map {
-      ContactMethodOptions.ordered
-    }
 
   private def contactMethodPageCall(contactMethod: ContactMethodOptions, mode: Mode): Call =
     contactMethod match {

@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
+import models.JourneyNamespace.AddSubcontractor
 import models.{CheckMode, Mode, UserAnswers}
 import pages.add.SubNationalInsuranceNumberPage
 import play.api.i18n.Messages
@@ -26,21 +27,29 @@ import models.info.IndividualAnswers
 
 object SubNationalInsuranceNumberSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(SubNationalInsuranceNumberPage).map { answer =>
-      SummaryListRowViewModel(
-        key = "subNationalInsuranceNumber.checkYourAnswersLabel",
-        value = ValueViewModel(answer),
-        actions = Seq(
-          ActionItemViewModel(
-            "site.change",
-            controllers.add.routes.SubNationalInsuranceNumberController.onPageLoad(mode).url
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+    subJourneyId
+      .map(id => answers.get(SubNationalInsuranceNumberPage(id, AddSubcontractor)))
+      .getOrElse(answers.get(SubNationalInsuranceNumberPage))
+      .map { answer =>
+        SummaryListRowViewModel(
+          key = "subNationalInsuranceNumber.checkYourAnswersLabel",
+          value = ValueViewModel(answer),
+          actions = Seq(
+            ActionItemViewModel(
+              "site.change",
+              changeUrl.getOrElse(controllers.add.routes.SubNationalInsuranceNumberController.onPageLoad(mode).url)
+            )
+              .withVisuallyHiddenText(messages("subNationalInsuranceNumber.change.hidden"))
+              .withAttribute("id" -> "sub-national-insurance-number")
           )
-            .withVisuallyHiddenText(messages("subNationalInsuranceNumber.change.hidden"))
-            .withAttribute("id" -> "sub-national-insurance-number")
         )
-      )
-    }
+      }
 
   def row(
     answers: IndividualAnswers

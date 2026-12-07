@@ -94,43 +94,48 @@ class SharedNavigator @Inject() () extends NavigatorForJourney {
 
   private def firstJourneyPageFor(subcontractorType: TypeOfSubcontractor, id: Option[String] = None): Call =
     (subcontractorType, id) match {
-      case (Limitedcompany, Some(value)) =>
+      case (Limitedcompany, Some(value))         =>
         controllers.add.company.routes.CompanyNameController
           .onPageLoadWithId(UUID.fromString(value), NormalMode)
-      case (Partnership, Some(value))    =>
+      case (Partnership, Some(value))            =>
         controllers.add.partnership.routes.PartnershipNameController
           .onPageLoadWithId(UUID.fromString(value), NormalMode)
-      case (Trust, Some(value))          =>
+      case (Trust, Some(value))                  =>
         controllers.add.trust.routes.TrustNameController
           .onPageLoadWithId(UUID.fromString(value), NormalMode)
-      case (Individualorsoletrader, _)   =>
+      case (Individualorsoletrader, Some(value)) =>
+        controllers.add.routes.IndividualNamesOptionsController
+          .onPageLoadWithId(UUID.fromString(value), NormalMode)
+      case (Individualorsoletrader, _)           =>
         controllers.add.routes.IndividualNamesOptionsController.onPageLoad(NormalMode)
-      case (Limitedcompany, _)           =>
+      case (Limitedcompany, _)                   =>
         controllers.add.company.routes.CompanyNameController.onPageLoad(NormalMode)
-      case (Partnership, _)              =>
+      case (Partnership, _)                      =>
         controllers.add.partnership.routes.PartnershipNameController.onPageLoad(NormalMode)
-      case (Trust, _)                    =>
+      case (Trust, _)                            =>
         controllers.add.trust.routes.TrustNameController.onPageLoad(NormalMode)
     }
 
   private def checkYourAnswersFor(subcontractorType: TypeOfSubcontractor, id: Option[String] = None): Call =
     (subcontractorType, id) match {
-      case (Limitedcompany, Some(value)) =>
+      case (Limitedcompany, Some(value))         =>
         controllers.add.company.routes.CompanyCheckYourAnswersController
           .onPageLoadWithId(UUID.fromString(value))
-      case (Partnership, Some(value))    =>
+      case (Partnership, Some(value))            =>
         controllers.add.partnership.routes.PartnershipCheckYourAnswersController
           .onPageLoadWithId(UUID.fromString(value))
-      case (Trust, Some(value))          =>
+      case (Trust, Some(value))                  =>
         controllers.add.trust.routes.TrustCheckYourAnswersController
           .onPageLoadWithId(UUID.fromString(value))
-      case (Individualorsoletrader, _)   =>
+      case (Individualorsoletrader, Some(value)) =>
+        controllers.add.routes.CheckYourAnswersController.onPageLoadWithId(UUID.fromString(value))
+      case (Individualorsoletrader, _)           =>
         controllers.add.routes.CheckYourAnswersController.onPageLoad()
-      case (Limitedcompany, _)           =>
+      case (Limitedcompany, _)                   =>
         controllers.add.company.routes.CompanyCheckYourAnswersController.onPageLoad()
-      case (Partnership, _)              =>
+      case (Partnership, _)                      =>
         controllers.add.partnership.routes.PartnershipCheckYourAnswersController.onPageLoad()
-      case (Trust, _)                    =>
+      case (Trust, _)                            =>
         controllers.add.trust.routes.TrustCheckYourAnswersController.onPageLoad()
     }
 
@@ -141,7 +146,9 @@ class SharedNavigator @Inject() () extends NavigatorForJourney {
   ): Boolean =
     subcontractorType match {
       case Individualorsoletrader =>
-        ValidatedSubcontractor.build(userAnswers).isRight
+        id.map(ValidatedSubcontractor.build(userAnswers, _, AddSubcontractor))
+          .getOrElse(ValidatedSubcontractor.build(userAnswers))
+          .isRight
       case Limitedcompany         =>
         id.map(ValidatedCompany.build(userAnswers, _, AddSubcontractor))
           .getOrElse(ValidatedCompany.build(userAnswers))

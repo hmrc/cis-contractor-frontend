@@ -41,7 +41,7 @@ class FinalValidationContextPageSpec extends SpecBase {
     "must have the correct path" in {
 
       FinalValidationContextPage("cis-org-1").path mustBe
-        JsPath \ "finalvalidation" \ "cis-org-1" \ "finalValidationContext"
+        JsPath \ "subcontractorFinalValidation" \ "cis-org-1" \ "finalValidationContext"
     }
 
     "must have the correct string representation" in {

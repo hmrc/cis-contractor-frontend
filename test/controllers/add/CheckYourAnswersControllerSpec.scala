@@ -16,11 +16,13 @@
 
 package controllers.add
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import models.add.{IndividualNamesOptions, SubcontractorName}
 import models.address.{Address, Country}
 import models.contact.ContactMethodOptions
+import models.JourneyNamespace
+import models.JourneyNamespace.AddSubcontractor
 import models.{CheckMode, TypeOfSubcontractor, UserAnswers}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{never, verify, verifyNoMoreInteractions, when}
@@ -29,6 +31,7 @@ import pages.add.*
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import queries.CisIdQuery
 import repositories.SessionRepository
 import services.{AuditService, SubcontractorService}
 import uk.gov.hmrc.http.HeaderCarrier
@@ -36,7 +39,7 @@ import play.api.libs.json.*
 
 import scala.concurrent.Future
 
-class CheckYourAnswersControllerSpec extends SpecBase {
+class CheckYourAnswersControllerSpec extends SpecBase with WithFakeCisTaxpayer {
 
   private def withStaleValue[A](
     ua: models.UserAnswers,
@@ -1012,6 +1015,142 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           redirectLocation(result).value must include("/there-is-a-problem")
         }
       }
+    }
+  }
+
+  "CheckYourAnswers Controller with id" - {
+    val flowId = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+    val id     = flowId.toString
+
+    val minUaWithId = emptyUserAnswers
+      .set(CisIdQuery(id, AddSubcontractor), "AB12")
+      .success
+      .value
+      .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Individualorsoletrader)
+      .success
+      .value
+      .set(IndividualNamesOptionsPage(id, AddSubcontractor), Set(IndividualNamesOptions.TradingName))
+      .success
+      .value
+      .set(TradingNameOfSubcontractorPage(id, AddSubcontractor), "ABC Ltd")
+      .success
+      .value
+      .set(SubAddressYesNoPage(id, AddSubcontractor), false)
+      .success
+      .value
+      .set(AddIndividualContactMethodsYesNoPage(id, AddSubcontractor), false)
+      .success
+      .value
+      .set(UniqueTaxpayerReferenceYesNoPage(id, AddSubcontractor), false)
+      .success
+      .value
+      .set(NationalInsuranceNumberYesNoPage(id, AddSubcontractor), false)
+      .success
+      .value
+      .set(WorksReferenceNumberYesNoPage(id, AddSubcontractor), false)
+      .success
+      .value
+
+    "must return OK for a GET when the tab has the minimum answers" in {
+      val application = applicationBuilder(userAnswers = Some(minUaWithId)).build()
+
+      running(application) {
+        val request = FakeRequest(
+          GET,
+          controllers.add.routes.CheckYourAnswersController.onPageLoadWithId(flowId).url
+        )
+        val result  = route(application, request).value
+
+        status(result) mustEqual OK
+        contentAsString(result) must include("ABC Ltd")
+        contentAsString(result) must include(s"/check-your-answers/$flowId")
+      }
+    }
+
+    "must submit the tab and redirect to the added page" in {
+      val mockSubcontractorService = mock[SubcontractorService]
+      val mockSessionRepository    = mock[SessionRepository]
+      val mockAuditService         = mock[AuditService]
+
+      when(mockSessionRepository.get(any[String]))
+        .thenReturn(Future.successful(Some(minUaWithId)))
+      when(mockSessionRepository.set(any[UserAnswers]))
+        .thenReturn(Future.successful(true))
+      when(
+        mockSubcontractorService.createAndUpdateSubcontractor(any[UserAnswers], any[String], any[JourneyNamespace])(
+          any[HeaderCarrier]
+        )
+      ).thenReturn(Future.successful(()))
+
+      val application =
+        applicationBuilder(userAnswers = Some(minUaWithId))
+          .overrides(
+            bind[SubcontractorService].toInstance(mockSubcontractorService),
+            bind[SessionRepository].toInstance(mockSessionRepository),
+            bind[AuditService].toInstance(mockAuditService)
+          )
+          .build()
+
+      running(application) {
+        val request = FakeRequest(
+          POST,
+          controllers.add.routes.CheckYourAnswersController.onSubmitWithId(flowId).url
+        )
+        val result  = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual
+          controllers.add.routes.SubcontractorAddedController.individualSubcontractorAddedWithId(flowId).url
+      }
+
+      verify(mockSubcontractorService)
+        .createAndUpdateSubcontractor(any[UserAnswers], any[String], any[JourneyNamespace])(any[HeaderCarrier])
+      verify(mockAuditService).addSubcontractorEvent(any[UserAnswers], any[String])(any[HeaderCarrier])
+    }
+
+    "must redirect to Journey Recovery when the UTR is already used" in {
+      val uaWithUtr = minUaWithId
+        .set(UniqueTaxpayerReferenceYesNoPage(id, AddSubcontractor), true)
+        .success
+        .value
+        .set(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor), "1111111111")
+        .success
+        .value
+
+      val mockSubcontractorService = mock[SubcontractorService]
+      val mockSessionRepository    = mock[SessionRepository]
+      val mockAuditService         = mock[AuditService]
+
+      when(mockSessionRepository.get(any[String]))
+        .thenReturn(Future.successful(Some(uaWithUtr)))
+      when(
+        mockSubcontractorService.isDuplicateUTR(any[UserAnswers], any[String], any[String], any[JourneyNamespace])(
+          any[HeaderCarrier]
+        )
+      ).thenReturn(Future.successful(true))
+
+      val application =
+        applicationBuilder(userAnswers = Some(uaWithUtr))
+          .overrides(
+            bind[SubcontractorService].toInstance(mockSubcontractorService),
+            bind[SessionRepository].toInstance(mockSessionRepository),
+            bind[AuditService].toInstance(mockAuditService)
+          )
+          .build()
+
+      running(application) {
+        val request = FakeRequest(
+          POST,
+          controllers.add.routes.CheckYourAnswersController.onSubmitWithId(flowId).url
+        )
+        val result  = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+      }
+
+      verify(mockSubcontractorService, never())
+        .createAndUpdateSubcontractor(any[UserAnswers], any[String], any[JourneyNamespace])(any[HeaderCarrier])
     }
   }
 }
