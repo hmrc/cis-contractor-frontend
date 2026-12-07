@@ -282,7 +282,7 @@ class ReviewUnmatchedSubcontractorsServiceSpec extends SpecBase {
         .url
     }
 
-    "must keep the id on the remove link when a flow id is present" in {
+    "must keep the id on the remove and proceed links when a flow id is present" in {
       val flowId = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
       val sub    =
         mkSub(id = 1L, tradingName = Some("Acme Ltd"), subcontractorType = Some("company"), utr = None)
@@ -301,6 +301,9 @@ class ReviewUnmatchedSubcontractorsServiceSpec extends SpecBase {
         .head
 
       row.removeLink.url mustBe controllers.unmatched.routes.RemoveSubcontractorVerifyRequestController
+        .onPageLoadWithId(flowId, 1L)
+        .url
+      row.proceedLink.url mustBe controllers.unmatched.routes.ProceedSubcontractorVerifyRequestController
         .onPageLoadWithId(flowId, 1L)
         .url
     }

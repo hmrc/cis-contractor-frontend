@@ -98,9 +98,15 @@ class ReviewUnmatchedSubcontractorsService @Inject() {
       ),
       utr = SubcontractorDisplay.utrDisplay(sub, noneProvidedKey),
       proceedLink = LinkViewModel(
-        controllers.unmatched.routes.ProceedSubcontractorVerifyRequestController
-          .onPageLoad(sub.subcontractorId)
-          .url
+        flowId.fold(
+          controllers.unmatched.routes.ProceedSubcontractorVerifyRequestController
+            .onPageLoad(sub.subcontractorId)
+            .url
+        )(id =>
+          controllers.unmatched.routes.ProceedSubcontractorVerifyRequestController
+            .onPageLoadWithId(id, sub.subcontractorId)
+            .url
+        )
       ),
       editLink = LinkViewModel(
         flowId.fold(
