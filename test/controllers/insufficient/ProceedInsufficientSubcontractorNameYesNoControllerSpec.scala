@@ -28,6 +28,7 @@ import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.insufficient.{ProceedInsufficientSubcontractorNameYesNoForFlowPage, ProceedInsufficientSubcontractorNameYesNoPage}
 import pages.verify.CurrentVerificationBatchResponsePage
+import models.JourneyNamespace
 import play.api.data.Form
 import play.api.inject.bind
 import play.api.test.FakeRequest
@@ -536,7 +537,8 @@ class ProceedInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService
             .getCurrentVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
@@ -545,7 +547,8 @@ class ProceedInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService
             .refreshNewestVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
@@ -1247,7 +1250,7 @@ class ProceedInsufficientSubcontractorNameYesNoControllerSpec
 
         val userAnswers =
           emptyUserAnswers
-            .set(CisIdQuery(scopedId), cisId)
+            .set(CisIdQuery(scopedId, JourneyNamespace.AddSubcontractor), cisId)
             .success
             .value
             .set(CurrentVerificationBatchResponsePage(scopedId), currentBatchResponse)
@@ -1493,7 +1496,7 @@ class ProceedInsufficientSubcontractorNameYesNoControllerSpec
 
         val userAnswers =
           emptyUserAnswers
-            .set(CisIdQuery(scopedId), cisId)
+            .set(CisIdQuery(scopedId, JourneyNamespace.AddSubcontractor), cisId)
             .success
             .value
             .set(CurrentVerificationBatchResponsePage(scopedId), currentBatchResponse)

@@ -23,6 +23,7 @@ import forms.insufficient.RemoveInsufficientSubcontractorNameYesNoFormProvider
 import models.{NormalMode, Subcontractor, SubcontractorCurrentVerification, SubcontractorViewModel, UserAnswers, VerificationBatchCurrentVerification, VerificationCurrentVerification}
 import models.response.{DeleteVerificationResponse, GetCurrentVerificationBatchResponse}
 import models.verify.SelectedSubcontractors
+import models.JourneyNamespace
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, verify, when}
@@ -804,7 +805,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService.deleteVerification(
             any[UserAnswers],
-            eqTo(verificationResourceRef)
+            eqTo(verificationResourceRef),
+            eqTo(None)
           )(
             any[HeaderCarrier]
           )
@@ -817,7 +819,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockReadinessController
             .updateVerificationBatchReadiness(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )
         ).thenReturn(
           Future.successful(Some(userAnswers))
@@ -826,7 +829,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService
             .refreshNewestVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
@@ -910,7 +914,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService.deleteVerification(
             any[UserAnswers],
-            eqTo(verificationResourceRef)
+            eqTo(verificationResourceRef),
+            eqTo(None)
           )(
             any[HeaderCarrier]
           )
@@ -923,7 +928,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockReadinessController
             .updateVerificationBatchReadiness(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )
         ).thenReturn(
           Future.successful(
@@ -934,7 +940,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService
             .refreshNewestVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
@@ -977,19 +984,22 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
           verify(mockVerificationService)
             .deleteVerification(
               any[UserAnswers],
-              eqTo(verificationResourceRef)
+              eqTo(verificationResourceRef),
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
 
           verify(mockReadinessController)
             .updateVerificationBatchReadiness(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )
 
           verify(mockVerificationService)
             .refreshNewestVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
@@ -1037,7 +1047,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService.deleteVerification(
             any[UserAnswers],
-            eqTo(verificationResourceRef)
+            eqTo(verificationResourceRef),
+            eqTo(None)
           )(
             any[HeaderCarrier]
           )
@@ -1083,14 +1094,16 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
             mockReadinessController,
             never()
           ).updateVerificationBatchReadiness(
-            any[UserAnswers]
+            any[UserAnswers],
+            eqTo(None)
           )
 
           verify(
             mockVerificationService,
             never()
           ).refreshNewestVerificationBatch(
-            any[UserAnswers]
+            any[UserAnswers],
+            eqTo(None)
           )(
             any[HeaderCarrier]
           )
@@ -1125,7 +1138,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService.deleteVerification(
             any[UserAnswers],
-            eqTo(verificationResourceRef)
+            eqTo(verificationResourceRef),
+            eqTo(None)
           )(
             any[HeaderCarrier]
           )
@@ -1138,7 +1152,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockReadinessController
             .updateVerificationBatchReadiness(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )
         ).thenReturn(
           Future.successful(None)
@@ -1180,7 +1195,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
             mockVerificationService,
             never()
           ).refreshNewestVerificationBatch(
-            any[UserAnswers]
+            any[UserAnswers],
+            eqTo(None)
           )(
             any[HeaderCarrier]
           )
@@ -1216,7 +1232,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService.deleteVerification(
             any[UserAnswers],
-            eqTo(verificationResourceRef)
+            eqTo(verificationResourceRef),
+            eqTo(None)
           )(
             any[HeaderCarrier]
           )
@@ -1229,7 +1246,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService
             .getCurrentVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
@@ -1240,7 +1258,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService
             .refreshNewestVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
@@ -1284,19 +1303,22 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
             mockReadinessController,
             never()
           ).updateVerificationBatchReadiness(
-            any[UserAnswers]
+            any[UserAnswers],
+            eqTo(None)
           )
 
           verify(mockVerificationService)
             .getCurrentVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
 
           verify(mockVerificationService)
             .refreshNewestVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
@@ -1332,7 +1354,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService.deleteVerification(
             any[UserAnswers],
-            eqTo(verificationResourceRef)
+            eqTo(verificationResourceRef),
+            eqTo(None)
           )(
             any[HeaderCarrier]
           )
@@ -1345,7 +1368,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService
             .getCurrentVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
@@ -1356,7 +1380,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService
             .refreshNewestVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
@@ -1400,19 +1425,22 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
             mockReadinessController,
             never()
           ).updateVerificationBatchReadiness(
-            any[UserAnswers]
+            any[UserAnswers],
+            eqTo(None)
           )
 
           verify(mockVerificationService)
             .getCurrentVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
 
           verify(mockVerificationService)
             .refreshNewestVerificationBatch(
-              any[UserAnswers]
+              any[UserAnswers],
+              eqTo(None)
             )(
               any[HeaderCarrier]
             )
@@ -1439,7 +1467,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService.deleteVerification(
             any[UserAnswers],
-            eqTo(verificationResourceRef)
+            eqTo(verificationResourceRef),
+            eqTo(None)
           )(
             any[HeaderCarrier]
           )
@@ -1485,14 +1514,16 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
             mockReadinessController,
             never()
           ).updateVerificationBatchReadiness(
-            any[UserAnswers]
+            any[UserAnswers],
+            eqTo(None)
           )
 
           verify(
             mockVerificationService,
             never()
           ).getCurrentVerificationBatch(
-            any[UserAnswers]
+            any[UserAnswers],
+            eqTo(None)
           )(
             any[HeaderCarrier]
           )
@@ -1501,7 +1532,8 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
             mockVerificationService,
             never()
           ).refreshNewestVerificationBatch(
-            any[UserAnswers]
+            any[UserAnswers],
+            eqTo(None)
           )(
             any[HeaderCarrier]
           )
@@ -1581,14 +1613,11 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
         when(
           mockVerificationService.deleteVerification(
             any[UserAnswers],
-            eqTo(verificationResourceRef)
-          )(
-            any[HeaderCarrier]
-          )
+            eqTo(verificationResourceRef),
+            eqTo(None)
+          )(any[HeaderCarrier])
         ).thenReturn(
-          Future.failed(
-            new RuntimeException("Delete failed")
-          )
+          Future.failed(new RuntimeException("Delete failed"))
         )
 
         val application =
@@ -1909,7 +1938,7 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
 
         val userAnswers =
           emptyUserAnswers
-            .set(CisIdQuery(scopedId), cisId)
+            .set(CisIdQuery(scopedId, JourneyNamespace.AddSubcontractor), cisId)
             .success
             .value
             .set(CurrentVerificationBatchResponsePage(scopedId), currentBatchResponse)
@@ -2427,7 +2456,9 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
             eqTo(verificationResourceRef),
             eqTo(Some(scopedId))
           )(any[HeaderCarrier])
-        ).thenReturn(Future.failed(new RuntimeException("Delete failed")))
+        ).thenReturn(
+          Future.failed(new RuntimeException("Delete failed"))
+        )
 
         val application =
           scopedApplication(Some(scopedAnswersWithCurrentBatch), mockSessionRepository, mockVerificationService)
@@ -2504,7 +2535,7 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
 
         val userAnswers =
           emptyUserAnswers
-            .set(CisIdQuery(scopedId), cisId)
+            .set(CisIdQuery(scopedId, JourneyNamespace.AddSubcontractor), cisId)
             .success
             .value
             .set(CurrentVerificationBatchResponsePage(scopedId), currentBatchResponse)

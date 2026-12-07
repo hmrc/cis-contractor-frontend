@@ -19,7 +19,7 @@ package controllers.verify
 import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSource}
-import models.{Mode, NormalMode, Subcontractor, SubcontractorViewModel, TypeOfSubcontractor, UserAnswers}
+import models.{JourneyNamespace, Mode, NormalMode, Subcontractor, SubcontractorViewModel, TypeOfSubcontractor, UserAnswers}
 import models.response.GetNewestVerificationBatchResponse
 import models.verify.SelectedSubcontractors
 import org.jsoup.Jsoup
@@ -2179,7 +2179,7 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
 
         val ua =
           emptyUserAnswers
-            .set(CisIdQuery(scopedId), cisId)
+            .set(CisIdQuery(scopedId, JourneyNamespace.AddSubcontractor), cisId)
             .success
             .value
             .set(
@@ -2279,7 +2279,7 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
         }
       }
 
-      "must save the scoped final validation context and source when valid data is submitted" in {
+      "must save the legacy final validation context and source when valid scoped data is submitted" in {
         val mockRepo = repoReturningTrue
 
         val ua =
@@ -2302,14 +2302,14 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
           val uaCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
           verify(mockRepo).set(uaCaptor.capture())
 
-          // Assumes submitReverify writes FinalValidationContextPage(id) / VerifyFinalValidationSourcePage(id)
-          // when a flow id is present. Adjust or remove if those pages are still unscoped.
-          uaCaptor.getValue.get(FinalValidationContextPage(scopedId)).value mustBe
+          uaCaptor.getValue.get(FinalValidationContextPage).value mustBe
             FinalValidationContext.VerifySubcontractor
-          uaCaptor.getValue.get(VerifyFinalValidationSourcePage(scopedId)).value mustBe
+
+          uaCaptor.getValue.get(VerifyFinalValidationSourcePage).value mustBe
             VerifyFinalValidationSource.SelectSubcontractorsToReverify
-          uaCaptor.getValue.get(FinalValidationContextPage) mustBe None
-          uaCaptor.getValue.get(VerifyFinalValidationSourcePage) mustBe None
+
+          uaCaptor.getValue.get(FinalValidationContextPage(scopedId)) mustBe None
+          uaCaptor.getValue.get(VerifyFinalValidationSourcePage(scopedId)) mustBe None
         }
       }
 
@@ -2813,7 +2813,7 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
 
         val ua =
           emptyUserAnswers
-            .set(CisIdQuery(scopedId), cisId)
+            .set(CisIdQuery(scopedId, JourneyNamespace.AddSubcontractor), cisId)
             .success
             .value
             .set(SubcontractorReverifyRowsPage(scopedId), Seq(reverifyRow("100", "Brody, Martin", "1234567890")))

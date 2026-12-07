@@ -554,7 +554,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with W
 
       val userAnswers =
         emptyUserAnswers
-          .set(CisIdQuery(scopedId), cisId)
+          .set(CisIdQuery(scopedId, JourneyNamespace.AddSubcontractor), cisId)
           .success
           .value
           .set(CurrentVerificationBatchResponsePage(scopedId), batchOf(missingSub, readySub))
@@ -642,7 +642,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with W
       when(mockSessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
 
       val userAnswers =
-        emptyUserAnswers.set(CisIdQuery(scopedId), cisId).success.value
+        emptyUserAnswers.set(CisIdQuery(scopedId, JourneyNamespace.AddSubcontractor), cisId).success.value
 
       val application =
         applicationBuilder(userAnswers = Some(userAnswers))

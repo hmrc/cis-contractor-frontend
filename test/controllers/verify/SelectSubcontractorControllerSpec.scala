@@ -25,6 +25,8 @@ import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{verify, verifyNoInteractions, when}
+import models.JourneyNamespace
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.finalvalidation.{FinalValidationContextPage, VerifyFinalValidationSourcePage}
 import pages.verify.{NewestVerificationBatchResponsePage, RebuildVerificationFromWarningPage, SelectSubcontractorPage, UnverifiedSubcontractorsPage}
@@ -35,7 +37,6 @@ import play.api.inject.bind
 import play.api.mvc.Call
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.*
 import uk.gov.hmrc.http.HeaderCarrier
@@ -1579,7 +1580,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
         val userAnswers =
           emptyUserAnswers
-            .set(CisIdQuery(scopedId), cisId)
+            .set(CisIdQuery(scopedId, JourneyNamespace.AddSubcontractor), cisId)
             .success
             .value
             .set(NewestVerificationBatchResponsePage(scopedId), getNewestVerificationBatchResponse)
@@ -1632,7 +1633,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
         }
       }
 
-      "must save the scoped final validation context and source when valid data is submitted" in {
+      "must save the unscoped final validation context and source when valid scoped data is submitted" in {
 
         val mockSessionRepository = sessionRepositoryReturningTrue
 
@@ -1653,15 +1654,19 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
           status(result) mustEqual SEE_OTHER
 
-          val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
+          val captor: ArgumentCaptor[UserAnswers] =
+            ArgumentCaptor.forClass(classOf[UserAnswers])
+
           verify(mockSessionRepository).set(captor.capture())
 
-          captor.getValue.get(FinalValidationContextPage(scopedId)).value mustEqual
+          captor.getValue.get(FinalValidationContextPage).value mustEqual
             FinalValidationContext.VerifySubcontractor
-          captor.getValue.get(VerifyFinalValidationSourcePage(scopedId)).value mustEqual
+
+          captor.getValue.get(VerifyFinalValidationSourcePage).value mustEqual
             VerifyFinalValidationSource.SelectSubcontractor
-          captor.getValue.get(FinalValidationContextPage) mustBe None
-          captor.getValue.get(VerifyFinalValidationSourcePage) mustBe None
+
+          captor.getValue.get(FinalValidationContextPage(scopedId)) mustBe None
+          captor.getValue.get(VerifyFinalValidationSourcePage(scopedId)) mustBe None
         }
       }
 
@@ -2239,7 +2244,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
         val userAnswers =
           emptyUserAnswers
-            .set(CisIdQuery(scopedId), cisId)
+            .set(CisIdQuery(scopedId, JourneyNamespace.AddSubcontractor), cisId)
             .success
             .value
             .set(NewestVerificationBatchResponsePage(scopedId), getNewestVerificationBatchResponse)
