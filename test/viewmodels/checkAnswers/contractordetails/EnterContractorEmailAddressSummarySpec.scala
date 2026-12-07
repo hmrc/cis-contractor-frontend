@@ -67,6 +67,20 @@ class EnterContractorEmailAddressSummarySpec extends AnyFreeSpec with Matchers {
       changeAction.visuallyHiddenText.value shouldBe expectedHiddenText
     }
 
+    "must link Change to the flow-scoped page when a flow id is supplied" in {
+      val flowId  = java.util.UUID.randomUUID()
+      val answers = UserAnswers("test-id")
+        .set(pages.contractordetails.EnterContractorEmailAddressPage(flowId.toString), "a@b.com")
+        .success
+        .value
+
+      val row = EnterContractorEmailAddressSummary.row(answers, subJourneyId = Some(flowId.toString)).value
+      row.actions.value.items.head.href shouldBe
+        controllers.contractordetails.routes.EnterContractorEmailAddressController
+          .onPageLoadWithId(flowId, models.CheckMode)
+          .url
+    }
+
     "must return None when the answer does not exist" in {
 
       val answers = UserAnswers("test-id")

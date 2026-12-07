@@ -69,6 +69,18 @@ class SchemeNameSummarySpec extends AnyFreeSpec with Matchers {
       SchemeNameSummary.row(answers) shouldBe None
     }
 
+    "must link Change to the flow-scoped page when a flow id is supplied" in {
+      val flowId  = java.util.UUID.randomUUID()
+      val answers = UserAnswers("test-id")
+        .set(pages.contractordetails.SchemeNamePage(flowId.toString), "Scheme")
+        .success
+        .value
+
+      val row = SchemeNameSummary.row(answers, subJourneyId = Some(flowId.toString)).value
+      row.actions.value.items.head.href shouldBe
+        controllers.contractordetails.routes.SchemeNameController.onPageLoadWithId(flowId, models.CheckMode).url
+    }
+
     "must return a SummaryListRow with empty value and Add Details link when the answer is empty" in {
 
       val answers =

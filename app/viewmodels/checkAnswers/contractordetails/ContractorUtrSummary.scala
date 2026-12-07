@@ -16,6 +16,8 @@
 
 package viewmodels.checkAnswers.contractordetails
 
+import java.util.UUID
+
 import models.{CheckMode, UserAnswers}
 import pages.contractordetails.ContractorUtrPage
 import play.api.i18n.Messages
@@ -54,9 +56,17 @@ object ContractorUtrSummary {
                 }
               ),
               changeUrl.getOrElse(
-                controllers.contractordetails.routes.ContractorUtrController
-                  .onPageLoad(CheckMode)
-                  .url
+                subJourneyId
+                  .map(id =>
+                    controllers.contractordetails.routes.ContractorUtrController
+                      .onPageLoadWithId(UUID.fromString(id), CheckMode)
+                      .url
+                  )
+                  .getOrElse(
+                    controllers.contractordetails.routes.ContractorUtrController
+                      .onPageLoad(CheckMode)
+                      .url
+                  )
               )
             )
               .withVisuallyHiddenText(

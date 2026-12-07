@@ -21,6 +21,7 @@ import pages.contractordetails.{AddEmailAddressYesNoPage, ContractorSchemePage}
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
+import java.util.UUID
 import viewmodels.implicits.*
 
 object AddEmailAddressYesNoSummary {
@@ -44,13 +45,25 @@ object AddEmailAddressYesNoSummary {
 
       val changeUrl =
         if (value && contractorScheme.exists(_.utr.exists(_.trim.nonEmpty))) {
-          controllers.contractordetails.routes.RemoveDetailYesNoController
-            .onPageLoad("email-address")
-            .url
+          id.map(tabId =>
+            controllers.contractordetails.routes.RemoveDetailYesNoController
+              .onPageLoadWithId(UUID.fromString(tabId), "email-address")
+              .url
+          ).getOrElse(
+            controllers.contractordetails.routes.RemoveDetailYesNoController
+              .onPageLoad("email-address")
+              .url
+          )
         } else {
-          controllers.contractordetails.routes.AddEmailAddressYesNoController
-            .onPageLoad(CheckMode)
-            .url
+          id.map(tabId =>
+            controllers.contractordetails.routes.AddEmailAddressYesNoController
+              .onPageLoadWithId(UUID.fromString(tabId), CheckMode)
+              .url
+          ).getOrElse(
+            controllers.contractordetails.routes.AddEmailAddressYesNoController
+              .onPageLoad(CheckMode)
+              .url
+          )
         }
 
       SummaryListRowViewModel(
