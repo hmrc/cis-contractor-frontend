@@ -53,7 +53,8 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
       showPage(
         request.userAnswers.get(CurrentVerificationBatchResponsePage),
         controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onSubmit(),
-        controllers.verify.routes.VerificationResultsController.onPageLoad().url
+        controllers.verify.routes.VerificationResultsController.onPageLoad().url,
+        None
       )
     }
 
@@ -62,7 +63,8 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
       showPage(
         request.userAnswers.get(CurrentVerificationBatchResponsePage(flowId.toString)),
         controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onSubmitWithId(flowId),
-        controllers.verify.routes.VerificationResultsController.onPageLoadWithId(flowId).url
+        controllers.verify.routes.VerificationResultsController.onPageLoadWithId(flowId).url,
+        Some(flowId)
       )
     }
 
@@ -86,11 +88,12 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
   private def showPage(
     currentBatch: Option[models.response.GetCurrentVerificationBatchResponse],
     submitAction: Call,
-    backToResultsUrl: String
+    backToResultsUrl: String,
+    flowId: Option[UUID]
   )(implicit request: play.api.mvc.Request[?], messages: play.api.i18n.Messages) =
     currentBatch match {
       case Some(batch) =>
-        reviewUnmatchedSubcontractorsService.buildViewModel(batch) match {
+        reviewUnmatchedSubcontractorsService.buildViewModel(batch, flowId) match {
           case Success(viewModel) =>
             Ok(view(viewModel, submitAction, backToResultsUrl))
 

@@ -282,6 +282,29 @@ class ReviewUnmatchedSubcontractorsServiceSpec extends SpecBase {
         .url
     }
 
+    "must keep the id on the remove link when a flow id is present" in {
+      val flowId = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val sub    =
+        mkSub(id = 1L, tradingName = Some("Acme Ltd"), subcontractorType = Some("company"), utr = None)
+
+      val row = service
+        .buildViewModel(
+          GetCurrentVerificationBatchResponse(
+            subcontractors = Seq(sub),
+            verificationBatch = None,
+            verifications = Seq(mkVerification(subcontractorId = 1L))
+          ),
+          Some(flowId)
+        )
+        .get
+        .unmatched
+        .head
+
+      row.removeLink.url mustBe controllers.unmatched.routes.RemoveSubcontractorVerifyRequestController
+        .onPageLoadWithId(flowId, 1L)
+        .url
+    }
+
     "must return empty lists for an empty batch" in {
       val vm = buildSuccess(Nil)
 

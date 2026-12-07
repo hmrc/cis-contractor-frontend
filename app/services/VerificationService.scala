@@ -342,7 +342,6 @@ class VerificationService @Inject() (
   )(implicit hc: HeaderCarrier): Future[DeleteVerificationResponse] =
     deleteVerification(userAnswers, verificationResourceRef, None)
 
-  // DTR-9569 deleteVerification ID overload
   def deleteVerification(
     userAnswers: UserAnswers,
     verificationResourceRef: Long,
@@ -372,7 +371,6 @@ class VerificationService @Inject() (
       subJourneyId.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
     val readinessPage =
       subJourneyId.map(VerificationBatchReadinessPage.apply).getOrElse(VerificationBatchReadinessPage)
-
     userAnswers
       .get(currentPage)
       .map { batch =>

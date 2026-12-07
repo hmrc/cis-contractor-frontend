@@ -226,6 +226,8 @@ GET   /subcontractor/amend/individual/subcontractor-details-updated  controllers
 
 GET   /subcontractor/amend/individual/subcontractor-details-updated/:flowId  controllers.amend.AmendIndividualConfirmationController.onPageLoadWithId(flowId: java.util.UUID)
 
+GET   /subcontractor/remove-unmatched-subcontractor-from-request/:flowId/:subcontractorId  controllers.unmatched.RemoveSubcontractorVerifyRequestController.onPageLoadWithId(flowId: java.util.UUID, subcontractorId: Long, mode: Mode = NormalMode)
+POST  /subcontractor/remove-unmatched-subcontractor-from-request/:flowId/:subcontractorId  controllers.unmatched.RemoveSubcontractorVerifyRequestController.onSubmitWithId(flowId: java.util.UUID, subcontractorId: Long, mode: Mode = NormalMode)
 GET   /subcontractor/remove-unmatched-subcontractor-from-request/:subcontractorId  controllers.unmatched.RemoveSubcontractorVerifyRequestController.onPageLoad(subcontractorId: Long, mode: Mode = NormalMode)
 POST  /subcontractor/remove-unmatched-subcontractor-from-request/:subcontractorId  controllers.unmatched.RemoveSubcontractorVerifyRequestController.onSubmit(subcontractorId: Long, mode: Mode = NormalMode)
 

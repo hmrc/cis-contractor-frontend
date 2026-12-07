@@ -122,9 +122,15 @@ class ReviewUnmatchedSubcontractorsService @Inject() {
         )
       ),
       removeLink = LinkViewModel(
-        controllers.unmatched.routes.RemoveSubcontractorVerifyRequestController
-          .onPageLoad(sub.subcontractorId)
-          .url
+        flowId.fold(
+          controllers.unmatched.routes.RemoveSubcontractorVerifyRequestController
+            .onPageLoad(sub.subcontractorId)
+            .url
+        )(id =>
+          controllers.unmatched.routes.RemoveSubcontractorVerifyRequestController
+            .onPageLoadWithId(id, sub.subcontractorId)
+            .url
+        )
       )
     )
   }
