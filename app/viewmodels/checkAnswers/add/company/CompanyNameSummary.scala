@@ -33,7 +33,9 @@ object CompanyNameSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => SubcontractorNameDisplayHelper.getCompanyDisplayName(answers, mode, id, JourneyNamespace.summaryNamespace(mode)))
+      .map(id =>
+        SubcontractorNameDisplayHelper.getCompanyDisplayName(answers, mode, id, JourneyNamespace.summaryNamespace(mode))
+      )
       .getOrElse(SubcontractorNameDisplayHelper.getCompanyDisplayName(answers, mode))
       .map { answer =>
         SummaryListRowViewModel(

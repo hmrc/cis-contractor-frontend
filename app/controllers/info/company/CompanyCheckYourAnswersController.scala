@@ -37,15 +37,15 @@ import java.util.UUID
 import javax.inject.Inject
 
 class CompanyCheckYourAnswersController @Inject() (
-                                                    identify: IdentifierAction,
-                                                    getData: DataRetrievalAction,
-                                                    requireData: DataRequiredAction,
-                                                    multiTabAction: MultiTabAction,
-                                                    val controllerComponents: MessagesControllerComponents,
-                                                    view: CheckYourAnswersView
-                                                  ) extends FrontendBaseController
-  with I18nSupport
-  with Logging {
+  identify: IdentifierAction,
+  getData: DataRetrievalAction,
+  requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
+  val controllerComponents: MessagesControllerComponents,
+  view: CheckYourAnswersView
+) extends FrontendBaseController
+    with I18nSupport
+    with Logging {
 
   def onPageLoad(journeyType: String): Action[AnyContent] =
     (identify andThen getData andThen requireData) { implicit request =>
@@ -58,7 +58,7 @@ class CompanyCheckYourAnswersController @Inject() (
     }
 
   private def renderCya(journeyType: String, flowId: Option[UUID])(implicit
-                                                                   request: models.requests.DataRequest[?]
+    request: models.requests.DataRequest[?]
   ): Result = {
     val id           = flowId.map(_.toString)
     val answersQuery = id.map(CompanyAnswersQuery.apply).getOrElse(CompanyAnswersQuery)
@@ -86,7 +86,9 @@ class CompanyCheckYourAnswersController @Inject() (
                 detailsList,
                 displayName(answers),
                 flowId
-                  .map(fid => controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(fid))
+                  .map(fid =>
+                    controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(fid)
+                  )
                   .getOrElse(controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoad())
                   .url,
                 messages("info.CheckYourAnswers.cannotVerifyAllSubcontractors")
@@ -156,9 +158,9 @@ class CompanyCheckYourAnswersController @Inject() (
   }
 
   private def detailsRows(
-                           answers: CompanyAnswers,
-                           subJourneyId: Option[String]
-                         )(implicit messages: Messages): Seq[Option[SummaryListRow]] = {
+    answers: CompanyAnswers,
+    subJourneyId: Option[String]
+  )(implicit messages: Messages): Seq[Option[SummaryListRow]] = {
 
     val nameRows =
       if (answers.showVerificationDetails) {
@@ -199,7 +201,7 @@ class CompanyCheckYourAnswersController @Inject() (
   }
 
   private def displayName(
-                           answers: CompanyAnswers
-                         )(implicit messages: Messages): String =
+    answers: CompanyAnswers
+  )(implicit messages: Messages): String =
     answers.companyName.map(_.trim).filter(_.nonEmpty).getOrElse(messages("verify.noName"))
 }
