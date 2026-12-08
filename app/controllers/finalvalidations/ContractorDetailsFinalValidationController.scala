@@ -42,6 +42,7 @@ class ContractorDetailsFinalValidationController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   finalValidationService: ContractorDetailsFinalValidationService,
   override protected val cisManageService: CisManageService,
@@ -100,45 +101,45 @@ class ContractorDetailsFinalValidationController @Inject() (
     target: ContractorDetailsValidationTarget,
     flowId: UUID
   ): Action[AnyContent] =
-    (identify andThen getData).async { implicit request =>
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
 
-      val userAnswers =
-        request.userAnswers.getOrElse(UserAnswers(request.userId))
+        val userAnswers = request.userAnswers
 
-      withAgentClientChecks(request.userId, request.isAgent, userAnswers)
-        .flatMap {
+        withAgentClientChecks(request.userId, request.isAgent, userAnswers)
+          .flatMap {
 
-          case Left(redirect) =>
-            Future.successful(redirect)
+            case Left(redirect) =>
+              Future.successful(redirect)
 
-          case Right(checkedAnswers) =>
-            finalValidationService
-              .refreshAndValidateWithId(
-                checkedAnswers,
-                target,
-                flowId
-              )
-              .map { case (_, validation) =>
-                if (validation.allComplete) {
-                  redirectToTarget(target)
-                } else {
-                  Redirect(
-                    routes.ContractorDetailsFinalValidationController
-                      .onPageLoadWithId(flowId)
-                  )
+            case Right(checkedAnswers) =>
+              finalValidationService
+                .refreshAndValidateWithId(
+                  checkedAnswers,
+                  target,
+                  flowId
+                )
+                .map { case (_, validation) =>
+                  if (validation.allComplete) {
+                    redirectToTarget(target)
+                  } else {
+                    Redirect(
+                      routes.ContractorDetailsFinalValidationController
+                        .onPageLoadWithId(flowId)
+                    )
+                  }
                 }
-              }
-        }
-        .recover { case t =>
-          logger.error(
-            "[ContractorDetailsFinalValidationController.startWithId] Failed final contractor validation",
-            t
-          )
+          }
+          .recover { case t =>
+            logger.error(
+              "[ContractorDetailsFinalValidationController.startWithId] Failed final contractor validation",
+              t
+            )
 
-          Redirect(
-            controllers.routes.JourneyRecoveryController.onPageLoad()
-          )
-        }
+            Redirect(
+              controllers.routes.JourneyRecoveryController.onPageLoad()
+            )
+          }
     }
 
   def onPageLoad(): Action[AnyContent] =
@@ -260,41 +261,43 @@ class ContractorDetailsFinalValidationController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData) { implicit request =>
-      request.userAnswers.get(ContractorDetailsValidationTargetPage(flowId.toString)) match {
-        case Some(target) =>
-          val validation =
-            finalValidationService.validateWithId(request.userAnswers, flowId)
-          Ok(view(viewModelWithId(validation, target, flowId), appConfig.cisReturnDashboardUrl))
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)) {
+      implicit request =>
+        request.userAnswers.get(ContractorDetailsValidationTargetPage(flowId.toString)) match {
+          case Some(target) =>
+            val validation =
+              finalValidationService.validateWithId(request.userAnswers, flowId)
+            Ok(view(viewModelWithId(validation, target, flowId), appConfig.cisReturnDashboardUrl))
 
-        case None =>
-          logger.error("[ContractorDetailsFinalValidationController][onPageLoadWithId] - validation target missing")
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }
+          case None =>
+            logger.error("[ContractorDetailsFinalValidationController][onPageLoadWithId] - validation target missing")
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 
   def onContinueWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData).async { implicit request =>
-      request.userAnswers.get(ContractorDetailsValidationTargetPage(flowId.toString)) match {
-        case Some(target) if finalValidationService.validateWithId(request.userAnswers, flowId).allComplete =>
-          finalValidationService
-            .updateSchemeFromAnswersWithId(request.userAnswers, flowId)
-            .map(_ => redirectToTarget(target))
-            .recover { case t =>
-              logger.error(
-                "[ContractorDetailsFinalValidationController][onContinueWithId] Failed to update final contractor details",
-                t
-              )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-            }
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
+      implicit request =>
+        request.userAnswers.get(ContractorDetailsValidationTargetPage(flowId.toString)) match {
+          case Some(target) if finalValidationService.validateWithId(request.userAnswers, flowId).allComplete =>
+            finalValidationService
+              .updateSchemeFromAnswersWithId(request.userAnswers, flowId)
+              .map(_ => redirectToTarget(target))
+              .recover { case t =>
+                logger.error(
+                  "[ContractorDetailsFinalValidationController][onContinueWithId] Failed to update final contractor details",
+                  t
+                )
+                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              }
 
-        case Some(_) =>
-          Future.successful(Redirect(routes.ContractorDetailsFinalValidationController.onPageLoadWithId(flowId)))
+          case Some(_) =>
+            Future.successful(Redirect(routes.ContractorDetailsFinalValidationController.onPageLoadWithId(flowId)))
 
-        case None =>
-          logger.error("[ContractorDetailsFinalValidationController][onContinueWithId] - validation target missing")
-          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
-      }
+          case None =>
+            logger.error("[ContractorDetailsFinalValidationController][onContinueWithId] - validation target missing")
+            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        }
     }
 
   private def viewModelWithId(
