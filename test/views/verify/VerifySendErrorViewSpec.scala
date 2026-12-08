@@ -28,7 +28,7 @@ import play.twirl.api.HtmlFormat
 import views.html.verify.VerifySendErrorView
 
 class VerifySendErrorViewSpec extends AnyWordSpec with Matchers with GuiceOneAppPerSuite {
-  private val cisManagementUrl       = "http://localhost:6996/construction-industry-scheme/management"
+  private val cisManagementUrl           = "http://localhost:6996/construction-industry-scheme/management"
   private val verificationHistoryBaseUrl = s"$cisManagementUrl/verify/history/select-tax-year"
 
   "VerifySendErrorView" should {
