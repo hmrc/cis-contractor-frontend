@@ -34,7 +34,7 @@ object TypeOfSubcontractorSummary {
     changeUrl: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(TypeOfSubcontractorPage(id, JourneyNamespace.summaryNamespace(mode))))
+      .map(id => answers.get(TypeOfSubcontractorPage(id, JourneyNamespace.AddSubcontractor)))
       .getOrElse(answers.get(TypeOfSubcontractorPage))
       .map { answer =>
 

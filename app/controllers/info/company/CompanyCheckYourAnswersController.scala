@@ -68,12 +68,12 @@ class CompanyCheckYourAnswersController @Inject() (
       case Some(answers) =>
         val subcontractorInformationList =
           SummaryListViewModel(
-            rows = subcontractorInformationRows(answers, id).flatten
+            rows = subcontractorInformationRows(answers).flatten
           )
 
         val detailsList =
           SummaryListViewModel(
-            rows = detailsRows(answers, id).flatten
+            rows = detailsRows(answers).flatten
           )
 
         val messages = request.messages
@@ -127,14 +127,13 @@ class CompanyCheckYourAnswersController @Inject() (
   }
 
   private def subcontractorInformationRows(
-    answers: CompanyAnswers,
-    subJourneyId: Option[String]
+    answers: CompanyAnswers
   )(implicit messages: Messages): Seq[Option[SummaryListRow]] = {
 
     val verificationRows =
       if (answers.showVerificationDetails) {
         Seq(
-          CompanyUtrSummary.row(answers, true, subJourneyId = subJourneyId),
+          CompanyUtrSummary.row(answers, true),
           answers.verificationNumber.map { verificationNumber =>
             SummaryListRowViewModel(
               key = Key(
@@ -153,13 +152,12 @@ class CompanyCheckYourAnswersController @Inject() (
       }
 
     Seq(
-      TypeOfSubcontractorSummary.row(TypeOfSubcontractor.Limitedcompany, subJourneyId = subJourneyId)
+      TypeOfSubcontractorSummary.row(TypeOfSubcontractor.Limitedcompany)
     ) ++ verificationRows
   }
 
   private def detailsRows(
-    answers: CompanyAnswers,
-    subJourneyId: Option[String]
+    answers: CompanyAnswers
   )(implicit messages: Messages): Seq[Option[SummaryListRow]] = {
 
     val nameRows =
@@ -167,7 +165,7 @@ class CompanyCheckYourAnswersController @Inject() (
         Nil
       } else {
         Seq(
-          CompanyNameSummary.row(answers, subJourneyId = subJourneyId)
+          CompanyNameSummary.row(answers)
         )
       }
 
@@ -176,27 +174,27 @@ class CompanyCheckYourAnswersController @Inject() (
         Nil
       } else {
         Seq(
-          CompanyUtrYesNoSummary.row(answers, subJourneyId = subJourneyId),
-          CompanyUtrSummary.row(answers, false, subJourneyId = subJourneyId)
+          CompanyUtrYesNoSummary.row(answers),
+          CompanyUtrSummary.row(answers, false)
         )
       }
 
     nameRows ++
       Seq(
-        CompanyAddressYesNoSummary.row(answers, subJourneyId = subJourneyId),
-        CompanyAddressSummary.row(answers, subJourneyId = subJourneyId),
-        AddCompanyContactMethodsYesNoSummary.row(answers, subJourneyId = subJourneyId),
-        CompanyContactMethodOptionsSummary.row(answers, subJourneyId = subJourneyId),
-        CompanyEmailAddressSummary.row(answers, subJourneyId = subJourneyId),
-        CompanyPhoneNumberSummary.row(answers, subJourneyId = subJourneyId),
-        CompanyMobileNumberSummary.row(answers, subJourneyId = subJourneyId)
+        CompanyAddressYesNoSummary.row(answers),
+        CompanyAddressSummary.row(answers),
+        AddCompanyContactMethodsYesNoSummary.row(answers),
+        CompanyContactMethodOptionsSummary.row(answers),
+        CompanyEmailAddressSummary.row(answers),
+        CompanyPhoneNumberSummary.row(answers),
+        CompanyMobileNumberSummary.row(answers)
       ) ++
       utrRows ++
       Seq(
-        CompanyCrnYesNoSummary.row(answers, subJourneyId = subJourneyId),
-        CompanyCrnSummary.row(answers, subJourneyId = subJourneyId),
-        CompanyWorksReferenceYesNoSummary.row(answers, subJourneyId = subJourneyId),
-        CompanyWorksReferenceSummary.row(answers, subJourneyId = subJourneyId)
+        CompanyCrnYesNoSummary.row(answers),
+        CompanyCrnSummary.row(answers),
+        CompanyWorksReferenceYesNoSummary.row(answers),
+        CompanyWorksReferenceSummary.row(answers)
       )
   }
 

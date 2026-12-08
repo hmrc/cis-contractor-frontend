@@ -257,22 +257,26 @@ class SubcontractorController @Inject() (
 
       case Individualorsoletrader =>
         flowId
-          .map(id => controllers.routes.JourneyRecoveryController.onPageLoad())
+          .map(id => controllers.info.routes.IndividualCheckYourAnswersController.onPageLoadWithId(id, journeyType))
           .getOrElse(controllers.info.routes.IndividualCheckYourAnswersController.onPageLoad(journeyType))
 
       case Limitedcompany =>
         flowId
-          .map(id => controllers.routes.JourneyRecoveryController.onPageLoad())
+          .map(id =>
+            controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoadWithId(id, journeyType)
+          )
           .getOrElse(controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoad(journeyType))
 
       case Partnership =>
         flowId
-          .map(id => controllers.routes.JourneyRecoveryController.onPageLoad())
+          .map(id =>
+            controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoadWithId(id, journeyType)
+          )
           .getOrElse(controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoad(journeyType))
 
       case Trust =>
         flowId
-          .map(id => controllers.routes.JourneyRecoveryController.onPageLoad())
+          .map(id => controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoadWithId(id, journeyType))
           .getOrElse(controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoad(journeyType))
     }
 
