@@ -35,16 +35,31 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
       case Some(id) =>
         val flowId = UUID.fromString(id)
 
-        mode match {
-          case NormalMode =>
-            normalRoutesWithId(flowId, id)(page)(userAnswers)
+        if (
+          userAnswers.get(ContractorDetailsValidationTargetPage(id)).isDefined &&
+          finalValidationPageWithId(page)
+        ) {
+          finalValidationWithId(flowId)
+        } else {
+          mode match {
+            case NormalMode =>
+              normalRoutesWithId(flowId, id)(page)(userAnswers)
 
-          case CheckMode | AmendMode =>
-            checkRoutesWithId(flowId, id)(page)(userAnswers)
+            case CheckMode | AmendMode =>
+              checkRoutesWithId(flowId, id)(page)(userAnswers)
+          }
         }
 
       case None =>
         nextPageWithoutId(page, mode, userAnswers)
+    }
+
+  private def finalValidationPageWithId(page: Page): Boolean =
+    page match {
+      case ContractorUtrPage(_)               => true
+      case SchemeNamePage(_)                  => true
+      case EnterContractorEmailAddressPage(_) => true
+      case _                                  => false
     }
 
   private def extractId(page: Page): Option[String] =
@@ -61,9 +76,9 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
     contractorDetailsRoutes.ContractorDetailsCheckAnswersController
       .onPageLoadWithId(flowId)
 
-  // TODO: Pass flowId to the Contractor Details Final Validation controller when that journey supports ID-scoped navigation.
   private def finalValidationWithId(flowId: UUID): Call =
-    controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
+    controllers.finalvalidations.routes.ContractorDetailsFinalValidationController
+      .onPageLoadWithId(flowId)
 
   private def normalRoutesWithId(
     flowId: UUID,

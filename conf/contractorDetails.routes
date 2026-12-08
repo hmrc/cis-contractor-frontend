@@ -42,7 +42,6 @@ POST  /contractor-details/contractor-details-added/:flowId             controlle
 
 GET   /contractor-details/contractor-details-updated/:flowId    controllers.contractordetails.ContractorDetailsUpdatedController.onPageLoadWithId(flowId: java.util.UUID)
 
-
 # Contractor Details
 GET   /contractor-details/manage  controllers.contractordetails.ManageContractorDetailsController.onPageLoad(target: Option[String] ?= None)
 

@@ -26,6 +26,7 @@ import queries.CisIdQuery
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
 
+import java.util.UUID
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -48,6 +49,103 @@ class ContractorDetailsFinalValidationService @Inject() (
       updated    <- Future.fromTry(populate(userAnswers, target, scheme))
       _          <- sessionRepository.set(updated)
     } yield (updated, validate(updated))
+
+  def refreshAndValidateWithId(
+    userAnswers: UserAnswers,
+    target: ContractorDetailsValidationTarget,
+    flowId: UUID
+  )(implicit hc: HeaderCarrier): Future[(UserAnswers, ContractorDetailsFinalValidation)] =
+    for {
+      instanceId <- required(
+                      userAnswers.get(CisIdQuery),
+                      "CisIdQuery not found in session data"
+                    )
+
+      scheme <- contractorDetailsService.getScheme(instanceId)
+
+      updated <- Future.fromTry(
+                   populateWithId(userAnswers, target, scheme, flowId)
+                 )
+
+      _ <- sessionRepository.set(updated)
+
+    } yield (updated, validateWithId(updated, flowId))
+
+  private def populateWithId(
+    userAnswers: UserAnswers,
+    target: ContractorDetailsValidationTarget,
+    scheme: models.Scheme,
+    flowId: UUID
+  ) = {
+    val id = flowId.toString
+
+    for {
+      ua1 <- userAnswers.set(ContractorSchemePage(id), scheme)
+
+      ua2 <- ua1.set(
+               ContractorDetailsValidationTargetPage(id),
+               target
+             )
+
+      ua3 <- setOptionalString(
+               ua2,
+               ContractorUtrPage(id),
+               scheme.utr
+             )
+
+      ua4 <- setOptionalString(
+               ua3,
+               SchemeNamePage(id),
+               scheme.name
+             )
+
+      ua5 <- ua4.set(
+               AddSchemeNameYesNoPage(id),
+               hasValue(scheme.name)
+             )
+
+      ua6 <- setOptionalString(
+               ua5,
+               EnterContractorEmailAddressPage(id),
+               scheme.emailAddress
+             )
+
+      ua7 <- ua6.set(
+               AddEmailAddressYesNoPage(id),
+               hasValue(scheme.emailAddress)
+             )
+
+    } yield ua7
+  }
+
+  def validateWithId(
+    userAnswers: UserAnswers,
+    flowId: UUID
+  ): ContractorDetailsFinalValidation = {
+    val id = flowId.toString
+
+    validateAnswers(
+      userAnswers,
+      ContractorUtrPage(id),
+      SchemeNamePage(id),
+      EnterContractorEmailAddressPage(id)
+    )
+  }
+
+  def updateSchemeFromAnswersWithId(
+    userAnswers: UserAnswers,
+    flowId: UUID
+  )(implicit hc: HeaderCarrier): Future[Unit] = {
+    val id = flowId.toString
+
+    updateScheme(
+      userAnswers,
+      ContractorSchemePage(id),
+      ContractorUtrPage(id),
+      SchemeNamePage(id),
+      EnterContractorEmailAddressPage(id)
+    )
+  }
 
   def validate(userAnswers: UserAnswers): ContractorDetailsFinalValidation =
     validateAnswers(

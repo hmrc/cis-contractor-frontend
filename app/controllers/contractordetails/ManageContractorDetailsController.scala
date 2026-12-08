@@ -178,8 +178,7 @@ class ManageContractorDetailsController @Inject() (
                       } else {
                         sessionRepository.set(answersWithScheme).map { _ =>
                           Redirect(
-                            controllers.contractordetails.routes.AddSchemeNameYesNoController
-                              .onPageLoadWithId(flowId, NormalMode)
+                            routes.ContractorDetailsController.onPageLoadWithId(flowId)
                           )
                         }
                       }
