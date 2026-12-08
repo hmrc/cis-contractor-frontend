@@ -21,7 +21,7 @@ import controllers.routes
 import models.address.Address
 import models.contact.ContactMethodOptions
 import models.{AmendMode, CheckMode, NormalMode, UserAnswers}
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace.{AddSubcontractor, AmendSubcontractor}
 import org.scalactic.Prettifier.default
 import pages.Page
 import pages.add.trust.*
@@ -380,6 +380,41 @@ class TrustNavigatorSpec extends SpecBase {
     }
 
     "in Amend mode" - {
+
+      "must keep the id and return to the amend check your answers page from the trust name" in {
+        val flowId = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val id     = flowId.toString
+
+        navigator.nextPage(
+          TrustNamePage(id, AmendSubcontractor),
+          AmendMode,
+          emptyUserAnswers
+        ) mustBe controllers.amend.trust.routes.AmendTrustCheckYourAnswersController.onPageLoadWithId(flowId)
+      }
+
+      "must keep the id and open the UTR page when amend has a UTR and none is saved" in {
+        val flowId  = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val id      = flowId.toString
+        val answers = emptyUserAnswers.setOrException(TrustUtrYesNoPage(id, AmendSubcontractor), true)
+
+        navigator.nextPage(
+          TrustUtrYesNoPage(id, AmendSubcontractor),
+          AmendMode,
+          answers
+        ) mustBe controllers.add.trust.routes.TrustUtrController.onPageLoadWithId(flowId, AmendMode)
+      }
+
+      "must keep the id and return to amend check your answers when amend has no UTR" in {
+        val flowId  = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val id      = flowId.toString
+        val answers = emptyUserAnswers.setOrException(TrustUtrYesNoPage(id, AmendSubcontractor), false)
+
+        navigator.nextPage(
+          TrustUtrYesNoPage(id, AmendSubcontractor),
+          AmendMode,
+          answers
+        ) mustBe controllers.amend.trust.routes.AmendTrustCheckYourAnswersController.onPageLoadWithId(flowId)
+      }
 
       "must go from any page to amend Cya Page" in {
         case object UnknownPage extends Page

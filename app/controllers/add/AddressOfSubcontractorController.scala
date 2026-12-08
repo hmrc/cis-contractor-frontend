@@ -136,6 +136,8 @@ class AddressOfSubcontractorController @Inject() (
         routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode)
       case CheckMode           =>
         routes.CheckYourAnswersController.onPageLoadWithId(flowId)
+      case AmendMode           =>
+        controllers.amend.routes.AmendIndividualCheckYourAnswersController.onPageLoadWithId(flowId)
       case _                   =>
         controllers.routes.JourneyRecoveryController.onPageLoad()
     }
@@ -144,6 +146,8 @@ class AddressOfSubcontractorController @Inject() (
     mode match {
       case FinalValidationMode    =>
         controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case AmendMode              =>
+        controllers.amend.routes.AmendIndividualCheckYourAnswersController.onPageLoadWithId(flowId)
       case NormalMode | CheckMode =>
         routes.CheckYourAnswersController.onPageLoadWithId(flowId)
       case _                      =>

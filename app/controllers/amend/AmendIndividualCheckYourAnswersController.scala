@@ -266,7 +266,7 @@ class AmendIndividualCheckYourAnswersController @Inject() (
     flowId: UUID,
     ua: UserAnswers,
     isVerified: Boolean
-  )(implicit messages: Messages): Seq[Option[SummaryListRow]] = { // TODO DTR-9463: Update rows with id
+  )(implicit messages: Messages): Seq[Option[SummaryListRow]] = {
 
     val id        = Some(flowId.toString)
     val namespace = Some(AmendSubcontractor)
@@ -308,7 +308,7 @@ class AmendIndividualCheckYourAnswersController @Inject() (
           AmendMode,
           Some(
             controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-              .onPageLoad(AmendIndividualRemoveDetail.Address.key)
+              .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.Address.key)
               .url
           ),
           id,

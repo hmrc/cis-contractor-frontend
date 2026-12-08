@@ -18,7 +18,7 @@ package viewmodels.checkAnswers.add.company
 
 import models.amend.company.AmendCompanyRemoveDetail
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace
 import pages.add.company.CompanyWorksReferenceYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -35,7 +35,7 @@ object CompanyWorksReferenceYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(CompanyWorksReferenceYesNoPage(id, AddSubcontractor)))
+      .map(id => answers.get(CompanyWorksReferenceYesNoPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(CompanyWorksReferenceYesNoPage))
       .map { answer =>
 

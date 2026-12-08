@@ -22,10 +22,11 @@ import models.contractordetails.ContractorDetailsValidationTarget
 import pages.verify.LastSubmittedVerificationBatchResponsePage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import models.requests.DataRequest
+import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import services.{CheckUnmatchedSubcontractorsService, ContractorDetailsFinalValidationService, VerificationService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
-import queries.CisIdQuery
+import queries.VerifyCisIdQuery
 
 import javax.inject.Inject
 import java.util.UUID
@@ -138,113 +139,120 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>
         val subJourneyId = flowId.toString
 
-        contractorDetailsFinalValidationService
-          .refreshAndValidate(
-            request.userAnswers,
-            ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors
-          )
-          .flatMap { case (updatedAnswers, validation) =>
-            if (!validation.allComplete) {
-              Future.successful(
-                Redirect(
-                  controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
-                )
-              )
-            } else {
-              updatedAnswers.get(LastSubmittedVerificationBatchResponsePage(subJourneyId, AmendSubcontractor)) match {
-                case Some(response) =>
-                  val hasUnmatched = response.verifications.exists(CheckUnmatchedSubcontractorsService.isUnmatched)
-
-                  if (!hasUnmatched) {
-                    Future.successful(
-                      Redirect(controllers.verify.routes.VerificationResultsController.onPageLoad())
-                    )
-                  } else {
-                    request.userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
-                      case Some(cisId: String) =>
-                        verificationService
-                          .anyUnmatchedResourceRefsStillPresent(cisId, response)
-                          .recoverWith { case t =>
-                            logger.error(
-                              "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId] " +
-                                "Failed to check whether unmatched subcontractors are still present",
-                              t
-                            )
-
-                            Future.failed(t)
-                          }
-                          .flatMap {
-                            case true =>
-                              verificationService
-                                .recreateCurrentBatchFromUnmatchedVerifications(
-                                  cisId,
-                                  updatedAnswers,
-                                  Some(subJourneyId),
-                                  Some(AmendSubcontractor)
-                                )
-                                .map { _ =>
-                                  Redirect(
-                                    controllers.verify.routes.ReviewUnmatchedSubcontractorsController
-                                      .onPageLoadWithId(flowId)
-                                  )
-                                }
-                                .recover { case t =>
-                                  logger.error(
-                                    "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId] " +
-                                      "Failed to recreate the current batch from unmatched verifications",
-                                    t
-                                  )
-
-                                  Redirect(
-                                    controllers.routes.SystemErrorController.onPageLoad()
-                                  )
-                                }
-
-                            case false =>
-                              Future.successful(
-                                Redirect(
-                                  controllers.routes.NoUnmatchedSubcontractorsController
-                                    .onPageLoad()
-                                )
-                              )
-                          }
-                          .recover { case t =>
-                            logger.error(
-                              "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId] " +
-                                "Unexpected failure routing unmatched subcontractors",
-                              t
-                            )
-
-                            Redirect(
-                              controllers.routes.SystemErrorController.onPageLoad()
-                            )
-                          }
-                      case _                   =>
-                        logger.error(
-                          "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId] - cisId missing"
-                        )
-                        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
-                    }
-                  }
-
-                case _ =>
-                  logger.error(
-                    "[ReviewUnmatchedSubcontractorsRoutingController][onPageLoad] - LastSubmittedVerificationBatchResponsePage missing from userAnswers"
-                  )
-                  Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
-              }
-            }
-          }
-          .recover { case t =>
+        request.userAnswers.get(VerifyCisIdQuery(subJourneyId)) match {
+          case Some(cisId) =>
+            routeUnmatchedWithId(flowId, subJourneyId, cisId)
+          case None        =>
             logger.error(
-              "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoad] Failed final contractor validation",
-              t
+              "[ReviewUnmatchedSubcontractorsRoutingController][onPageLoadWithId] - VerifyCisIdQuery missing from userAnswers"
             )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          }
+            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        }
     }
+
+  private def routeUnmatchedWithId(flowId: UUID, subJourneyId: String, cisId: String)(implicit
+    request: DataRequest[AnyContent]
+  ): Future[Result] =
+    contractorDetailsFinalValidationService
+      .refreshAndValidate(
+        request.userAnswers,
+        ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors
+      )
+      .flatMap { case (updatedAnswers, validation) =>
+        if (!validation.allComplete) {
+          Future.successful(
+            Redirect(
+              controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
+            )
+          )
+        } else {
+          updatedAnswers
+            .get(LastSubmittedVerificationBatchResponsePage(subJourneyId, AmendSubcontractor))
+            .orElse(updatedAnswers.get(LastSubmittedVerificationBatchResponsePage)) match {
+            case Some(response) =>
+              val hasUnmatched = response.verifications.exists(CheckUnmatchedSubcontractorsService.isUnmatched)
+
+              if (!hasUnmatched) {
+                Future.successful(
+                  Redirect(controllers.verify.routes.VerificationResultsController.onPageLoad())
+                )
+              } else {
+                verificationService
+                  .anyUnmatchedResourceRefsStillPresent(cisId, response)
+                  .recoverWith { case t =>
+                    logger.error(
+                      "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId] " +
+                        "Failed to check whether unmatched subcontractors are still present",
+                      t
+                    )
+
+                    Future.failed(t)
+                  }
+                  .flatMap {
+                    case true =>
+                      verificationService
+                        .recreateCurrentBatchFromUnmatchedVerifications(
+                          cisId,
+                          updatedAnswers,
+                          Some(subJourneyId),
+                          Some(AmendSubcontractor)
+                        )
+                        .map { _ =>
+                          Redirect(
+                            controllers.verify.routes.ReviewUnmatchedSubcontractorsController
+                              .onPageLoadWithId(flowId)
+                          )
+                        }
+                        .recover { case t =>
+                          logger.error(
+                            "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId] " +
+                              "Failed to recreate the current batch from unmatched verifications",
+                            t
+                          )
+
+                          Redirect(
+                            controllers.routes.SystemErrorController.onPageLoad()
+                          )
+                        }
+
+                    case false =>
+                      Future.successful(
+                        Redirect(
+                          controllers.routes.NoUnmatchedSubcontractorsController
+                            .onPageLoad()
+                        )
+                      )
+                  }
+                  .recover { case t =>
+                    logger.error(
+                      "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId] " +
+                        "Unexpected failure routing unmatched subcontractors",
+                      t
+                    )
+
+                    Redirect(
+                      controllers.routes.SystemErrorController.onPageLoad()
+                    )
+                  }
+              }
+
+            case _ =>
+              logger.error(
+                "[ReviewUnmatchedSubcontractorsRoutingController][onPageLoad] - LastSubmittedVerificationBatchResponsePage missing from userAnswers"
+              )
+              Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+          }
+        }
+      }
+      .recover { case t =>
+        logger.error(
+          "[ReviewUnmatchedSubcontractorsRoutingController.onPageLoad] Failed final contractor validation",
+          t
+        )
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
 }

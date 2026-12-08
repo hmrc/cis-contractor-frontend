@@ -141,6 +141,8 @@ class TrustAddressController @Inject() (
         routes.AddTrustContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode)
       case CheckMode           =>
         routes.TrustCheckYourAnswersController.onPageLoadWithId(flowId)
+      case AmendMode           =>
+        controllers.amend.trust.routes.AmendTrustCheckYourAnswersController.onPageLoadWithId(flowId)
       case _                   =>
         controllers.routes.JourneyRecoveryController.onPageLoad()
     }
@@ -149,6 +151,8 @@ class TrustAddressController @Inject() (
     mode match {
       case FinalValidationMode    =>
         controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case AmendMode              =>
+        controllers.amend.trust.routes.AmendTrustCheckYourAnswersController.onPageLoadWithId(flowId)
       case NormalMode | CheckMode =>
         routes.TrustCheckYourAnswersController.onPageLoadWithId(flowId)
       case _                      =>

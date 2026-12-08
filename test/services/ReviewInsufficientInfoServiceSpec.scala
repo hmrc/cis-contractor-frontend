@@ -280,6 +280,25 @@ class ReviewInsufficientInfoServiceSpec extends SpecBase with MockitoSugar with 
           )
           .url
 
+      val flowId    = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val rowWithId = service
+        .buildViewModel(
+          GetCurrentVerificationBatchResponse(
+            subcontractors = Seq(sub),
+            verificationBatch = None,
+            verifications = Seq(mkVerification(sub.subcontractorId, Some(1111L)))
+          ),
+          Some(flowId)
+        )
+        .get
+        .missing
+        .head
+
+      rowWithId.editLink.url mustBe
+        controllers.amend.routes.AmendSubcontractorController
+          .onPageLoadWithId(flowId, 100L, AmendJourneyType.InsufficientInfo.routeValue)
+          .url
+
       row.proceedLink.url mustBe
         controllers.insufficient.routes.ProceedInsufficientSubcontractorNameYesNoController
           .onPageLoad(1L)

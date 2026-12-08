@@ -17,7 +17,6 @@
 package controllers.verify
 
 import controllers.actions.*
-import models.JourneyNamespace.AmendSubcontractor
 import models.contractordetails.ContractorDetailsValidationTarget
 import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSource}
 import pages.finalvalidation.{FinalValidationContextPage, VerifyFinalValidationSourcePage}
@@ -123,7 +122,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>
         val subJourneyId = flowId.toString
 
@@ -140,7 +139,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
               validatedAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId)) match {
 
                 case Some(batch) =>
-                  reviewInsufficientInfoService.buildViewModel(batch) match {
+                  reviewInsufficientInfoService.buildViewModel(batch, Some(flowId)) match {
 
                     case Success(viewModel) =>
                       if (viewModel.hasMissing || viewModel.hasReady) {
@@ -221,7 +220,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>
         for {
           withContext <- Future.fromTry(

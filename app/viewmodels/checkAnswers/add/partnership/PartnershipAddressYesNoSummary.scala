@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers.add.partnership
 
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace
 import models.amend.partnership.AmendPartnershipRemoveDetail
 import models.info.partnership.PartnershipAnswers
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
@@ -35,7 +35,7 @@ object PartnershipAddressYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(PartnershipAddressYesNoPage(id, AddSubcontractor)))
+      .map(id => answers.get(PartnershipAddressYesNoPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(PartnershipAddressYesNoPage))
       .map { answer =>
 

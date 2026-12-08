@@ -17,6 +17,7 @@
 package navigation.add
 
 import controllers.routes
+import models.JourneyNamespace
 import models.JourneyNamespace.AddSubcontractor
 import models.contact.ContactMethodOptions
 import models.{AmendMode, CheckMode, Mode, NormalMode, UserAnswers}
@@ -38,6 +39,7 @@ class PartnershipNavigator @Inject() () extends NavigatorForJourney {
         mode match {
           case NormalMode => normalRoutesWithId(flowId, id)(page)(userAnswers)
           case CheckMode  => checkRouteMapWithId(flowId, id)(page)(userAnswers)
+          case AmendMode  => amendRoutesWithId(flowId, id)(page)(userAnswers)
           case _          => nextPageWithoutId(page, mode, userAnswers)
         }
       case None     => nextPageWithoutId(page, mode, userAnswers)
@@ -45,30 +47,36 @@ class PartnershipNavigator @Inject() () extends NavigatorForJourney {
 
   private def extractId(page: Page): Option[String] =
     page match {
-      case PartnershipNamePage(id, AddSubcontractor)                      => Some(id)
-      case PartnershipAddressYesNoPage(id, AddSubcontractor)              => Some(id)
-      case PartnershipAddressPage(id, AddSubcontractor)                   => Some(id)
-      case AddPartnershipContactMethodsYesNoPage(id, AddSubcontractor)    => Some(id)
-      case PartnershipContactMethodOptionsPage(id, AddSubcontractor)      => Some(id)
-      case PartnershipEmailAddressPage(id, AddSubcontractor)              => Some(id)
-      case PartnershipPhoneNumberPage(id, AddSubcontractor)               => Some(id)
-      case PartnershipMobileNumberPage(id, AddSubcontractor)              => Some(id)
-      case PartnershipHasUtrYesNoPage(id, AddSubcontractor)               => Some(id)
-      case PartnershipUniqueTaxpayerReferencePage(id, AddSubcontractor)   => Some(id)
-      case PartnershipNominatedPartnerNamePage(id, AddSubcontractor)      => Some(id)
-      case PartnershipNominatedPartnerUtrYesNoPage(id, AddSubcontractor)  => Some(id)
-      case PartnershipNominatedPartnerUtrPage(id, AddSubcontractor)       => Some(id)
-      case PartnershipNominatedPartnerNinoYesNoPage(id, AddSubcontractor) => Some(id)
-      case PartnershipNominatedPartnerNinoPage(id, AddSubcontractor)      => Some(id)
-      case PartnershipNominatedPartnerCrnYesNoPage(id, AddSubcontractor)  => Some(id)
-      case PartnershipNominatedPartnerCrnPage(id, AddSubcontractor)       => Some(id)
-      case PartnershipWorksReferenceNumberYesNoPage(id, AddSubcontractor) => Some(id)
-      case PartnershipWorksReferenceNumberPage(id, AddSubcontractor)      => Some(id)
-      case _                                                              => None
+      case PartnershipNamePage(id, _)                      => Some(id)
+      case PartnershipAddressYesNoPage(id, _)              => Some(id)
+      case PartnershipAddressPage(id, _)                   => Some(id)
+      case AddPartnershipContactMethodsYesNoPage(id, _)    => Some(id)
+      case PartnershipContactMethodOptionsPage(id, _)      => Some(id)
+      case PartnershipEmailAddressPage(id, _)              => Some(id)
+      case PartnershipPhoneNumberPage(id, _)               => Some(id)
+      case PartnershipMobileNumberPage(id, _)              => Some(id)
+      case PartnershipHasUtrYesNoPage(id, _)               => Some(id)
+      case PartnershipUniqueTaxpayerReferencePage(id, _)   => Some(id)
+      case PartnershipNominatedPartnerNamePage(id, _)      => Some(id)
+      case PartnershipNominatedPartnerUtrYesNoPage(id, _)  => Some(id)
+      case PartnershipNominatedPartnerUtrPage(id, _)       => Some(id)
+      case PartnershipNominatedPartnerNinoYesNoPage(id, _) => Some(id)
+      case PartnershipNominatedPartnerNinoPage(id, _)      => Some(id)
+      case PartnershipNominatedPartnerCrnYesNoPage(id, _)  => Some(id)
+      case PartnershipNominatedPartnerCrnPage(id, _)       => Some(id)
+      case PartnershipWorksReferenceNumberYesNoPage(id, _) => Some(id)
+      case PartnershipWorksReferenceNumberPage(id, _)      => Some(id)
+      case _                                               => None
     }
 
   private def cyaRouteWithId(flowId: UUID): Call =
     controllers.add.partnership.routes.PartnershipCheckYourAnswersController.onPageLoadWithId(flowId)
+
+  private def amendCyaWithId(flowId: UUID): Call =
+    controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController.onPageLoadWithId(flowId)
+
+  private def cyaFor(flowId: UUID, mode: Mode): Call =
+    if mode == AmendMode then amendCyaWithId(flowId) else cyaRouteWithId(flowId)
 
   private def normalRoutesWithId(flowId: UUID, id: String): Page => UserAnswers => Call = {
     case PartnershipNamePage(_, AddSubcontractor)                      =>
@@ -183,17 +191,61 @@ class PartnershipNavigator @Inject() () extends NavigatorForJourney {
     case _                                                             => _ => cyaRouteWithId(flowId)
   }
 
+  private def amendRoutesWithId(flowId: UUID, id: String): Page => UserAnswers => Call = {
+    case PartnershipNamePage(_, _) | PartnershipNominatedPartnerNamePage(_, _) =>
+      _ => amendCyaWithId(flowId)
+    case PartnershipAddressYesNoPage(_, _)                                     =>
+      userAnswers => navigatorFromPartnershipAddressYesNoPage(flowId, id, AmendMode)(userAnswers)
+    case PartnershipAddressPage(_, _)                                          =>
+      _ => amendCyaWithId(flowId)
+    case AddPartnershipContactMethodsYesNoPage(_, _)                           =>
+      userAnswers => navigatorFromAddPartnershipContactMethodsYesNoPage(flowId, id, AmendMode)(userAnswers)
+    case PartnershipContactMethodOptionsPage(_, _)                             =>
+      userAnswers => nextMissingSelectedContactMethodPageAfter(flowId, id, None, AmendMode)(userAnswers)
+    case PartnershipEmailAddressPage(_, _)                                     =>
+      userAnswers =>
+        nextMissingSelectedContactMethodPageAfter(flowId, id, Some(ContactMethodOptions.Email), AmendMode)(userAnswers)
+    case PartnershipPhoneNumberPage(_, _)                                      =>
+      userAnswers =>
+        nextMissingSelectedContactMethodPageAfter(flowId, id, Some(ContactMethodOptions.Phone), AmendMode)(userAnswers)
+    case PartnershipMobileNumberPage(_, _)                                     =>
+      userAnswers =>
+        nextMissingSelectedContactMethodPageAfter(flowId, id, Some(ContactMethodOptions.Mobile), AmendMode)(userAnswers)
+    case PartnershipHasUtrYesNoPage(_, _)                                      =>
+      navigatorFromPartnershipHasUtrYesNoPage(flowId, id, AmendMode)(_)
+    case PartnershipUniqueTaxpayerReferencePage(_, _)                          =>
+      _ => amendCyaWithId(flowId)
+    case PartnershipNominatedPartnerUtrYesNoPage(_, _)                         =>
+      userAnswers => navigatorFromPartnershipNominatedPartnerUtrYesNoPage(flowId, id, AmendMode)(userAnswers)
+    case PartnershipNominatedPartnerUtrPage(_, _)                              =>
+      _ => amendCyaWithId(flowId)
+    case PartnershipNominatedPartnerNinoYesNoPage(_, _)                        =>
+      userAnswers => navigatorFromPartnershipNominatedPartnerNinoYesNoPage(flowId, id, AmendMode)(userAnswers)
+    case PartnershipNominatedPartnerNinoPage(_, _)                             =>
+      navigatorFromPartnershipNominatedPartnerNinoPage(flowId, id, AmendMode)(_)
+    case PartnershipNominatedPartnerCrnYesNoPage(_, _)                         =>
+      navigatorFromPartnershipNominatedPartnerCrnYesNoPage(flowId, id, AmendMode)(_)
+    case PartnershipNominatedPartnerCrnPage(_, _)                              =>
+      navigatorFromPartnershipNominatedPartnerCrnPage(flowId, id, AmendMode)(_)
+    case PartnershipWorksReferenceNumberYesNoPage(_, _)                        =>
+      navigatorFromPartnershipWorksReferenceNumberYesNoPage(flowId, id, AmendMode)(_)
+    case PartnershipWorksReferenceNumberPage(_, _)                             =>
+      _ => amendCyaWithId(flowId)
+    case _                                                                     =>
+      _ => amendCyaWithId(flowId)
+  }
+
   private def navigatorFromPartnershipNominatedPartnerNinoPage(
     flowId: UUID,
     id: String,
     mode: Mode
   )(ua: UserAnswers): Call =
-    (ua.get(PartnershipNominatedPartnerNinoPage(id, AddSubcontractor)), mode) match {
-      case (Some(_), NormalMode) =>
+    (ua.get(PartnershipNominatedPartnerNinoPage(id, JourneyNamespace.summaryNamespace(mode))), mode) match {
+      case (Some(_), NormalMode)            =>
         controllers.add.partnership.routes.PartnershipNominatedPartnerCrnYesNoController
           .onPageLoadWithId(flowId, NormalMode)
-      case (Some(_), CheckMode)  => cyaRouteWithId(flowId)
-      case _                     =>
+      case (Some(_), CheckMode | AmendMode) => cyaFor(flowId, mode)
+      case _                                =>
         logger.error(
           s"[PartnershipNavigator][navigatorFromPartnershipNominatedPartnerNinoPage] - answer missing, mode=$mode"
         )
@@ -205,12 +257,12 @@ class PartnershipNavigator @Inject() () extends NavigatorForJourney {
     id: String,
     mode: Mode
   )(ua: UserAnswers): Call =
-    (ua.get(PartnershipNominatedPartnerCrnPage(id, AddSubcontractor)), mode) match {
-      case (Some(_), NormalMode) =>
+    (ua.get(PartnershipNominatedPartnerCrnPage(id, JourneyNamespace.summaryNamespace(mode))), mode) match {
+      case (Some(_), NormalMode)            =>
         controllers.add.partnership.routes.PartnershipWorksReferenceNumberYesNoController
           .onPageLoadWithId(flowId, NormalMode)
-      case (Some(_), CheckMode)  => cyaRouteWithId(flowId)
-      case _                     =>
+      case (Some(_), CheckMode | AmendMode) => cyaFor(flowId, mode)
+      case _                                =>
         logger.error(
           s"[PartnershipNavigator][navigatorFromPartnershipNominatedPartnerCrnPage] - answer missing, mode=$mode"
         )
@@ -221,182 +273,208 @@ class PartnershipNavigator @Inject() () extends NavigatorForJourney {
     flowId: UUID,
     id: String,
     mode: Mode
-  )(ua: UserAnswers): Call =
-    (ua.get(PartnershipHasUtrYesNoPage(id, AddSubcontractor)), mode) match {
-      case (Some(true), CheckMode) if ua.get(PartnershipUniqueTaxpayerReferencePage(id, AddSubcontractor)).isDefined =>
-        cyaRouteWithId(flowId)
-      case (Some(true), CheckMode)                                                                                   =>
+  )(ua: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
+    val cya       = cyaFor(flowId, mode)
+    (ua.get(PartnershipHasUtrYesNoPage(id, namespace)), mode) match {
+      case (Some(true), CheckMode | AmendMode)
+          if ua.get(PartnershipUniqueTaxpayerReferencePage(id, namespace)).isDefined =>
+        cya
+      case (Some(true), CheckMode | AmendMode)  =>
         controllers.add.partnership.routes.PartnershipUniqueTaxpayerReferenceController
           .onPageLoadWithId(flowId, mode)
-      case (Some(false), CheckMode)                                                                                  => cyaRouteWithId(flowId)
-      case (Some(true), NormalMode)                                                                                  =>
+      case (Some(false), CheckMode | AmendMode) => cya
+      case (Some(true), NormalMode)             =>
         controllers.add.partnership.routes.PartnershipUniqueTaxpayerReferenceController
           .onPageLoadWithId(flowId, NormalMode)
-      case (Some(false), NormalMode)                                                                                 =>
+      case (Some(false), NormalMode)            =>
         controllers.add.partnership.routes.PartnershipNominatedPartnerNameController
           .onPageLoadWithId(flowId, NormalMode)
-      case _                                                                                                         =>
+      case _                                    =>
         logger.error(
           s"[PartnershipNavigator][navigatorFromPartnershipHasUtrYesNoPage] - unexpected state, mode=$mode"
         )
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
   private def navigatorFromPartnershipWorksReferenceNumberYesNoPage(
     flowId: UUID,
     id: String,
     mode: Mode
-  )(ua: UserAnswers): Call =
-    (ua.get(PartnershipWorksReferenceNumberYesNoPage(id, AddSubcontractor)), mode) match {
-      case (Some(true), CheckMode)   =>
-        ua.get(PartnershipWorksReferenceNumberPage(id, AddSubcontractor))
+  )(ua: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
+    val cya       = cyaFor(flowId, mode)
+    (ua.get(PartnershipWorksReferenceNumberYesNoPage(id, namespace)), mode) match {
+      case (Some(true), CheckMode | AmendMode)  =>
+        ua.get(PartnershipWorksReferenceNumberPage(id, namespace))
           .fold(
             controllers.add.partnership.routes.PartnershipWorksReferenceNumberController
               .onPageLoadWithId(flowId, mode)
-          )(_ => cyaRouteWithId(flowId))
-      case (Some(false), CheckMode)  => cyaRouteWithId(flowId)
-      case (Some(true), NormalMode)  =>
+          )(_ => cya)
+      case (Some(false), CheckMode | AmendMode) => cya
+      case (Some(true), NormalMode)             =>
         controllers.add.partnership.routes.PartnershipWorksReferenceNumberController
           .onPageLoadWithId(flowId, NormalMode)
-      case (Some(false), NormalMode) => cyaRouteWithId(flowId)
-      case _                         =>
+      case (Some(false), NormalMode)            => cyaRouteWithId(flowId)
+      case _                                    =>
         logger.error(
           s"[PartnershipNavigator][navigatorFromPartnershipWorksReferenceNumberYesNoPage] - unexpected, mode=$mode"
         )
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
   private def navigatorFromPartnershipNominatedPartnerUtrYesNoPage(
     flowId: UUID,
     id: String,
     mode: Mode
-  )(userAnswers: UserAnswers): Call =
-    (userAnswers.get(PartnershipNominatedPartnerUtrYesNoPage(id, AddSubcontractor)), mode) match {
-      case (Some(true), NormalMode)  =>
+  )(userAnswers: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
+    val cya       = cyaFor(flowId, mode)
+    (userAnswers.get(PartnershipNominatedPartnerUtrYesNoPage(id, namespace)), mode) match {
+      case (Some(true), NormalMode)             =>
         controllers.add.partnership.routes.PartnershipNominatedPartnerUtrController
           .onPageLoadWithId(flowId, NormalMode)
-      case (Some(false), NormalMode) =>
+      case (Some(false), NormalMode)            =>
         controllers.add.partnership.routes.PartnershipNominatedPartnerNinoYesNoController
           .onPageLoadWithId(flowId, NormalMode)
-      case (Some(true), CheckMode)   =>
+      case (Some(true), CheckMode | AmendMode)  =>
         userAnswers
-          .get(PartnershipNominatedPartnerUtrPage(id, AddSubcontractor))
+          .get(PartnershipNominatedPartnerUtrPage(id, namespace))
           .fold(
             controllers.add.partnership.routes.PartnershipNominatedPartnerUtrController
               .onPageLoadWithId(flowId, mode)
-          )(_ => cyaRouteWithId(flowId))
-      case (Some(false), CheckMode)  => cyaRouteWithId(flowId)
-      case _                         =>
+          )(_ => cya)
+      case (Some(false), CheckMode | AmendMode) => cya
+      case _                                    =>
         logger.error(
           s"[PartnershipNavigator][navigatorFromPartnershipNominatedPartnerUtrYesNoPage] - answer missing, mode=$mode"
         )
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
   private def navigatorFromPartnershipNominatedPartnerCrnYesNoPage(
     flowId: UUID,
     id: String,
     mode: Mode
-  )(userAnswers: UserAnswers): Call =
-    (userAnswers.get(PartnershipNominatedPartnerCrnYesNoPage(id, AddSubcontractor)), mode) match {
-      case (Some(true), NormalMode)  =>
+  )(userAnswers: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
+    val cya       = cyaFor(flowId, mode)
+    (userAnswers.get(PartnershipNominatedPartnerCrnYesNoPage(id, namespace)), mode) match {
+      case (Some(true), NormalMode)             =>
         controllers.add.partnership.routes.PartnershipNominatedPartnerCrnController
           .onPageLoadWithId(flowId, NormalMode)
-      case (Some(false), NormalMode) =>
+      case (Some(false), NormalMode)            =>
         controllers.add.partnership.routes.PartnershipWorksReferenceNumberYesNoController
           .onPageLoadWithId(flowId, NormalMode)
-      case (Some(true), CheckMode)   =>
+      case (Some(true), CheckMode | AmendMode)  =>
         userAnswers
-          .get(PartnershipNominatedPartnerCrnPage(id, AddSubcontractor))
+          .get(PartnershipNominatedPartnerCrnPage(id, namespace))
           .fold(
             controllers.add.partnership.routes.PartnershipNominatedPartnerCrnController
               .onPageLoadWithId(flowId, mode)
-          )(_ => cyaRouteWithId(flowId))
-      case (Some(false), CheckMode)  => cyaRouteWithId(flowId)
-      case _                         =>
+          )(_ => cya)
+      case (Some(false), CheckMode | AmendMode) => cya
+      case _                                    =>
         logger.error(
           s"[PartnershipNavigator][navigatorFromPartnershipNominatedPartnerCrnYesNoPage] - answer missing, mode=$mode"
         )
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
   private def navigatorFromPartnershipAddressYesNoPage(
     flowId: UUID,
     id: String,
     mode: Mode
-  )(userAnswers: UserAnswers): Call =
+  )(userAnswers: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
     addressLookupYesNoRoute(
       mode,
-      userAnswers.get(PartnershipAddressYesNoPage(id, AddSubcontractor)),
-      userAnswers.get(PartnershipAddressPage(id, AddSubcontractor)).isDefined,
-      onYes = controllers.add.partnership.routes.PartnershipAddressController
-        .redirectToAddressLookupWithId(flowId, NormalMode, None),
+      userAnswers.get(PartnershipAddressYesNoPage(id, namespace)),
+      userAnswers.get(PartnershipAddressPage(id, namespace)).isDefined,
+      onYes =
+        if mode == AmendMode then
+          controllers.add.partnership.routes.PartnershipAddressController.redirectToAmendAddressLookupWithId(flowId)
+        else
+          controllers.add.partnership.routes.PartnershipAddressController
+            .redirectToAddressLookupWithId(flowId, NormalMode, None)
+      ,
       onYesChange = controllers.add.partnership.routes.PartnershipAddressController
         .redirectToAddressLookupWithId(flowId, NormalMode, Some(CheckMode.toString)),
       onNo = controllers.add.partnership.routes.AddPartnershipContactMethodsYesNoController
         .onPageLoadWithId(flowId, NormalMode),
-      checkYourAnswers = cyaRouteWithId(flowId)
+      checkYourAnswers = cyaFor(flowId, mode)
     )
+  }
 
   private def navigatorFromPartnershipNominatedPartnerNinoYesNoPage(
     flowId: UUID,
     id: String,
     mode: Mode
-  )(userAnswers: UserAnswers): Call =
-    (userAnswers.get(PartnershipNominatedPartnerNinoYesNoPage(id, AddSubcontractor)), mode) match {
-      case (Some(true), NormalMode)  =>
+  )(userAnswers: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
+    val cya       = cyaFor(flowId, mode)
+    (userAnswers.get(PartnershipNominatedPartnerNinoYesNoPage(id, namespace)), mode) match {
+      case (Some(true), NormalMode)             =>
         controllers.add.partnership.routes.PartnershipNominatedPartnerNinoController
           .onPageLoadWithId(flowId, NormalMode)
-      case (Some(false), NormalMode) =>
+      case (Some(false), NormalMode)            =>
         controllers.add.partnership.routes.PartnershipNominatedPartnerCrnYesNoController
           .onPageLoadWithId(flowId, NormalMode)
-      case (Some(true), CheckMode)   =>
+      case (Some(true), CheckMode | AmendMode)  =>
         userAnswers
-          .get(PartnershipNominatedPartnerNinoPage(id, AddSubcontractor))
+          .get(PartnershipNominatedPartnerNinoPage(id, namespace))
           .fold(
             controllers.add.partnership.routes.PartnershipNominatedPartnerNinoController
               .onPageLoadWithId(flowId, mode)
-          )(_ => cyaRouteWithId(flowId))
-      case (Some(false), CheckMode)  => cyaRouteWithId(flowId)
-      case _                         =>
+          )(_ => cya)
+      case (Some(false), CheckMode | AmendMode) => cya
+      case _                                    =>
         logger.error(
           s"[PartnershipNavigator][navigatorFromPartnershipNominatedPartnerNinoYesNoPage] - answer missing, mode=$mode"
         )
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
   private def navigatorFromAddPartnershipContactMethodsYesNoPage(
     flowId: UUID,
     id: String,
     mode: Mode
-  )(userAnswers: UserAnswers): Call =
-    (userAnswers.get(AddPartnershipContactMethodsYesNoPage(id, AddSubcontractor)), mode) match {
-      case (Some(true), NormalMode)  =>
+  )(userAnswers: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
+    val cya       = cyaFor(flowId, mode)
+    (userAnswers.get(AddPartnershipContactMethodsYesNoPage(id, namespace)), mode) match {
+      case (Some(true), NormalMode)             =>
         controllers.add.partnership.routes.PartnershipContactMethodOptionsController
           .onPageLoadWithId(flowId, NormalMode)
-      case (Some(false), NormalMode) =>
+      case (Some(false), NormalMode)            =>
         controllers.add.partnership.routes.PartnershipHasUtrYesNoController.onPageLoadWithId(flowId, NormalMode)
-      case (Some(true), CheckMode)   =>
+      case (Some(true), CheckMode | AmendMode)  =>
         userAnswers
-          .get(PartnershipContactMethodOptionsPage(id, AddSubcontractor))
+          .get(PartnershipContactMethodOptionsPage(id, namespace))
           .fold(
             controllers.add.partnership.routes.PartnershipContactMethodOptionsController
               .onPageLoadWithId(flowId, mode)
-          )(_ => cyaRouteWithId(flowId))
-      case (Some(false), CheckMode)  => cyaRouteWithId(flowId)
-      case _                         =>
+          )(_ => cya)
+      case (Some(false), CheckMode | AmendMode) => cya
+      case _                                    =>
         logger.error(
           s"[PartnershipNavigator][navigatorFromAddPartnershipContactMethodsYesNoPage] - unexpected state, mode=$mode"
         )
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
   private def nextSelectedContactMethodPageAfter(
     flowId: UUID,
     id: String,
     current: Option[ContactMethodOptions]
   )(userAnswers: UserAnswers): Call =
-    navigateFromContactMethodPage(id, current, userAnswers) { remaining =>
+    navigateFromContactMethodPage(id, current, userAnswers, AddSubcontractor) { remaining =>
       remaining.headOption.fold {
         controllers.add.partnership.routes.PartnershipHasUtrYesNoController.onPageLoadWithId(flowId, NormalMode)
       }(contactMethodPageCall(flowId, _, NormalMode))
@@ -407,20 +485,23 @@ class PartnershipNavigator @Inject() () extends NavigatorForJourney {
     id: String,
     current: Option[ContactMethodOptions],
     mode: Mode
-  )(userAnswers: UserAnswers): Call =
-    navigateFromContactMethodPage(id, current, userAnswers) { remaining =>
+  )(userAnswers: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
+    navigateFromContactMethodPage(id, current, userAnswers, namespace) { remaining =>
       remaining
-        .find(isMissingAnswer(id, _)(userAnswers))
+        .find(isMissingAnswer(id, _, namespace)(userAnswers))
         .map(contactMethodPageCall(flowId, _, mode))
-        .getOrElse(cyaRouteWithId(flowId))
+        .getOrElse(cyaFor(flowId, mode))
     }
+  }
 
   private def navigateFromContactMethodPage(
     id: String,
     current: Option[ContactMethodOptions],
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    namespace: JourneyNamespace
   )(terminalStep: Seq[ContactMethodOptions] => Call): Call =
-    selectedContactMethodsInOrder(id, userAnswers)
+    selectedContactMethodsInOrder(id, userAnswers, namespace)
       .filter(_.nonEmpty)
       .fold {
         logger.error(
@@ -448,9 +529,10 @@ class PartnershipNavigator @Inject() () extends NavigatorForJourney {
 
   private def selectedContactMethodsInOrder(
     id: String,
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    namespace: JourneyNamespace
   ): Option[Seq[ContactMethodOptions]] =
-    userAnswers.get(PartnershipContactMethodOptionsPage(id, AddSubcontractor)).map(ContactMethodOptions.ordered)
+    userAnswers.get(PartnershipContactMethodOptionsPage(id, namespace)).map(ContactMethodOptions.ordered)
 
   private def contactMethodPageCall(
     flowId: UUID,
@@ -466,14 +548,20 @@ class PartnershipNavigator @Inject() () extends NavigatorForJourney {
         controllers.add.partnership.routes.PartnershipMobileNumberController.onPageLoadWithId(flowId, mode)
     }
 
-  private def isMissingAnswer(id: String, contactMethod: ContactMethodOptions)(userAnswers: UserAnswers): Boolean =
-    userAnswers.get(contactMethodPage(id, contactMethod)).isEmpty
+  private def isMissingAnswer(id: String, contactMethod: ContactMethodOptions, namespace: JourneyNamespace)(
+    userAnswers: UserAnswers
+  ): Boolean =
+    userAnswers.get(contactMethodPage(id, contactMethod, namespace)).isEmpty
 
-  private def contactMethodPage(id: String, contactMethod: ContactMethodOptions): QuestionPage[String] =
+  private def contactMethodPage(
+    id: String,
+    contactMethod: ContactMethodOptions,
+    namespace: JourneyNamespace
+  ): QuestionPage[String] =
     contactMethod match {
-      case ContactMethodOptions.Email  => PartnershipEmailAddressPage(id, AddSubcontractor)
-      case ContactMethodOptions.Phone  => PartnershipPhoneNumberPage(id, AddSubcontractor)
-      case ContactMethodOptions.Mobile => PartnershipMobileNumberPage(id, AddSubcontractor)
+      case ContactMethodOptions.Email  => PartnershipEmailAddressPage(id, namespace)
+      case ContactMethodOptions.Phone  => PartnershipPhoneNumberPage(id, namespace)
+      case ContactMethodOptions.Mobile => PartnershipMobileNumberPage(id, namespace)
     }
 
   private def nextPageWithoutId(page: Page, mode: Mode, userAnswers: UserAnswers): Call = mode match {

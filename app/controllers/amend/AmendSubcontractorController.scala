@@ -27,8 +27,8 @@ import utils.DefaultSubcontractorCleanupService
 import models.response.{GetSubcontractorResponse, SubcontractorResponse}
 import pages.amend.AmendJourneyTypePage
 import play.api.Logging
-import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Result}
-import queries.CisIdQuery
+import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, RequestHeader, Result}
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.{CisManageService, SubcontractorService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -42,7 +42,6 @@ class AmendSubcontractorController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
-  multiTabAction: MultiTabAction,
   subcontractorService: SubcontractorService,
   cleanupService: DefaultSubcontractorCleanupService,
   val controllerComponents: MessagesControllerComponents,
@@ -133,73 +132,93 @@ class AmendSubcontractorController @Inject() (
     subbieResourceRef: Long,
     journeyType: String
   ): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
-      implicit request =>
-        val subJourneyId = flowId.toString
-        val userAnswers  = request.userAnswers
+    (identify andThen getData andThen requireData).async { implicit request =>
+      val subJourneyId = flowId.toString
+      val userAnswers  = request.userAnswers
 
-        AmendJourneyType.fromString(journeyType) match {
-          case None =>
-            logger.error(
-              s"[AmendSubcontractorController] Invalid journey type: $journeyType"
-            )
+      AmendJourneyType.fromString(journeyType) match {
+        case None =>
+          logger.error(
+            s"[AmendSubcontractorController] Invalid journey type: $journeyType"
+          )
 
-            Future.successful(recovery)
+          Future.successful(recovery)
 
-          case Some(amendJourneyType) =>
-            withAgentClientChecks(
-              request.userId,
-              request.isAgent,
-              userAnswers
-            ).flatMap {
-
+        case Some(amendJourneyType) =>
+          cisIdForStart(request.userId, request.isAgent, userAnswers, subJourneyId)
+            .flatMap {
               case Left(redirect) =>
                 Future.successful(redirect)
 
+              case Right(validatedCisId) =>
+                subcontractorService
+                  .getSubcontractor(
+                    validatedCisId,
+                    subbieResourceRef
+                  )
+                  .flatMap(
+                    resolveSubcontractorWithId(
+                      _,
+                      validatedCisId,
+                      subbieResourceRef,
+                      amendJourneyType,
+                      userAnswers,
+                      flowId
+                    )
+                  )
+                  .recover { case error =>
+                    logger.error(
+                      s"[AmendSubcontractorController] Failed to resolve subcontractor. " +
+                        s"cisId=$validatedCisId, subbieResourceRef=$subbieResourceRef",
+                      error
+                    )
+
+                    recovery
+                  }
+            }
+            .recover { case error =>
+              logger.error(
+                s"[AmendSubcontractorController] Failed to retrieve subcontractor. " +
+                  s"subbieResourceRef=$subbieResourceRef",
+                error
+              )
+
+              recovery
+            }
+      }
+    }
+
+  private def cisIdForStart(
+    userId: String,
+    isAgent: Boolean,
+    userAnswers: UserAnswers,
+    subJourneyId: String
+  )(implicit request: RequestHeader): Future[Either[Result, String]] =
+    userAnswers.get(VerifyCisIdQuery(subJourneyId)) match {
+      case Some(cisId) =>
+        Future.successful(Right(cisId))
+
+      case None =>
+        userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
+          case Some(cisId) =>
+            Future.successful(Right(cisId))
+
+          case None =>
+            withAgentClientChecks(userId, isAgent, userAnswers).map {
+              case Left(redirect) =>
+                Left(redirect)
+
               case Right(checkedAnswers) =>
-                checkedAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
+                checkedAnswers.get(CisIdQuery) match {
+                  case Some(cisId) =>
+                    Right(cisId)
 
                   case None =>
                     logger.error(
                       "[AmendSubcontractorController] CIS ID missing from checked answers"
                     )
-
-                    Future.successful(recovery)
-
-                  case Some(validatedCisId) =>
-                    subcontractorService
-                      .getSubcontractor(
-                        validatedCisId,
-                        subbieResourceRef
-                      )
-                      .flatMap(
-                        resolveSubcontractorWithId(
-                          _,
-                          validatedCisId,
-                          subbieResourceRef,
-                          amendJourneyType,
-                          userAnswers,
-                          flowId
-                        )
-                      )
-                      .recover { case error =>
-                        logger.error(
-                          s"[AmendSubcontractorController] Failed to resolve subcontractor. " +
-                            s"cisId=$validatedCisId, subbieResourceRef=$subbieResourceRef",
-                          error
-                        )
-
-                        recovery
-                      }
+                    Left(recovery)
                 }
-            }.recover { case error =>
-              logger.error(
-                s"[AmendSubcontractorController] Failed to retrieve subcontractor. " +
-                  s"cisId=${userAnswers.get(CisIdQuery(subJourneyId, AmendSubcontractor))}, subbieResourceRef=$subbieResourceRef",
-                error
-              )
-
-              recovery
             }
         }
     }

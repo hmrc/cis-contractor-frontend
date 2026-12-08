@@ -295,20 +295,97 @@ class AmendCompanyCheckYourAnswersController @Inject() (
 
     nameRows ++
       Seq(
-        CompanyAddressYesNoSummary.row(ua, AmendMode),
-        CompanyAddressSummary.row(ua, AmendMode),
-        AddCompanyContactMethodsYesNoSummary.row(ua, AmendMode),
-        CompanyContactMethodOptionsSummary.row(ua, AmendMode),
-        CompanyEmailAddressSummary.row(ua, AmendMode),
-        CompanyPhoneNumberSummary.row(ua, AmendMode),
-        CompanyMobileNumberSummary.row(ua, AmendMode)
+        CompanyAddressYesNoSummary.row(
+          ua,
+          AmendMode,
+          Some(
+            controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
+              .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.Address.key)
+              .url
+          ),
+          Some(subJourneyId)
+        ),
+        CompanyAddressSummary.row(
+          ua,
+          AmendMode,
+          Some(
+            controllers.add.company.routes.CompanyAddressController.redirectToAmendAddressLookupWithId(flowId).url
+          ),
+          Some(subJourneyId)
+        ),
+        AddCompanyContactMethodsYesNoSummary.row(
+          ua,
+          AmendMode,
+          Some(
+            controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
+              .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.ContactDetails.key)
+              .url
+          ),
+          Some(subJourneyId)
+        ),
+        CompanyContactMethodOptionsSummary.row(
+          ua,
+          AmendMode,
+          Some(
+            controllers.add.company.routes.CompanyContactMethodOptionsController.onPageLoadWithId(flowId, AmendMode).url
+          ),
+          Some(subJourneyId)
+        ),
+        CompanyEmailAddressSummary.row(
+          ua,
+          AmendMode,
+          Some(controllers.add.company.routes.CompanyEmailAddressController.onPageLoadWithId(flowId, AmendMode).url),
+          Some(subJourneyId)
+        ),
+        CompanyPhoneNumberSummary.row(
+          ua,
+          AmendMode,
+          Some(controllers.add.company.routes.CompanyPhoneNumberController.onPageLoadWithId(flowId, AmendMode).url),
+          Some(subJourneyId)
+        ),
+        CompanyMobileNumberSummary.row(
+          ua,
+          AmendMode,
+          Some(controllers.add.company.routes.CompanyMobileNumberController.onPageLoadWithId(flowId, AmendMode).url),
+          Some(subJourneyId)
+        )
       ) ++
       utrRows ++
       Seq(
-        CompanyCrnYesNoSummary.row(ua, AmendMode),
-        CompanyCrnSummary.row(ua, AmendMode),
-        CompanyWorksReferenceYesNoSummary.row(ua, AmendMode),
-        CompanyWorksReferenceSummary.row(ua, AmendMode)
+        CompanyCrnYesNoSummary.row(
+          ua,
+          AmendMode,
+          Some(
+            controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
+              .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.CompanyRegistrationNumber.key)
+              .url
+          ),
+          Some(subJourneyId)
+        ),
+        CompanyCrnSummary.row(
+          ua,
+          AmendMode,
+          Some(controllers.add.company.routes.CompanyCrnController.onPageLoadWithId(flowId, AmendMode).url),
+          Some(subJourneyId)
+        ),
+        CompanyWorksReferenceYesNoSummary.row(
+          ua,
+          AmendMode,
+          Some(
+            controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
+              .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.WorksReferenceNumber.key)
+              .url
+          ),
+          Some(subJourneyId)
+        ),
+        CompanyWorksReferenceSummary.row(
+          ua,
+          AmendMode,
+          Some(
+            controllers.add.company.routes.CompanyWorksReferenceController.onPageLoadWithId(flowId, AmendMode).url
+          ),
+          Some(subJourneyId)
+        )
       )
   }
 

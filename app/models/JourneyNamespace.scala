@@ -38,4 +38,7 @@ object JourneyNamespace {
       case FinalValidationMode    => Some(SubcontractorFinalValidation)
       case _                      => None
     }
+
+  def summaryNamespace(mode: Mode): JourneyNamespace =
+    if mode == AmendMode then AmendSubcontractor else AddSubcontractor
 }

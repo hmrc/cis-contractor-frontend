@@ -97,10 +97,13 @@ class PartnershipAddressController @Inject() (
   def redirectToAmendAddressLookupWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
       implicit request =>
+        val id = flowId.toString
         (for {
-          ua <- Future.fromTry(request.userAnswers.set(AddressLookupAmendReturnQuery, true))
+          ua <- Future.fromTry(request.userAnswers.set(AddressLookupAmendReturnQuery(id, AmendSubcontractor), true))
           _  <- sessionRepository.set(ua)
-        } yield Redirect(routes.PartnershipAddressController.redirectToAddressLookup(AmendMode, Some("change"))))
+        } yield Redirect(
+          routes.PartnershipAddressController.redirectToAddressLookupWithId(flowId, AmendMode, Some("change"))
+        ))
           .recover { case ex =>
             logger.error(
               "[PartnershipAddressController][redirectToAmendAddressLookupWithId] - failed to set session data for amend",
@@ -144,6 +147,8 @@ class PartnershipAddressController @Inject() (
         routes.AddPartnershipContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode)
       case CheckMode           =>
         routes.PartnershipCheckYourAnswersController.onPageLoadWithId(flowId)
+      case AmendMode           =>
+        controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController.onPageLoadWithId(flowId)
       case _                   =>
         controllers.routes.JourneyRecoveryController.onPageLoad()
     }
@@ -152,6 +157,8 @@ class PartnershipAddressController @Inject() (
     mode match {
       case FinalValidationMode    =>
         controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case AmendMode              =>
+        controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController.onPageLoadWithId(flowId)
       case NormalMode | CheckMode =>
         routes.PartnershipCheckYourAnswersController.onPageLoadWithId(flowId)
       case _                      =>

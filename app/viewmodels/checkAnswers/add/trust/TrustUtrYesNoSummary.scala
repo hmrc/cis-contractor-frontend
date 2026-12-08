@@ -18,7 +18,7 @@ package viewmodels.checkAnswers.add.trust
 
 import models.info.trust.TrustAnswers
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace
 import pages.add.trust.TrustUtrYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -34,7 +34,7 @@ object TrustUtrYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(TrustUtrYesNoPage(id, AddSubcontractor)))
+      .map(id => answers.get(TrustUtrYesNoPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(TrustUtrYesNoPage))
       .map { answer =>
 

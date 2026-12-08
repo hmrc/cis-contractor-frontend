@@ -680,6 +680,7 @@ class VerificationService @Inject() (
     for {
       lastSubmitted <- userAnswers
                          .get(lastSubmittedVerificationBatchResponsePage)
+                         .orElse(userAnswers.get(LastSubmittedVerificationBatchResponsePage))
                          .map(Future.successful)
                          .getOrElse(
                            Future.failed(

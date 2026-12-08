@@ -25,6 +25,7 @@ import play.api.Logging
 import play.api.i18n.Messages
 import viewmodels.verify.*
 
+import java.util.UUID
 import javax.inject.{Inject, Singleton}
 import scala.util.{Failure, Success, Try}
 
@@ -32,7 +33,8 @@ import scala.util.{Failure, Success, Try}
 class ReviewInsufficientInfoService @Inject() extends Logging {
 
   def buildViewModel(
-    batch: GetCurrentVerificationBatchResponse
+    batch: GetCurrentVerificationBatchResponse,
+    flowId: Option[UUID] = None
   )(implicit messages: Messages): Try[ReviewInsufficientInfoViewModel] = {
 
     val batchSubs =
@@ -60,7 +62,7 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
         Success(
           ReviewInsufficientInfoViewModel(
             missing = missingSubs.map { case (sub, verification) =>
-              toMissingRow(sub, verification)
+              toMissingRow(sub, verification, flowId)
             },
             ready = readySubs.map { case (sub, _) =>
               toReadyRow(sub)
@@ -72,7 +74,8 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
 
   private def toMissingRow(
     sub: SubcontractorCurrentVerification,
-    verification: VerificationCurrentVerification
+    verification: VerificationCurrentVerification,
+    flowId: Option[UUID]
   )(implicit messages: Messages): MissingSubcontractorRow = {
 
     val name      = displayName(sub)
@@ -95,12 +98,22 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
       ),
       utr = utrDisplay(sub),
       editLink = LinkViewModel(
-        controllers.amend.routes.AmendSubcontractorController
-          .onPageLoad(
-            sub.subbieResourceRef.get,
-            AmendJourneyType.InsufficientInfo.routeValue
-          )
-          .url
+        flowId.fold(
+          controllers.amend.routes.AmendSubcontractorController
+            .onPageLoad(
+              sub.subbieResourceRef.get,
+              AmendJourneyType.InsufficientInfo.routeValue
+            )
+            .url
+        )(id =>
+          controllers.amend.routes.AmendSubcontractorController
+            .onPageLoadWithId(
+              id,
+              sub.subbieResourceRef.get,
+              AmendJourneyType.InsufficientInfo.routeValue
+            )
+            .url
+        )
       ),
       proceedLink = LinkViewModel(
         controllers.insufficient.routes.ProceedInsufficientSubcontractorNameYesNoController

@@ -276,7 +276,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
             ua,
             AmendMode,
             Some(
-              controllers.add.partnership.routes.PartnershipNominatedPartnerUtrController
+              controllers.add.partnership.routes.PartnershipNameController
                 .onPageLoadWithId(flowId, AmendMode)
                 .url
             ),
@@ -292,7 +292,9 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
             ua,
             AmendMode,
             Some(
-              controllers.add.partnership.routes.PartnershipNominatedPartnerNameController.onPageLoad(AmendMode).url
+              controllers.add.partnership.routes.PartnershipNominatedPartnerNameController
+                .onPageLoadWithId(flowId, AmendMode)
+                .url
             ),
             Some(subJourneyId)
           )

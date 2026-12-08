@@ -17,7 +17,6 @@
 package controllers.verify
 
 import controllers.actions.*
-import models.JourneyNamespace.AmendSubcontractor
 import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSource}
 import pages.finalvalidation.{FinalValidationContextPage, VerifyFinalValidationSourcePage}
 import pages.verify.CurrentVerificationBatchResponsePage
@@ -74,31 +73,30 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)) {
-      implicit request =>
-        val subJourneyId = flowId.toString
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) { implicit request =>
+      val subJourneyId = flowId.toString
 
-        request.userAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId)) match {
-          case Some(currentBatch) =>
-            reviewUnmatchedSubcontractorsService
-              .buildViewModel(currentBatch) match { // TODO DTR-9463: Investigate if need to update with id
-              case Success(viewModel) =>
-                Ok(view(viewModel))
+      request.userAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId)) match {
+        case Some(currentBatch) =>
+          reviewUnmatchedSubcontractorsService
+            .buildViewModel(currentBatch, Some(flowId)) match {
+            case Success(viewModel) =>
+              Ok(view(viewModel))
 
-              case Failure(e) =>
-                logger.error(
-                  "[ReviewUnmatchedSubcontractorsController] Failed to build review unmatched subcontractors view model",
-                  e
-                )
-                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-            }
+            case Failure(e) =>
+              logger.error(
+                "[ReviewUnmatchedSubcontractorsController] Failed to build review unmatched subcontractors view model",
+                e
+              )
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
 
-          case None =>
-            logger.error(
-              "[ReviewUnmatchedSubcontractorsController][onPageLoadWithId] - CurrentVerificationBatchResponsePage missing from userAnswers"
-            )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-        }
+        case None =>
+          logger.error(
+            "[ReviewUnmatchedSubcontractorsController][onPageLoadWithId] - CurrentVerificationBatchResponsePage missing from userAnswers"
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
     }
 
   def onSubmit: Action[AnyContent] =
@@ -123,7 +121,7 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>
         for {
           withContext <- Future.fromTry(
