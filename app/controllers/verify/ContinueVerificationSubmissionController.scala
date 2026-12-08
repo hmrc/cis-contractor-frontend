@@ -18,12 +18,12 @@ package controllers.verify
 
 import controllers.actions.*
 import models.{NormalMode, UserAnswers}
-import models.verify.SelectedSubcontractors
 import models.response.GetCurrentVerificationBatchResponse
+import models.verify.SelectedSubcontractors
 import pages.verify.*
 import play.api.Logging
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 
@@ -32,219 +32,127 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 class ContinueVerificationSubmissionController @Inject() (
-  override val messagesApi: MessagesApi,
-  identify: IdentifierAction,
-  getData: DataRetrievalAction,
-  requireData: DataRequiredAction,
-  sessionRepository: SessionRepository,
-  multiTabAction: MultiTabAction,
-  val controllerComponents: MessagesControllerComponents
-)(implicit ec: ExecutionContext)
-    extends FrontendBaseController
+                                                           override val messagesApi: MessagesApi,
+                                                           identify: IdentifierAction,
+                                                           getData: DataRetrievalAction,
+                                                           requireData: DataRequiredAction,
+                                                           multiTabAction: MultiTabAction,
+                                                           sessionRepository: SessionRepository,
+                                                           val controllerComponents: MessagesControllerComponents
+                                                         )(implicit ec: ExecutionContext)
+  extends FrontendBaseController
     with I18nSupport
     with Logging {
 
   def onSubmit(): Action[AnyContent] =
     (identify andThen getData andThen requireData).async { implicit request =>
-      request.userAnswers.get(CurrentVerificationBatchResponsePage) match {
-
-        case None =>
-          logger.error(
-            "[ContinueVerificationSubmissionController][onSubmit] - CurrentVerificationBatchResponsePage missing from userAnswers"
-          )
-          Future.successful(
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          )
-
-        case Some(currentBatch) =>
-          val currentIds  = currentBatchSubcontractorIds(currentBatch)
-          val selectedIds = existingSelectedIds(request.userAnswers)
-
-          if (currentIds.isEmpty) {
-
-            logger.error("[ContinueVerificationSubmissionController][onSubmit] - current batch has no subcontractors")
-            Future.successful(
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-            )
-
-          } else if (selectedIds.nonEmpty) {
-
-            if (selectedIds == currentIds) {
-              Future.successful(
-                Redirect(
-                  controllers.verify.routes.CheckVerificationBatchReadinessController
-                    .checkVerificationBatchReadiness(NormalMode)
-                )
-              )
-            } else {
-              logger.error(
-                "[ContinueVerificationSubmissionController][onSubmit] - selected subcontractors do not match current batch"
-              )
-              Future.successful(
-                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-              )
-            }
-
-          } else {
-
-            val selectedSubcontractors =
-              buildSelectedSubcontractors(currentBatch)
-
-            if (selectedSubcontractors.map(_.id) != currentIds) {
-
-              logger.error(
-                "[ContinueVerificationSubmissionController][onSubmit] - selected subcontractors do not match current batch"
-              )
-              Future.successful(
-                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-              )
-
-            } else {
-
-              for {
-                updatedAnswers <- Future.fromTry(
-                                    request.userAnswers
-                                      .remove(SelectSubcontractorPage)
-                                      .flatMap(_.remove(VerifyYourSubcontractorsYesNoPage))
-                                      .flatMap(
-                                        _.set(
-                                          ReverifyExistingSubcontractorsYesNoPage,
-                                          true
-                                        )
-                                      )
-                                      .flatMap(
-                                        _.set(
-                                          SelectSubcontractorsToReverifyPage,
-                                          selectedSubcontractors
-                                        )
-                                      )
-                                  )
-
-                _ <- sessionRepository.set(updatedAnswers)
-
-              } yield Redirect(
-                controllers.verify.routes.CheckVerificationBatchReadinessController
-                  .checkVerificationBatchReadiness(NormalMode)
-              )
-            }
-          }
-      }
+      continue(request.userAnswers, None)
     }
 
   def onSubmitWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>
-        val id = flowId.toString
-        request.userAnswers.get(CurrentVerificationBatchResponsePage(id)) match {
+        continue(request.userAnswers, Some(flowId))
+    }
 
-          case None =>
+  private def continue(userAnswers: UserAnswers, flowId: Option[UUID])(implicit
+                                                                       messages: Messages
+  ): Future[Result] = {
+    val id          = flowId.map(_.toString)
+    val currentPage = id.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
+
+    userAnswers.get(currentPage) match {
+      case None =>
+        logger.error(
+          "[ContinueVerificationSubmissionController][continue] - CurrentVerificationBatchResponsePage missing from userAnswers"
+        )
+        Future.successful(
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        )
+
+      case Some(currentBatch) =>
+        val currentIds  = currentBatchSubcontractorIds(currentBatch)
+        val selectedIds = existingSelectedIds(userAnswers, id)
+
+        if (currentIds.isEmpty) {
+          logger.error("[ContinueVerificationSubmissionController][continue] - current batch has no subcontractors")
+          Future.successful(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          )
+        } else if (selectedIds.nonEmpty) {
+          if (selectedIds == currentIds) {
+            Future.successful(Redirect(readinessCall(flowId)))
+          } else {
             logger.error(
-              "[ContinueVerificationSubmissionController][onSubmitWithId] - CurrentVerificationBatchResponsePage missing from userAnswers"
+              "[ContinueVerificationSubmissionController][continue] - selected subcontractors do not match current batch"
             )
             Future.successful(
               Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
             )
+          }
+        } else {
+          val selectedSubcontractors =
+            buildSelectedSubcontractors(currentBatch)
 
-          case Some(currentBatch) =>
-            val currentIds  = currentBatchSubcontractorIds(currentBatch)
-            val selectedIds = existingSelectedIds(request.userAnswers, Some(id))
+          if (selectedSubcontractors.map(_.id) != currentIds) {
+            logger.error(
+              "[ContinueVerificationSubmissionController][continue] - selected subcontractors do not match current batch"
+            )
+            Future.successful(
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            )
+          } else {
+            val selectPage    = id.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
+            val verifyYesNo   =
+              id.map(VerifyYourSubcontractorsYesNoPage.apply).getOrElse(VerifyYourSubcontractorsYesNoPage)
+            val reverifyYesNo =
+              id.map(ReverifyExistingSubcontractorsYesNoPage.apply).getOrElse(ReverifyExistingSubcontractorsYesNoPage)
+            val reverifyPage  =
+              id.map(SelectSubcontractorsToReverifyPage.apply).getOrElse(SelectSubcontractorsToReverifyPage)
 
-            if (currentIds.isEmpty) {
-
-              logger.error(
-                "[ContinueVerificationSubmissionController][onSubmitWithId] - current batch has no subcontractors"
+            for {
+              updatedAnswers <- Future.fromTry(
+                userAnswers
+                  .remove(selectPage)
+                  .flatMap(_.remove(verifyYesNo))
+                  .flatMap(_.set(reverifyYesNo, true))
+                  .flatMap(_.set(reverifyPage, selectedSubcontractors))
               )
-              Future.successful(
-                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-              )
-
-            } else if (selectedIds.nonEmpty) {
-
-              if (selectedIds == currentIds) {
-                Future.successful(
-                  Redirect(
-                    controllers.verify.routes.CheckVerificationBatchReadinessController
-                      .checkVerificationBatchReadinessWithId(flowId, NormalMode)
-                  )
-                )
-              } else {
-                logger.error(
-                  "[ContinueVerificationSubmissionController][onSubmitWithId] - selected subcontractors do not match current batch"
-                )
-                Future.successful(
-                  Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-                )
-              }
-
-            } else {
-
-              val selectedSubcontractors =
-                buildSelectedSubcontractors(currentBatch)
-
-              if (selectedSubcontractors.map(_.id) != currentIds) {
-
-                logger.error(
-                  "[ContinueVerificationSubmissionController][onSubmitWithId] - selected subcontractors do not match current batch"
-                )
-                Future.successful(
-                  Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-                )
-
-              } else {
-
-                for {
-                  updatedAnswers <- Future.fromTry(
-                                      request.userAnswers
-                                        .remove(SelectSubcontractorPage(id))
-                                        .flatMap(_.remove(VerifyYourSubcontractorsYesNoPage(id)))
-                                        .flatMap(
-                                          _.set(
-                                            ReverifyExistingSubcontractorsYesNoPage(id),
-                                            true
-                                          )
-                                        )
-                                        .flatMap(
-                                          _.set(
-                                            SelectSubcontractorsToReverifyPage(id),
-                                            selectedSubcontractors
-                                          )
-                                        )
-                                    )
-
-                  _ <- sessionRepository.set(updatedAnswers)
-
-                } yield Redirect(
-                  controllers.verify.routes.CheckVerificationBatchReadinessController
-                    .checkVerificationBatchReadinessWithId(flowId, NormalMode)
-                )
-              }
-            }
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(readinessCall(flowId))
+          }
         }
     }
+  }
+
+  private def readinessCall(flowId: Option[UUID]) =
+    flowId
+      .map(id =>
+        controllers.verify.routes.CheckVerificationBatchReadinessController
+          .checkVerificationBatchReadinessWithId(id, NormalMode)
+      )
+      .getOrElse(
+        controllers.verify.routes.CheckVerificationBatchReadinessController
+          .checkVerificationBatchReadiness(NormalMode)
+      )
 
   private def existingSelectedIds(
-    userAnswers: UserAnswers
-  ): Set[String] = existingSelectedIds(userAnswers, None)
-
-  private def existingSelectedIds(
-    userAnswers: UserAnswers,
-    subjourneyId: Option[String]
-  ): Set[String] = {
-
-    val selectSubcontractor         = subjourneyId.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
-    val selectSubcontractorReverify = subjourneyId
-      .map(SelectSubcontractorsToReverifyPage.apply)
-      .getOrElse(SelectSubcontractorsToReverifyPage)
+                                   userAnswers: UserAnswers,
+                                   subJourneyId: Option[String]
+                                 ): Set[String] = {
+    val selectPage   = subJourneyId.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
+    val reverifyPage =
+      subJourneyId.map(SelectSubcontractorsToReverifyPage.apply).getOrElse(SelectSubcontractorsToReverifyPage)
 
     val selectedToVerify =
       userAnswers
-        .get(selectSubcontractor)
+        .get(selectPage)
         .getOrElse(Set.empty)
         .map(_.id)
 
     val selectedToReverify =
       userAnswers
-        .get(selectSubcontractorReverify)
+        .get(reverifyPage)
         .getOrElse(Set.empty)
         .map(_.id)
 
@@ -252,16 +160,16 @@ class ContinueVerificationSubmissionController @Inject() (
   }
 
   private def currentBatchSubcontractorIds(
-    batch: GetCurrentVerificationBatchResponse
-  ): Set[String] =
+                                            batch: GetCurrentVerificationBatchResponse
+                                          ): Set[String] =
     batch.verifications
       .flatMap(_.subcontractorId)
       .map(_.toString)
       .toSet
 
   private def buildSelectedSubcontractors(
-    batch: GetCurrentVerificationBatchResponse
-  )(implicit messages: Messages): Set[SelectedSubcontractors] = {
+                                           batch: GetCurrentVerificationBatchResponse
+                                         )(implicit messages: Messages): Set[SelectedSubcontractors] = {
 
     val subcontractorsById =
       batch.subcontractors
