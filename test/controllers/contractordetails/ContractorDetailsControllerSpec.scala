@@ -25,6 +25,11 @@ import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.ContractorDetailsCisIdQuery
+import models.Scheme
+import pages.contractordetails.ContractorSchemePage
+import services.ContractorDetailsService
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
+import org.mockito.ArgumentCaptor
 import repositories.SessionRepository
 import views.html.contractordetails.ContractorDetailsView
 
@@ -146,16 +151,42 @@ class ContractorDetailsControllerSpec extends WithFakeCisTaxpayer with MockitoSu
     }
 
     "must create a journey and redirect to contractor UTR on a POST with a CIS ID" in {
-      val mockSessionRepository = mock[SessionRepository]
-      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
+
+      val mockSessionRepository        = mock[SessionRepository]
+      val mockContractorDetailsService = mock[ContractorDetailsService]
+
+      val scheme = Scheme(
+        schemeId = 1,
+        instanceId = cisId,
+        accountsOfficeReference = "123 PA 87654321",
+        taxOfficeNumber = "123",
+        taxOfficeReference = "45678",
+        utr = None,
+        name = None,
+        emailAddress = None
+      )
+
+      when(
+        mockContractorDetailsService.getScheme(eqTo(cisId))(any())
+      ).thenReturn(
+        Future.successful(scheme)
+      )
+
+      when(
+        mockSessionRepository.set(any())
+      ).thenReturn(
+        Future.successful(true)
+      )
 
       val application = applicationBuilder(
         additionalBindings = Seq(
-          bind[SessionRepository].toInstance(mockSessionRepository)
+          bind[SessionRepository].toInstance(mockSessionRepository),
+          bind[ContractorDetailsService].toInstance(mockContractorDetailsService)
         )
       ).build()
 
       running(application) {
+
         val request =
           FakeRequest(
             POST,
@@ -168,9 +199,24 @@ class ContractorDetailsControllerSpec extends WithFakeCisTaxpayer with MockitoSu
 
         val redirectUrl = redirectLocation(result).value
 
-        redirectUrl must include("/contractor-details/enter-contractor-utr/")
+        redirectUrl must include(
+          "/contractor-details/enter-contractor-utr/"
+        )
 
-        verify(mockSessionRepository).set(any())
+        val userAnswersCaptor =
+          ArgumentCaptor.forClass(classOf[models.UserAnswers])
+
+        verify(mockSessionRepository).set(userAnswersCaptor.capture())
+
+        val savedAnswers = userAnswersCaptor.getValue
+
+        val flowId = redirectUrl.split("/").last
+
+        savedAnswers.get(ContractorDetailsCisIdQuery(flowId)) mustBe
+          Some(cisId)
+
+        savedAnswers.get(ContractorSchemePage(flowId)) mustBe
+          Some(scheme)
       }
     }
 

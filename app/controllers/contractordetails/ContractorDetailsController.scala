@@ -23,6 +23,8 @@ import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.contractordetails.ContractorDetailsView
+import pages.contractordetails.ContractorSchemePage
+import services.ContractorDetailsService
 import queries.ContractorDetailsCisIdQuery
 
 import java.util.UUID
@@ -35,6 +37,7 @@ class ContractorDetailsController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   sessionRepository: SessionRepository,
+  contractorDetailsService: ContractorDetailsService,
   multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: ContractorDetailsView
@@ -74,15 +77,22 @@ class ContractorDetailsController @Inject() (
       val flowId = UUID.randomUUID()
       val id     = flowId.toString
 
-      Future
-        .fromTry(answers.set(ContractorDetailsCisIdQuery(id), cisId))
-        .flatMap { updatedAnswers =>
-          sessionRepository.set(updatedAnswers).map { _ =>
-            Redirect(
-              routes.ContractorUtrController.onPageLoadWithId(flowId, NormalMode)
-            )
-          }
-        }
+      for {
+        scheme <- contractorDetailsService.getScheme(cisId)
+
+        answersWithCisId <- Future.fromTry(
+                              answers.set(ContractorDetailsCisIdQuery(id), cisId)
+                            )
+
+        updatedAnswers <- Future.fromTry(
+                            answersWithCisId.set(ContractorSchemePage(id), scheme)
+                          )
+
+        _ <- sessionRepository.set(updatedAnswers)
+
+      } yield Redirect(
+        routes.ContractorUtrController.onPageLoadWithId(flowId, NormalMode)
+      )
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =

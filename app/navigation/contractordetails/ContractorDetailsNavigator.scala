@@ -72,8 +72,8 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
 
     case ContractorUtrPage(_) =>
       _ =>
-        contractorDetailsRoutes.ManageContractorDetailsController
-          .onPageLoadWithId(flowId)
+        contractorDetailsRoutes.AddSchemeNameYesNoController
+          .onPageLoadWithId(flowId, NormalMode)
 
     case AddSchemeNameYesNoPage(_) =>
       userAnswers => nextForAddSchemeNameYesNoWithId(flowId, id, NormalMode)(userAnswers)
