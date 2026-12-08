@@ -75,11 +75,11 @@ class ContinueVerificationSubmissionControllerSpec extends SpecBase with WithFak
     )
 
   private def verification(
-                            id: Long,
-                            name: String,
-                            proceed: Option[String] = Some("Y"),
-                            actionIndicator: Option[String] = None
-                          ): VerificationCurrentVerification =
+    id: Long,
+    name: String,
+    proceed: Option[String] = Some("Y"),
+    actionIndicator: Option[String] = None
+  ): VerificationCurrentVerification =
     VerificationCurrentVerification(
       verificationId = id,
       verificationBatchId = None,

@@ -32,15 +32,15 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 class ContinueVerificationSubmissionController @Inject() (
-                                                           override val messagesApi: MessagesApi,
-                                                           identify: IdentifierAction,
-                                                           getData: DataRetrievalAction,
-                                                           requireData: DataRequiredAction,
-                                                           multiTabAction: MultiTabAction,
-                                                           sessionRepository: SessionRepository,
-                                                           val controllerComponents: MessagesControllerComponents
-                                                         )(implicit ec: ExecutionContext)
-  extends FrontendBaseController
+  override val messagesApi: MessagesApi,
+  identify: IdentifierAction,
+  getData: DataRetrievalAction,
+  requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
+  sessionRepository: SessionRepository,
+  val controllerComponents: MessagesControllerComponents
+)(implicit ec: ExecutionContext)
+    extends FrontendBaseController
     with I18nSupport
     with Logging {
 
@@ -56,7 +56,7 @@ class ContinueVerificationSubmissionController @Inject() (
     }
 
   private def continue(userAnswers: UserAnswers, flowId: Option[UUID])(implicit
-                                                                       messages: Messages
+    messages: Messages
   ): Future[Result] = {
     val id          = flowId.map(_.toString)
     val currentPage = id.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
@@ -112,12 +112,12 @@ class ContinueVerificationSubmissionController @Inject() (
 
             for {
               updatedAnswers <- Future.fromTry(
-                userAnswers
-                  .remove(selectPage)
-                  .flatMap(_.remove(verifyYesNo))
-                  .flatMap(_.set(reverifyYesNo, true))
-                  .flatMap(_.set(reverifyPage, selectedSubcontractors))
-              )
+                                  userAnswers
+                                    .remove(selectPage)
+                                    .flatMap(_.remove(verifyYesNo))
+                                    .flatMap(_.set(reverifyYesNo, true))
+                                    .flatMap(_.set(reverifyPage, selectedSubcontractors))
+                                )
               _              <- sessionRepository.set(updatedAnswers)
             } yield Redirect(readinessCall(flowId))
           }
@@ -137,9 +137,9 @@ class ContinueVerificationSubmissionController @Inject() (
       )
 
   private def existingSelectedIds(
-                                   userAnswers: UserAnswers,
-                                   subJourneyId: Option[String]
-                                 ): Set[String] = {
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
+  ): Set[String] = {
     val selectPage   = subJourneyId.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
     val reverifyPage =
       subJourneyId.map(SelectSubcontractorsToReverifyPage.apply).getOrElse(SelectSubcontractorsToReverifyPage)
@@ -160,16 +160,16 @@ class ContinueVerificationSubmissionController @Inject() (
   }
 
   private def currentBatchSubcontractorIds(
-                                            batch: GetCurrentVerificationBatchResponse
-                                          ): Set[String] =
+    batch: GetCurrentVerificationBatchResponse
+  ): Set[String] =
     batch.verifications
       .flatMap(_.subcontractorId)
       .map(_.toString)
       .toSet
 
   private def buildSelectedSubcontractors(
-                                           batch: GetCurrentVerificationBatchResponse
-                                         )(implicit messages: Messages): Set[SelectedSubcontractors] = {
+    batch: GetCurrentVerificationBatchResponse
+  )(implicit messages: Messages): Set[SelectedSubcontractors] = {
 
     val subcontractorsById =
       batch.subcontractors
