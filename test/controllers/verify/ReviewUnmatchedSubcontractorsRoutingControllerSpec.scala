@@ -17,7 +17,7 @@
 package controllers.verify
 
 import base.SpecBase
-import models.UserAnswers
+import models.{JourneyNamespace, UserAnswers}
 import models.contractordetails.{ContractorDetailsFinalValidation, ContractorDetailsValidationTarget}
 import models.response.GetLastSubmittedVerificationBatchResponse
 import models.VerificationLastVerification
@@ -113,7 +113,9 @@ class ReviewUnmatchedSubcontractorsRoutingControllerSpec extends SpecBase with M
       when(
         mockService.recreateCurrentBatchFromUnmatchedVerifications(
           eqTo("900063"),
-          eqTo(userAnswers)
+          eqTo(userAnswers),
+          any[Option[String]],
+          any[Option[JourneyNamespace]]
         )(any[HeaderCarrier])
       ).thenReturn(Future.successful(userAnswers))
 
@@ -137,7 +139,9 @@ class ReviewUnmatchedSubcontractorsRoutingControllerSpec extends SpecBase with M
         verify(mockService)
           .recreateCurrentBatchFromUnmatchedVerifications(
             eqTo("900063"),
-            eqTo(userAnswers)
+            eqTo(userAnswers),
+            any[Option[String]],
+            any[Option[JourneyNamespace]]
           )(any[HeaderCarrier])
       }
     }
@@ -170,7 +174,9 @@ class ReviewUnmatchedSubcontractorsRoutingControllerSpec extends SpecBase with M
       when(
         mockService.recreateCurrentBatchFromUnmatchedVerifications(
           eqTo("900063"),
-          eqTo(userAnswers)
+          eqTo(userAnswers),
+          any[Option[String]],
+          any[Option[JourneyNamespace]]
         )(any[HeaderCarrier])
       ).thenReturn(Future.failed(new RuntimeException("boom")))
 

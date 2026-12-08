@@ -191,7 +191,8 @@ class IndividualContactMethodOptionsSummarySpec extends SpecBase with Matchers {
           .success
           .value
 
-      val result = IndividualContactMethodOptionsSummary.row(answers)
+      val result =
+        IndividualContactMethodOptionsSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
 
       result mustBe defined
 
@@ -238,7 +239,12 @@ class IndividualContactMethodOptionsSummarySpec extends SpecBase with Matchers {
           .success
           .value
 
-      val result = IndividualContactMethodOptionsSummary.row(answers, AmendMode)
+      val result = IndividualContactMethodOptionsSummary.row(
+        answers,
+        AmendMode,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      )
 
       result mustBe defined
 
@@ -282,7 +288,8 @@ class IndividualContactMethodOptionsSummarySpec extends SpecBase with Matchers {
           .success
           .value
 
-      val result = IndividualContactMethodOptionsSummary.row(answers)
+      val result =
+        IndividualContactMethodOptionsSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
 
       result mustBe defined
 
@@ -301,7 +308,12 @@ class IndividualContactMethodOptionsSummarySpec extends SpecBase with Matchers {
           .success
           .value
 
-      val result = IndividualContactMethodOptionsSummary.row(answers, AmendMode)
+      val result = IndividualContactMethodOptionsSummary.row(
+        answers,
+        AmendMode,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      )
 
       result mustBe defined
 

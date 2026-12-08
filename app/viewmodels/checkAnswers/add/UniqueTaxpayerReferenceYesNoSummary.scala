@@ -50,12 +50,18 @@ object UniqueTaxpayerReferenceYesNoSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            changeUrl.getOrElse(
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
               if answer && mode == AmendMode then
                 controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
                   .onPageLoad(AmendIndividualRemoveDetail.Utr.key)
-                  .url
-              else controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoad(mode).url
+              else controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoad(mode),
+              flowId =>
+                if answer && mode == AmendMode then
+                  controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                    .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.Utr.key)
+                else controllers.add.routes.UniqueTaxpayerReferenceYesNoController.onPageLoadWithId(flowId, mode)
             )
           )
             .withVisuallyHiddenText(messages("uniqueTaxpayerReferenceYesNo.change.hidden"))

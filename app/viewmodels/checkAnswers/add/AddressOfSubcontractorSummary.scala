@@ -42,12 +42,20 @@ object AddressOfSubcontractorSummary {
       AddressSummaryRow.row(
         address = answer,
         key = "addressOfSubcontractor.checkYourAnswersLabel",
-        changeCall = changeUrl.getOrElse(
-          if (mode == AmendMode) {
+        changeCall = SummaryChangeLink.call(
+          subJourneyId,
+          changeUrl,
+          if mode == AmendMode then
             controllers.add.routes.AddressOfSubcontractorController.redirectToAmendAddressLookup()
-          } else {
+          else
             controllers.add.routes.AddressOfSubcontractorController.redirectToAddressLookup(NormalMode, Some("change"))
-          }
+          ,
+          flowId =>
+            if mode == AmendMode then
+              controllers.add.routes.AddressOfSubcontractorController.redirectToAmendAddressLookupWithId(flowId)
+            else
+              controllers.add.routes.AddressOfSubcontractorController
+                .redirectToAddressLookupWithId(flowId, NormalMode, Some("change"))
         ),
         hiddenTextKey = "addressOfSubcontractor.change.hidden",
         id = "address-of-subcontractor"

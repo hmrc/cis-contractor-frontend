@@ -46,7 +46,12 @@ object WorksReferenceNumberSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            changeUrl.getOrElse(controllers.add.routes.WorksReferenceNumberController.onPageLoad(mode).url)
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              controllers.add.routes.WorksReferenceNumberController.onPageLoad(mode),
+              flowId => controllers.add.routes.WorksReferenceNumberController.onPageLoadWithId(flowId, mode)
+            )
           )
             .withVisuallyHiddenText(messages("worksReferenceNumber.change.hidden"))
             .withAttribute("id" -> "works-reference-number")

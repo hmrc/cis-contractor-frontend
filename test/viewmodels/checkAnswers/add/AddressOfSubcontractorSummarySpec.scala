@@ -20,7 +20,7 @@ import controllers.add.routes
 import helpers.CyaEncodingSpecHelper
 import models.address.{Address, Country}
 import models.info.IndividualAnswers
-import models.{AmendMode, CheckMode, NormalMode, UserAnswers}
+import models.{AmendMode, NormalMode, UserAnswers}
 import org.scalatest.OptionValues.convertOptionToValuable
 import org.scalatest.TryValues.convertTryToSuccessOrFailure
 import org.scalatest.wordspec.AnyWordSpec
@@ -247,7 +247,8 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
           .success
           .value
 
-      val result = AddressOfSubcontractorSummary.row(userAnswers)
+      val result =
+        AddressOfSubcontractorSummary.row(userAnswers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
 
       result shouldBe defined
 
@@ -296,7 +297,12 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
           .success
           .value
 
-      val result = AddressOfSubcontractorSummary.row(userAnswers, AmendMode)
+      val result = AddressOfSubcontractorSummary.row(
+        userAnswers,
+        AmendMode,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      )
 
       result shouldBe defined
 
@@ -330,7 +336,11 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
 
       val userAnswers = UserAnswers("id")
 
-      AddressOfSubcontractorSummary.row(userAnswers) shouldBe None
+      AddressOfSubcontractorSummary.row(
+        userAnswers,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      ) shouldBe None
     }
 
     "render the address without a country line when country is None" in {
@@ -350,7 +360,9 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
           .success
           .value
 
-      val row = AddressOfSubcontractorSummary.row(userAnswers).value
+      val row = AddressOfSubcontractorSummary
+        .row(userAnswers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
+        .value
 
       row.value.content shouldBe HtmlContent(
         "10 Downing Street<br/>" +
@@ -377,7 +389,9 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
           .success
           .value
 
-      val row = AddressOfSubcontractorSummary.row(userAnswers).value
+      val row = AddressOfSubcontractorSummary
+        .row(userAnswers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
+        .value
 
       row.value.content shouldBe HtmlContent(
         "10 Downing Street<br/>" +
@@ -402,7 +416,8 @@ class AddressOfSubcontractorSummarySpec extends AnyWordSpec with Matchers with C
           .success
           .value
 
-      val row = AddressOfSubcontractorSummary.row(answers).value
+      val row =
+        AddressOfSubcontractorSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor)).value
 
       val html = extractHtml(row)
 

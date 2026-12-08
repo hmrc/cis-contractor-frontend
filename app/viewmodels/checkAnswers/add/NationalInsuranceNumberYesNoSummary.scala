@@ -50,12 +50,18 @@ object NationalInsuranceNumberYesNoSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            changeUrl.getOrElse(
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
               if answer && mode == AmendMode then
                 controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
                   .onPageLoad(AmendIndividualRemoveDetail.NationalInsuranceNumber.key)
-                  .url
-              else controllers.add.routes.NationalInsuranceNumberYesNoController.onPageLoad(mode).url
+              else controllers.add.routes.NationalInsuranceNumberYesNoController.onPageLoad(mode),
+              flowId =>
+                if answer && mode == AmendMode then
+                  controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                    .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.NationalInsuranceNumber.key)
+                else controllers.add.routes.NationalInsuranceNumberYesNoController.onPageLoadWithId(flowId, mode)
             )
           )
             .withVisuallyHiddenText(messages("nationalInsuranceNumberYesNo.change.hidden"))

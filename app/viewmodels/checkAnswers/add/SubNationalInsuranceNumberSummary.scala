@@ -46,7 +46,12 @@ object SubNationalInsuranceNumberSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            changeUrl.getOrElse(controllers.add.routes.SubNationalInsuranceNumberController.onPageLoad(mode).url)
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              controllers.add.routes.SubNationalInsuranceNumberController.onPageLoad(mode),
+              flowId => controllers.add.routes.SubNationalInsuranceNumberController.onPageLoadWithId(flowId, mode)
+            )
           )
             .withVisuallyHiddenText(messages("subNationalInsuranceNumber.change.hidden"))
             .withAttribute("id" -> "sub-national-insurance-number")

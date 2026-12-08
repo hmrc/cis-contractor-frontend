@@ -64,7 +64,12 @@ object IndividualNamesOptionsSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(controllers.add.routes.IndividualNamesOptionsController.onPageLoad(mode).url)
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
+                controllers.add.routes.IndividualNamesOptionsController.onPageLoad(mode),
+                flowId => controllers.add.routes.IndividualNamesOptionsController.onPageLoadWithId(flowId, mode)
+              )
             )
               .withVisuallyHiddenText(messages("individualNamesOptions.change.hidden"))
               .withAttribute("id" -> "individual-names-options")

@@ -46,8 +46,8 @@ object CreateSubmissionForVerificationRequestBuilder {
     val cisId = subJourneyId.map(id => ua.get(VerifyCisIdQuery(id))).getOrElse(ua.get(CisIdQuery))
 
     val currentPage = (subJourneyId, namespace) match {
-      case (Some(id), Some(namespace)) => CurrentVerificationBatchResponsePage(id)
-      case _                           => CurrentVerificationBatchResponsePage
+      case (Some(id), _) => CurrentVerificationBatchResponsePage(id)
+      case _             => CurrentVerificationBatchResponsePage
     }
 
     for {

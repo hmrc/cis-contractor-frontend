@@ -46,7 +46,12 @@ object IndividualEmailAddressSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            changeUrl.getOrElse(controllers.add.routes.IndividualEmailAddressController.onPageLoad(mode).url)
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              controllers.add.routes.IndividualEmailAddressController.onPageLoad(mode),
+              flowId => controllers.add.routes.IndividualEmailAddressController.onPageLoadWithId(flowId, mode)
+            )
           )
             .withVisuallyHiddenText(messages("individualEmailAddress.change.hidden"))
             .withAttribute("id" -> "individual-email-address")

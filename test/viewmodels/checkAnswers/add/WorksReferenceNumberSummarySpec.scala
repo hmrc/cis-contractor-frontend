@@ -120,7 +120,8 @@ class WorksReferenceNumberSummarySpec extends AnyFreeSpec with Matchers with Cya
           .success
           .value
 
-      val maybeRow = WorksReferenceNumberSummary.row(answers)
+      val maybeRow =
+        WorksReferenceNumberSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
       maybeRow shouldBe defined
 
       val row = maybeRow.value
@@ -153,7 +154,8 @@ class WorksReferenceNumberSummarySpec extends AnyFreeSpec with Matchers with Cya
           .success
           .value
 
-      val maybeRow = WorksReferenceNumberSummary.row(answers, AmendMode)
+      val maybeRow =
+        WorksReferenceNumberSummary.row(answers, AmendMode, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
       maybeRow shouldBe defined
 
       val row = maybeRow.value
@@ -181,7 +183,11 @@ class WorksReferenceNumberSummarySpec extends AnyFreeSpec with Matchers with Cya
 
     "must return None when the answer does not exist" in {
       val answers = UserAnswers("test-id")
-      WorksReferenceNumberSummary.row(answers) shouldBe None
+      WorksReferenceNumberSummary.row(
+        answers,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      ) shouldBe None
     }
   }
 

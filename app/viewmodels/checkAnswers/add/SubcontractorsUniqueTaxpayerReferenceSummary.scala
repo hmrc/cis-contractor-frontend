@@ -52,8 +52,12 @@ object SubcontractorsUniqueTaxpayerReferenceSummary {
           Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
-                controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoad(mode).url
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
+                controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoad(mode),
+                flowId =>
+                  controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("subcontractorsUniqueTaxpayerReference.change.hidden"))

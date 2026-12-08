@@ -146,7 +146,8 @@ class IndividualEmailAddressSummarySpec extends AnyFreeSpec with Matchers with C
           .success
           .value
 
-      val maybeRow = IndividualEmailAddressSummary.row(answers)
+      val maybeRow =
+        IndividualEmailAddressSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
 
       maybeRow shouldBe defined
 
@@ -181,7 +182,12 @@ class IndividualEmailAddressSummarySpec extends AnyFreeSpec with Matchers with C
           .success
           .value
 
-      val maybeRow = IndividualEmailAddressSummary.row(answers, AmendMode)
+      val maybeRow = IndividualEmailAddressSummary.row(
+        answers,
+        AmendMode,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      )
 
       maybeRow shouldBe defined
 
@@ -212,7 +218,11 @@ class IndividualEmailAddressSummarySpec extends AnyFreeSpec with Matchers with C
 
       val answers = UserAnswers("test-id")
 
-      IndividualEmailAddressSummary.row(answers) shouldBe None
+      IndividualEmailAddressSummary.row(
+        answers,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      ) shouldBe None
     }
 
     "must HTML-escape special characters correctly (single encoding only)" in {
@@ -225,7 +235,8 @@ class IndividualEmailAddressSummarySpec extends AnyFreeSpec with Matchers with C
           .success
           .value
 
-      val row = IndividualEmailAddressSummary.row(answers).value
+      val row =
+        IndividualEmailAddressSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor)).value
 
       val html = extractHtml(row)
 

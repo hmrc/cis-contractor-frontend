@@ -136,7 +136,11 @@ class AddIndividualContactMethodsYesNoSummarySpec extends AnyFreeSpec with Match
         .success
         .value
 
-      val maybeRow: Option[SummaryListRow] = AddIndividualContactMethodsYesNoSummary.row(answers)
+      val maybeRow: Option[SummaryListRow] = AddIndividualContactMethodsYesNoSummary.row(
+        answers,
+        subJourneyId = Some(id),
+        namespace = Some(AmendSubcontractor)
+      )
       maybeRow shouldBe defined
 
       val row =
@@ -170,7 +174,12 @@ class AddIndividualContactMethodsYesNoSummarySpec extends AnyFreeSpec with Match
         .success
         .value
 
-      val maybeRow: Option[SummaryListRow] = AddIndividualContactMethodsYesNoSummary.row(answers, AmendMode)
+      val maybeRow: Option[SummaryListRow] = AddIndividualContactMethodsYesNoSummary.row(
+        answers,
+        AmendMode,
+        subJourneyId = Some(id),
+        namespace = Some(AmendSubcontractor)
+      )
       maybeRow shouldBe defined
 
       val row =
@@ -206,7 +215,11 @@ class AddIndividualContactMethodsYesNoSummarySpec extends AnyFreeSpec with Match
         .success
         .value
 
-      val maybeRow: Option[SummaryListRow] = AddIndividualContactMethodsYesNoSummary.row(answers)
+      val maybeRow: Option[SummaryListRow] = AddIndividualContactMethodsYesNoSummary.row(
+        answers,
+        subJourneyId = Some(id),
+        namespace = Some(AmendSubcontractor)
+      )
       maybeRow shouldBe defined
 
       val row           = maybeRow.value
@@ -216,7 +229,11 @@ class AddIndividualContactMethodsYesNoSummarySpec extends AnyFreeSpec with Match
 
     "must return None when the answer does not exist" in {
       val answers = UserAnswers("test-id")
-      AddIndividualContactMethodsYesNoSummary.row(answers) shouldBe None
+      AddIndividualContactMethodsYesNoSummary.row(
+        answers,
+        subJourneyId = Some(id),
+        namespace = Some(AmendSubcontractor)
+      ) shouldBe None
     }
   }
 

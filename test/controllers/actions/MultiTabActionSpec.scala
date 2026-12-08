@@ -240,7 +240,7 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
 
     "sends the user to Journey Recovery when add cisId is present but amend cisId is missing" in {
       val service = mock[CisTaxpayerService]
-      val answers = emptyUserAnswers.set(CisIdQuery(flowId.toString, AmendSubcontractor), cisId).success.value
+      val answers = emptyUserAnswers.set(CisIdQuery(flowId.toString, AddSubcontractor), cisId).success.value
 
       val result = new MultiTabAction(service)
         .forJourney(flowId, AmendSubcontractor)

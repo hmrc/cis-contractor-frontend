@@ -49,12 +49,18 @@ object AddIndividualContactMethodsYesNoSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            changeUrl.getOrElse(
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
               if answer && mode == AmendMode then
                 controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
                   .onPageLoad(AmendIndividualRemoveDetail.ContactDetails.key)
-                  .url
-              else controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoad(mode).url
+              else controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoad(mode),
+              flowId =>
+                if answer && mode == AmendMode then
+                  controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                    .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.ContactDetails.key)
+                else controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, mode)
             )
           )
             .withVisuallyHiddenText(messages("addIndividualContactMethodsYesNo.change.hidden"))

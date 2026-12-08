@@ -50,12 +50,18 @@ object SubAddressYesNoSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            changeUrl.getOrElse(
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
               if answer && mode == AmendMode then
                 controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
                   .onPageLoad(AmendIndividualRemoveDetail.Address.key)
-                  .url
-              else controllers.add.routes.SubAddressYesNoController.onPageLoad(mode).url
+              else controllers.add.routes.SubAddressYesNoController.onPageLoad(mode),
+              flowId =>
+                if answer && mode == AmendMode then
+                  controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                    .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.Address.key)
+                else controllers.add.routes.SubAddressYesNoController.onPageLoadWithId(flowId, mode)
             )
           )
             .withVisuallyHiddenText(messages("subAddressYesNo.change.hidden"))

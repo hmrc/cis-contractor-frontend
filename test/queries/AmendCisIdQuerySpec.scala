@@ -47,7 +47,7 @@ class AmendCisIdQuerySpec extends AnyFreeSpec with Matchers with SpecBase {
         )
       )
       ua.get(AmendCisIdQuery(id)) mustBe Some(testCisId)
-      ua.get(CisIdQuery(id, AmendSubcontractor)) mustBe None
+      ua.get(CisIdQuery(id, AmendSubcontractor)) mustBe Some(testCisId)
     }
   }
 }

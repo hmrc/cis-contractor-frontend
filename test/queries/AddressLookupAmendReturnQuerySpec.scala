@@ -100,7 +100,10 @@ class AddressLookupAmendReturnQuerySpec extends AnyFreeSpec with Matchers with S
     val namespace = AmendSubcontractor
 
     "must have the correct JSON path" in {
-      AddressLookupAmendReturnQuery.path mustEqual (JsPath \ AmendSubcontractor.key \ id \ "addressLookupAmendReturn")
+      AddressLookupAmendReturnQuery(
+        id,
+        namespace
+      ).path mustEqual (JsPath \ AmendSubcontractor.key \ id \ "addressLookupAmendReturn")
     }
 
     "must set the flag to true" in {
@@ -109,7 +112,11 @@ class AddressLookupAmendReturnQuerySpec extends AnyFreeSpec with Matchers with S
         .success
         .value
 
-      ua.data mustBe Json.obj("addressLookupAmendReturn" -> true)
+      ua.data mustBe Json.obj(
+        AmendSubcontractor.key -> Json.obj(
+          id -> Json.obj("addressLookupAmendReturn" -> true)
+        )
+      )
     }
 
     "must set the flag to false" in {
@@ -118,7 +125,11 @@ class AddressLookupAmendReturnQuerySpec extends AnyFreeSpec with Matchers with S
         .success
         .value
 
-      ua.data mustBe Json.obj("addressLookupAmendReturn" -> false)
+      ua.data mustBe Json.obj(
+        AmendSubcontractor.key -> Json.obj(
+          id -> Json.obj("addressLookupAmendReturn" -> false)
+        )
+      )
     }
 
     "must get the flag when set to true" in {

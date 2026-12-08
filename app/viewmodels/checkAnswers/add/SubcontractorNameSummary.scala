@@ -55,7 +55,12 @@ object SubcontractorNameSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            changeUrl.getOrElse(controllers.add.routes.SubcontractorNameController.onPageLoad(mode).url)
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              controllers.add.routes.SubcontractorNameController.onPageLoad(mode),
+              flowId => controllers.add.routes.SubcontractorNameController.onPageLoadWithId(flowId, mode)
+            )
           ).withVisuallyHiddenText(messages("subcontractorName.change.hidden"))
             .withAttribute("id" -> "subcontractor-name")
         )

@@ -154,7 +154,7 @@ class SubcontractorNameSummarySpec extends AnyFreeSpec with Matchers with CyaEnc
 
   "SubcontractorNameSummary.row with id" - {
     val flowId = UUID.randomUUID()
-    val id     = "testId"
+    val id     = flowId.toString
 
     "must return a SummaryListRow when the answer exists" in {
 
@@ -170,7 +170,7 @@ class SubcontractorNameSummarySpec extends AnyFreeSpec with Matchers with CyaEnc
           .success
           .value
 
-      val row = SubcontractorNameSummary.row(answers).value
+      val row = SubcontractorNameSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor)).value
 
       row.key.content.asHtml.toString should include(
         messages("subcontractorName.checkYourAnswersLabel")
@@ -212,7 +212,9 @@ class SubcontractorNameSummarySpec extends AnyFreeSpec with Matchers with CyaEnc
           .success
           .value
 
-      val row = SubcontractorNameSummary.row(answers, AmendMode).value
+      val row = SubcontractorNameSummary
+        .row(answers, AmendMode, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
+        .value
 
       row.key.content.asHtml.toString should include(
         messages("subcontractorName.checkYourAnswersLabel")
@@ -244,7 +246,7 @@ class SubcontractorNameSummarySpec extends AnyFreeSpec with Matchers with CyaEnc
 
       val answers = UserAnswers("test-id")
 
-      SubcontractorNameSummary.row(answers) shouldBe None
+      SubcontractorNameSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor)) shouldBe None
     }
 
     "must HTML-escape special characters correctly (single encoding only)" in {
@@ -261,7 +263,7 @@ class SubcontractorNameSummarySpec extends AnyFreeSpec with Matchers with CyaEnc
           .success
           .value
 
-      val row = SubcontractorNameSummary.row(answers).value
+      val row = SubcontractorNameSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor)).value
 
       val html = extractHtml(row)
 

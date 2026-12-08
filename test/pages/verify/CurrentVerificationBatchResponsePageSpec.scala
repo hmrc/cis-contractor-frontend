@@ -18,7 +18,7 @@ package pages.verify
 
 import base.SpecBase
 import models.response.GetCurrentVerificationBatchResponse
-import play.api.libs.json.Json
+import play.api.libs.json.{JsPath, Json}
 
 class CurrentVerificationBatchResponsePageSpec extends SpecBase {
   "CurrentVerificationBatchResponsePage" - {
@@ -86,7 +86,7 @@ class CurrentVerificationBatchResponsePageSpec extends SpecBase {
     val id = "testId"
 
     "must have the correct path" in {
-      CurrentVerificationBatchResponsePage(id).path.toString mustBe "/currentVerificationBatchResponse"
+      CurrentVerificationBatchResponsePage(id).path mustBe (JsPath \ "verify" \ id \ "currentVerificationBatchResponse")
     }
 
     "must be able to set and get a value" in {

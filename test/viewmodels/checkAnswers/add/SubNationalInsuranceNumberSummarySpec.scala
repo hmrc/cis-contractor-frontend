@@ -137,7 +137,8 @@ class SubNationalInsuranceNumberSummarySpec extends AnyFreeSpec with Matchers wi
           .success
           .value
 
-      val maybeRow = SubNationalInsuranceNumberSummary.row(answers)
+      val maybeRow =
+        SubNationalInsuranceNumberSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
       maybeRow shouldBe defined
 
       val row = maybeRow.value
@@ -170,7 +171,12 @@ class SubNationalInsuranceNumberSummarySpec extends AnyFreeSpec with Matchers wi
           .success
           .value
 
-      val maybeRow = SubNationalInsuranceNumberSummary.row(answers, AmendMode)
+      val maybeRow = SubNationalInsuranceNumberSummary.row(
+        answers,
+        AmendMode,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      )
       maybeRow shouldBe defined
 
       val row = maybeRow.value
@@ -198,7 +204,11 @@ class SubNationalInsuranceNumberSummarySpec extends AnyFreeSpec with Matchers wi
 
     "must return None when the answer does not exist" in {
       val answers = UserAnswers("test-id")
-      SubNationalInsuranceNumberSummary.row(answers) shouldBe None
+      SubNationalInsuranceNumberSummary.row(
+        answers,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      ) shouldBe None
     }
 
     "must HTML-escape special characters correctly (single encoding only)" in {
@@ -211,7 +221,9 @@ class SubNationalInsuranceNumberSummarySpec extends AnyFreeSpec with Matchers wi
           .success
           .value
 
-      val row = SubNationalInsuranceNumberSummary.row(answers).value
+      val row = SubNationalInsuranceNumberSummary
+        .row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
+        .value
 
       val html = extractHtml(row)
 

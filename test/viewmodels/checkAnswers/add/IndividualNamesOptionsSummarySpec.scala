@@ -180,7 +180,8 @@ class IndividualNamesOptionsSummarySpec extends SpecBase with Matchers {
           .success
           .value
 
-      val result = IndividualNamesOptionsSummary.row(answers)
+      val result =
+        IndividualNamesOptionsSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
 
       result mustBe defined
 
@@ -226,7 +227,12 @@ class IndividualNamesOptionsSummarySpec extends SpecBase with Matchers {
           .success
           .value
 
-      val result = IndividualNamesOptionsSummary.row(answers, AmendMode)
+      val result = IndividualNamesOptionsSummary.row(
+        answers,
+        AmendMode,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      )
 
       result mustBe defined
 
@@ -269,7 +275,8 @@ class IndividualNamesOptionsSummarySpec extends SpecBase with Matchers {
           .success
           .value
 
-      val result = IndividualNamesOptionsSummary.row(answers)
+      val result =
+        IndividualNamesOptionsSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
 
       result mustBe defined
 
@@ -288,7 +295,12 @@ class IndividualNamesOptionsSummarySpec extends SpecBase with Matchers {
           .success
           .value
 
-      val result = IndividualNamesOptionsSummary.row(answers, AmendMode)
+      val result = IndividualNamesOptionsSummary.row(
+        answers,
+        AmendMode,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      )
 
       result mustBe defined
 

@@ -18,7 +18,7 @@ package viewmodels.checkAnswers.add
 
 import controllers.add.routes
 import helpers.CyaEncodingSpecHelper
-import models.JourneyNamespace.{AddSubcontractor, AmendSubcontractor}
+import models.JourneyNamespace.AddSubcontractor
 import models.{AmendMode, CheckMode, UserAnswers}
 import org.scalatest.OptionValues.convertOptionToValuable
 import org.scalatest.TryValues.convertTryToSuccessOrFailure
@@ -174,7 +174,7 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
         answers,
         mode = CheckMode,
         showActions = true,
-        changeUrl = Some(testUrlStr),
+        changeUrl = None,
         Some(id),
         Some(AddSubcontractor)
       )
@@ -216,9 +216,9 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
         answers,
         mode = AmendMode,
         showActions = true,
-        changeUrl = Some(testUrlStr),
+        changeUrl = None,
         Some(id),
-        Some(AmendSubcontractor)
+        Some(AddSubcontractor)
       )
       maybeRow shouldBe defined
 

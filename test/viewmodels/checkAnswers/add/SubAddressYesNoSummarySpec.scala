@@ -134,7 +134,8 @@ class SubAddressYesNoSummarySpec extends AnyFreeSpec with Matchers {
         .success
         .value
 
-      val maybeRow: Option[SummaryListRow] = SubAddressYesNoSummary.row(answers)
+      val maybeRow: Option[SummaryListRow] =
+        SubAddressYesNoSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
       maybeRow shouldBe defined
 
       val row =
@@ -166,7 +167,8 @@ class SubAddressYesNoSummarySpec extends AnyFreeSpec with Matchers {
         .success
         .value
 
-      val maybeRow: Option[SummaryListRow] = SubAddressYesNoSummary.row(answers, AmendMode)
+      val maybeRow: Option[SummaryListRow] =
+        SubAddressYesNoSummary.row(answers, AmendMode, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
       maybeRow shouldBe defined
 
       val row =
@@ -201,7 +203,8 @@ class SubAddressYesNoSummarySpec extends AnyFreeSpec with Matchers {
         .success
         .value
 
-      val maybeRow: Option[SummaryListRow] = SubAddressYesNoSummary.row(answers)
+      val maybeRow: Option[SummaryListRow] =
+        SubAddressYesNoSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
       maybeRow shouldBe defined
 
       val row           = maybeRow.value
@@ -211,7 +214,7 @@ class SubAddressYesNoSummarySpec extends AnyFreeSpec with Matchers {
 
     "must return None when the answer does not exist" in {
       val answers = UserAnswers("test-id")
-      SubAddressYesNoSummary.row(answers) shouldBe None
+      SubAddressYesNoSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor)) shouldBe None
     }
   }
 

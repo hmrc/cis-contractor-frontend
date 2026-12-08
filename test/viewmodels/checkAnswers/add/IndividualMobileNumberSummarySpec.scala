@@ -136,7 +136,8 @@ class IndividualMobileNumberSummarySpec extends AnyFreeSpec with Matchers with C
           .success
           .value
 
-      val maybeRow = IndividualMobileNumberSummary.row(answers)
+      val maybeRow =
+        IndividualMobileNumberSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
       maybeRow shouldBe defined
 
       val row = maybeRow.value
@@ -169,7 +170,12 @@ class IndividualMobileNumberSummarySpec extends AnyFreeSpec with Matchers with C
           .success
           .value
 
-      val maybeRow = IndividualMobileNumberSummary.row(answers, AmendMode)
+      val maybeRow = IndividualMobileNumberSummary.row(
+        answers,
+        AmendMode,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      )
       maybeRow shouldBe defined
 
       val row = maybeRow.value
@@ -197,7 +203,11 @@ class IndividualMobileNumberSummarySpec extends AnyFreeSpec with Matchers with C
 
     "must return None when the answer does not exist" in {
       val answers = UserAnswers("test-id")
-      IndividualMobileNumberSummary.row(answers) shouldBe None
+      IndividualMobileNumberSummary.row(
+        answers,
+        subJourneyId = Some(id),
+        namespace = Some(AddSubcontractor)
+      ) shouldBe None
     }
 
     "must HTML-escape special characters correctly (single encoding only)" in {
@@ -210,7 +220,8 @@ class IndividualMobileNumberSummarySpec extends AnyFreeSpec with Matchers with C
           .success
           .value
 
-      val row = IndividualMobileNumberSummary.row(answers).value
+      val row =
+        IndividualMobileNumberSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor)).value
 
       val html = extractHtml(row)
 

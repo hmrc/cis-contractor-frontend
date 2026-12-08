@@ -311,7 +311,13 @@ class AmendTrustRemoveDetailYesNoPageSpec extends PageBehaviours {
     }
 
     Seq(
-      ("utr", TrustUtrPage, TrustUtrYesNoPage, AmendTrustRemoveDetail.Utr, "7777777777"),
+      (
+        "utr",
+        TrustUtrPage(id, journeyNamespace),
+        TrustUtrYesNoPage(id, journeyNamespace),
+        AmendTrustRemoveDetail.Utr,
+        "7777777777"
+      ),
       (
         "works-reference-number",
         TrustWorksReferencePage(id, journeyNamespace),

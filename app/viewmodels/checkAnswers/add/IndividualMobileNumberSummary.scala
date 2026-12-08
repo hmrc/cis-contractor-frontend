@@ -46,7 +46,12 @@ object IndividualMobileNumberSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            changeUrl.getOrElse(controllers.add.routes.IndividualMobileNumberController.onPageLoad(mode).url)
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              controllers.add.routes.IndividualMobileNumberController.onPageLoad(mode),
+              flowId => controllers.add.routes.IndividualMobileNumberController.onPageLoadWithId(flowId, mode)
+            )
           )
             .withVisuallyHiddenText(messages("individualMobileNumber.change.hidden"))
             .withAttribute("id" -> "individual-mobile-number")

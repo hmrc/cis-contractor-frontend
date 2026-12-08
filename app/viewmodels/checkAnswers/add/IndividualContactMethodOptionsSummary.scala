@@ -56,7 +56,12 @@ object IndividualContactMethodOptionsSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            changeUrl.getOrElse(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(mode).url)
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(mode),
+              flowId => controllers.add.routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, mode)
+            )
           )
             .withVisuallyHiddenText(messages("individualContactMethodOptions.change.hidden"))
             .withAttribute("id" -> "individual-methods-of-contact")
