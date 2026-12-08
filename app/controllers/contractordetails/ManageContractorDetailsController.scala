@@ -20,7 +20,7 @@ import controllers.AgentClientChecks
 import controllers.actions.*
 import controllers.helpers.ContractorDetailsPopulator
 import models.{NormalMode, Scheme, UserAnswers}
-import pages.contractordetails.{ContractorSchemePage, ContractorDetailsValidationTargetPage}
+import pages.contractordetails.{ContractorDetailsValidationTargetPage, ContractorSchemePage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -50,7 +50,6 @@ class ManageContractorDetailsController @Inject() (
     with I18nSupport
     with Logging
     with AgentClientChecks {
-
 
   def onPageLoad(target: Option[String] = None): Action[AnyContent] =
     (identify andThen getData).async { implicit request =>
@@ -118,30 +117,29 @@ class ManageContractorDetailsController @Inject() (
     }
 
   def onPageLoadStart(
-                       cisId: String,
-                       target: Option[String] = None
-                     ): Action[AnyContent] =
-    (identify andThen multiTabAction.forStart(cisId) andThen getData).async {
-      implicit request =>
+    cisId: String,
+    target: Option[String] = None
+  ): Action[AnyContent] =
+    (identify andThen multiTabAction.forStart(cisId) andThen getData).async { implicit request =>
 
-        val userAnswers =
-          request.userAnswers.getOrElse(UserAnswers(request.userId))
+      val userAnswers =
+        request.userAnswers.getOrElse(UserAnswers(request.userId))
 
-        val flowId = UUID.randomUUID()
-        val id     = flowId.toString
+      val flowId = UUID.randomUUID()
+      val id     = flowId.toString
 
-        Future
-          .fromTry(
-            userAnswers.set(ContractorDetailsCisIdQuery(id), cisId)
-          )
-          .flatMap { updatedAnswers =>
-            sessionRepository.set(updatedAnswers).map { _ =>
-              Redirect(
-                routes.ManageContractorDetailsController
-                  .onPageLoadWithId(flowId, target)
-              )
-            }
+      Future
+        .fromTry(
+          userAnswers.set(ContractorDetailsCisIdQuery(id), cisId)
+        )
+        .flatMap { updatedAnswers =>
+          sessionRepository.set(updatedAnswers).map { _ =>
+            Redirect(
+              routes.ManageContractorDetailsController
+                .onPageLoadWithId(flowId, target)
+            )
           }
+        }
     }
 
   def onPageLoadWithId(flowId: UUID, target: Option[String] = None): Action[AnyContent] =
@@ -149,7 +147,7 @@ class ManageContractorDetailsController @Inject() (
       implicit request =>
 
         val userAnswers = request.userAnswers
-        val id = flowId.toString
+        val id          = flowId.toString
 
         (userAnswers.remove(ContractorDetailsValidationTargetPage(id)) match {
           case Failure(error) =>
@@ -198,15 +196,14 @@ class ManageContractorDetailsController @Inject() (
         }
     }
 
-
   private def getCisId(
-                        userAnswers: UserAnswers,
-                        flowId: Option[UUID] = None
-                      ): Future[String] = {
+    userAnswers: UserAnswers,
+    flowId: Option[UUID] = None
+  ): Future[String] = {
 
     val cisIdQuery = flowId match {
       case Some(id) => ContractorDetailsCisIdQuery(id.toString)
-      case None => CisIdQuery
+      case None     => CisIdQuery
     }
 
     userAnswers.get(cisIdQuery) match {
@@ -221,7 +218,7 @@ class ManageContractorDetailsController @Inject() (
   }
 
   private def shouldRedirectToCheckAnswers(
-                                            scheme: Scheme
-                                          ): Boolean =
+    scheme: Scheme
+  ): Boolean =
     scheme.utr.exists(_.trim.nonEmpty)
 }

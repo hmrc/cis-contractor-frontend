@@ -103,10 +103,10 @@ class RemoveDetailYesNoController @Inject() (
     }
 
   def onPageLoadWithId(
-                        flowId: UUID,
-                        contractorDetail: String,
-                        target: Option[String] = None
-                      ): Action[AnyContent] =
+    flowId: UUID,
+    contractorDetail: String,
+    target: Option[String] = None
+  ): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
       implicit request =>
         withValidDetail(contractorDetail) {
@@ -129,10 +129,10 @@ class RemoveDetailYesNoController @Inject() (
     }
 
   def onSubmitWithId(
-                      flowId: UUID,
-                      contractorDetail: String,
-                      target: Option[String] = None
-                    ): Action[AnyContent] =
+    flowId: UUID,
+    contractorDetail: String,
+    target: Option[String] = None
+  ): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
       implicit request =>
         withValidDetail(contractorDetail) {

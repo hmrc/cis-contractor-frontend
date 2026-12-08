@@ -27,10 +27,10 @@ import viewmodels.implicits.*
 object AddEmailAddressYesNoSummary {
 
   def row(
-           answers: UserAnswers,
-           id: Option[String] = None,
-           target: Option[String] = None
-         )(implicit messages: Messages): Option[SummaryListRow] = {
+    answers: UserAnswers,
+    id: Option[String] = None,
+    target: Option[String] = None
+  )(implicit messages: Messages): Option[SummaryListRow] = {
 
     val answer =
       id.map(tabId => answers.get(AddEmailAddressYesNoPage(tabId)))

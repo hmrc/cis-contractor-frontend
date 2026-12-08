@@ -45,7 +45,7 @@ class ContractorDetailsController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   view: ContractorDetailsView
 )(implicit ec: ExecutionContext)
-  extends FrontendBaseController
+    extends FrontendBaseController
     with I18nSupport
     with Logging {
 
@@ -75,63 +75,60 @@ class ContractorDetailsController @Inject() (
     }
 
   def onSubmitStart(cisId: String): Action[AnyContent] =
-    (identify andThen multiTabAction.forStart(cisId) andThen getData).async {
-      implicit request =>
+    (identify andThen multiTabAction.forStart(cisId) andThen getData).async { implicit request =>
 
-        val answers = request.userAnswers.getOrElse(UserAnswers(request.userId))
+      val answers = request.userAnswers.getOrElse(UserAnswers(request.userId))
 
-        val flowId = UUID.randomUUID()
-        val id     = flowId.toString
+      val flowId = UUID.randomUUID()
+      val id     = flowId.toString
 
-        (for {
-          scheme <- contractorDetailsService.getScheme(cisId)
+      (for {
+        scheme <- contractorDetailsService.getScheme(cisId)
 
-          answersWithCisId <- Future.fromTry(
-            answers.set(ContractorDetailsCisIdQuery(id), cisId)
-          )
+        answersWithCisId <- Future.fromTry(
+                              answers.set(ContractorDetailsCisIdQuery(id), cisId)
+                            )
 
-          answersWithScheme <- Future.fromTry(
-            answersWithCisId.set(ContractorSchemePage(id), scheme)
-          )
+        answersWithScheme <- Future.fromTry(
+                               answersWithCisId.set(ContractorSchemePage(id), scheme)
+                             )
 
-          updatedAnswers <-
-            if (scheme.utr.exists(_.trim.nonEmpty)) {
-              Future.fromTry(
-                ContractorDetailsPopulator.populate(
-                  answersWithScheme,
-                  scheme,
-                  id
-                )
-              )
-            } else {
-              Future.successful(answersWithScheme)
-            }
-
-          _ <- sessionRepository.set(updatedAnswers)
-
-        } yield {
+        updatedAnswers <-
           if (scheme.utr.exists(_.trim.nonEmpty)) {
-            Redirect(
-              routes.ContractorDetailsCheckAnswersController
-                .onPageLoadWithId(flowId)
+            Future.fromTry(
+              ContractorDetailsPopulator.populate(
+                answersWithScheme,
+                scheme,
+                id
+              )
             )
           } else {
-            Redirect(
-              routes.ContractorUtrController
-                .onPageLoadWithId(flowId, NormalMode)
-            )
+            Future.successful(answersWithScheme)
           }
-        }).recover {
-          case NonFatal(error) =>
-            logger.error(
-              "[ContractorDetailsController][onSubmitStart] Failed to initialise contractor details journey",
-              error
-            )
 
-            Redirect(
-              controllers.routes.JourneyRecoveryController.onPageLoad()
-            )
-        }
+        _ <- sessionRepository.set(updatedAnswers)
+
+      } yield
+        if (scheme.utr.exists(_.trim.nonEmpty)) {
+          Redirect(
+            routes.ContractorDetailsCheckAnswersController
+              .onPageLoadWithId(flowId)
+          )
+        } else {
+          Redirect(
+            routes.ContractorUtrController
+              .onPageLoadWithId(flowId, NormalMode)
+          )
+        }).recover { case NonFatal(error) =>
+        logger.error(
+          "[ContractorDetailsController][onSubmitStart] Failed to initialise contractor details journey",
+          error
+        )
+
+        Redirect(
+          controllers.routes.JourneyRecoveryController.onPageLoad()
+        )
+      }
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
