@@ -27,9 +27,10 @@ import viewmodels.implicits.*
 object AddSchemeNameYesNoSummary {
 
   def row(
-    answers: UserAnswers,
-    subJourneyId: Option[String] = None
-  )(implicit messages: Messages): Option[SummaryListRow] = {
+           answers: UserAnswers,
+           subJourneyId: Option[String] = None,
+           target: Option[String] = None
+         )(implicit messages: Messages): Option[SummaryListRow] = {
 
     val answer =
       subJourneyId
@@ -52,7 +53,7 @@ object AddSchemeNameYesNoSummary {
           subJourneyId
             .map(id =>
               controllers.contractordetails.routes.RemoveDetailYesNoController
-                .onPageLoadWithId(UUID.fromString(id), "scheme-name")
+                .onPageLoadWithId(UUID.fromString(id), "scheme-name", target)
                 .url
             )
             .getOrElse(

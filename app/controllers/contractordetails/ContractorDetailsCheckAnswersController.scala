@@ -131,9 +131,17 @@ class ContractorDetailsCheckAnswersController @Inject() (
 
               val summaryRows = Seq(
                 ContractorUtrSummary.row(ua, subJourneyId = Some(id)),
-                AddSchemeNameYesNoSummary.row(ua, subJourneyId = Some(id)),
+                AddSchemeNameYesNoSummary.row(
+                  ua,
+                  subJourneyId = Some(id),
+                  target = validTarget(target)
+                ),
                 SchemeNameSummary.row(ua, subJourneyId = Some(id)),
-                AddEmailAddressYesNoSummary.row(ua, id = Some(id)),
+                AddEmailAddressYesNoSummary.row(
+                  ua,
+                  id = Some(id),
+                  target = validTarget(target)
+                ),
                 EnterContractorEmailAddressSummary.row(ua, subJourneyId = Some(id))
               ).flatten
 

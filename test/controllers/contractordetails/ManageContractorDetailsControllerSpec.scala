@@ -423,8 +423,7 @@ class ManageContractorDetailsControllerSpec extends SpecBase with MockitoSugar {
         val savedAnswers =
           userAnswersCaptor.getAllValues.asScala.last
 
-        savedAnswers.get(ContractorDetailsValidationTargetPage) mustBe
-          Some(ContractorDetailsValidationTarget.FileNilReturn)
+        savedAnswers.get(ContractorDetailsValidationTargetPage) mustBe None
 
         savedAnswers.get(ContractorSchemePage) mustBe Some(schemeWithUtr)
       }

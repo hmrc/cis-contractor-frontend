@@ -27,9 +27,10 @@ import viewmodels.implicits.*
 object AddEmailAddressYesNoSummary {
 
   def row(
-    answers: UserAnswers,
-    id: Option[String] = None
-  )(implicit messages: Messages): Option[SummaryListRow] = {
+           answers: UserAnswers,
+           id: Option[String] = None,
+           target: Option[String] = None
+         )(implicit messages: Messages): Option[SummaryListRow] = {
 
     val answer =
       id.map(tabId => answers.get(AddEmailAddressYesNoPage(tabId)))
@@ -47,7 +48,7 @@ object AddEmailAddressYesNoSummary {
         if (value && contractorScheme.exists(_.utr.exists(_.trim.nonEmpty))) {
           id.map(tabId =>
             controllers.contractordetails.routes.RemoveDetailYesNoController
-              .onPageLoadWithId(UUID.fromString(tabId), "email-address")
+              .onPageLoadWithId(UUID.fromString(tabId), "email-address", target)
               .url
           ).getOrElse(
             controllers.contractordetails.routes.RemoveDetailYesNoController
