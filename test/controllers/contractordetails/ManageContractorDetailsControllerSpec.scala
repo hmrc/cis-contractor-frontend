@@ -16,27 +16,28 @@
 
 package controllers.contractordetails
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import models.contractordetails.ContractorDetailsValidationTarget
 import models.{Scheme, UserAnswers}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{atLeastOnce, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.contractordetails.{ContractorDetailsValidationTargetPage, ContractorSchemePage}
+import pages.contractordetails.{ContractorDetailsCheckAnswersTargetPage, ContractorDetailsValidationTargetPage, ContractorSchemePage}
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.{CisIdQuery, ContractorDetailsCisIdQuery}
 import repositories.SessionRepository
 import services.{CisManageService, ContractorDetailsService}
 import uk.gov.hmrc.http.HeaderCarrier
 
+import java.util.UUID
 import scala.concurrent.Future
 import scala.jdk.CollectionConverters.*
 
-class ManageContractorDetailsControllerSpec extends SpecBase with MockitoSugar {
+class ManageContractorDetailsControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
 
   private val mockContractorDetailsService =
     mock[ContractorDetailsService]
@@ -426,6 +427,45 @@ class ManageContractorDetailsControllerSpec extends SpecBase with MockitoSugar {
         savedAnswers.get(ContractorDetailsValidationTargetPage) mustBe None
 
         savedAnswers.get(ContractorSchemePage) mustBe Some(schemeWithUtr)
+      }
+    }
+
+    "must clear a stale check answers target when re-entering a flow by ID without a target" in {
+
+      val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val id     = flowId.toString
+
+      // Must match FakeCisTaxpayerService.taxpayer.uniqueId
+      val userAnswers =
+        emptyUserAnswers
+          .set(ContractorDetailsCisIdQuery(id), "AB12")
+          .success
+          .value
+          .set(ContractorDetailsCheckAnswersTargetPage(id), "manageYourCisReturn")
+          .success
+          .value
+
+      when(mockContractorDetailsService.getScheme(any[String])(any()))
+        .thenReturn(Future.successful(schemeWithUtr))
+      when(mockSessionRepository.set(any[UserAnswers]))
+        .thenReturn(Future.successful(true))
+
+      val application =
+        applicationWith(userAnswers, mockContractorDetailsService, mockSessionRepository).build()
+
+      running(application) {
+        val result =
+          route(
+            application,
+            FakeRequest(GET, routes.ManageContractorDetailsController.onPageLoadWithId(flowId).url)
+          ).value
+
+        status(result) mustBe SEE_OTHER
+
+        val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+        verify(mockSessionRepository, atLeastOnce()).set(captor.capture())
+
+        captor.getAllValues.asScala.last.get(ContractorDetailsCheckAnswersTargetPage(id)) mustBe None
       }
     }
   }

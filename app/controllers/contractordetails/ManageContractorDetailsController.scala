@@ -20,7 +20,7 @@ import controllers.AgentClientChecks
 import controllers.actions.*
 import controllers.helpers.ContractorDetailsPopulator
 import models.{NormalMode, Scheme, UserAnswers}
-import pages.contractordetails.{ContractorDetailsValidationTargetPage, ContractorSchemePage}
+import pages.contractordetails.{ContractorDetailsCheckAnswersTargetPage, ContractorDetailsValidationTargetPage, ContractorSchemePage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -149,7 +149,9 @@ class ManageContractorDetailsController @Inject() (
         val userAnswers = request.userAnswers
         val id          = flowId.toString
 
-        (userAnswers.remove(ContractorDetailsValidationTargetPage(id)) match {
+        (userAnswers
+          .remove(ContractorDetailsValidationTargetPage(id))
+          .flatMap(_.remove(ContractorDetailsCheckAnswersTargetPage(id))) match {
           case Failure(error) =>
             Future.failed(error)
 
