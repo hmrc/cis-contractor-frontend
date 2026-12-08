@@ -30,7 +30,7 @@ class CompanyMobileNumberPageSpec extends PageBehaviours {
     beRemovable[String](CompanyMobileNumberPage)
   }
 
-  "CompanyMobileNumberPage" - {
+  "CompanyMobileNumberPage with id" - {
     val id        = "testId"
     val namespace = AddSubcontractor
 
