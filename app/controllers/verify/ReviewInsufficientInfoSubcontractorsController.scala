@@ -177,7 +177,9 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
                         } yield Ok(
                           view(
                             viewModel,
-                            Some(controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onSubmitWithId(flowId)
+                            Some(
+                              controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController
+                                .onSubmitWithId(flowId)
                             )
                           )
                         )

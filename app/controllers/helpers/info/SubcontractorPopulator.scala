@@ -37,7 +37,8 @@ object SubcontractorPopulator {
     def populate(
       userAnswers: UserAnswers,
       subcontractorType: TypeOfSubcontractor,
-      subcontractor: SubcontractorResponse
+      subcontractor: SubcontractorResponse,
+      subjourneyId: Option[String]
     ): Try[UserAnswers] = {
 
       val address = SubcontractorPopulatorUtils.toAddress(subcontractor)
@@ -76,8 +77,13 @@ object SubcontractorPopulator {
           verificationNumber = subcontractor.verificationNumber
         )
 
+      val query =
+        subjourneyId
+          .map(IndividualAnswersQuery.apply)
+          .getOrElse(IndividualAnswersQuery)
+
       userAnswers.set(
-        IndividualAnswersQuery,
+        query,
         answers
       )
     }
@@ -88,7 +94,8 @@ object SubcontractorPopulator {
     def populate(
       userAnswers: UserAnswers,
       subcontractorType: TypeOfSubcontractor,
-      subcontractor: SubcontractorResponse
+      subcontractor: SubcontractorResponse,
+      subjourneyId: Option[String]
     ): Try[UserAnswers] = {
 
       val address =
@@ -118,8 +125,13 @@ object SubcontractorPopulator {
           verificationNumber = subcontractor.verificationNumber
         )
 
+      val query =
+        subjourneyId
+          .map(CompanyAnswersQuery.apply)
+          .getOrElse(CompanyAnswersQuery)
+
       userAnswers.set(
-        CompanyAnswersQuery,
+        query,
         answers
       )
     }
@@ -130,7 +142,8 @@ object SubcontractorPopulator {
     def populate(
       userAnswers: UserAnswers,
       subcontractorType: TypeOfSubcontractor,
-      subcontractor: SubcontractorResponse
+      subcontractor: SubcontractorResponse,
+      subjourneyId: Option[String]
     ): Try[UserAnswers] = {
 
       val address =
@@ -171,8 +184,13 @@ object SubcontractorPopulator {
           verificationNumber = subcontractor.verificationNumber
         )
 
+      val query =
+        subjourneyId
+          .map(PartnershipAnswersQuery.apply)
+          .getOrElse(PartnershipAnswersQuery)
+
       userAnswers.set(
-        PartnershipAnswersQuery,
+        query,
         answers
       )
     }
@@ -183,7 +201,8 @@ object SubcontractorPopulator {
     def populate(
       userAnswers: UserAnswers,
       subcontractorType: TypeOfSubcontractor,
-      subcontractor: SubcontractorResponse
+      subcontractor: SubcontractorResponse,
+      subjourneyId: Option[String]
     ): Try[UserAnswers] = {
 
       val address =
@@ -215,8 +234,13 @@ object SubcontractorPopulator {
           verificationNumber = subcontractor.verificationNumber
         )
 
+      val query =
+        subjourneyId
+          .map(TrustAnswersQuery.apply)
+          .getOrElse(TrustAnswersQuery)
+
       userAnswers.set(
-        TrustAnswersQuery,
+        query,
         answers
       )
     }
@@ -227,34 +251,46 @@ object SubcontractorPopulator {
     subcontractorType: TypeOfSubcontractor,
     subcontractor: SubcontractorResponse
   ): Try[UserAnswers] =
+    populate(userAnswers, subcontractorType, subcontractor, None)
+
+  def populate(
+    userAnswers: UserAnswers,
+    subcontractorType: TypeOfSubcontractor,
+    subcontractor: SubcontractorResponse,
+    subjourneyId: Option[String]
+  ): Try[UserAnswers] =
     subcontractorType match {
 
       case Individualorsoletrader =>
         IndividualPopulator.populate(
           userAnswers,
           subcontractorType,
-          subcontractor
+          subcontractor,
+          subjourneyId
         )
 
       case Limitedcompany =>
         CompanyPopulator.populate(
           userAnswers,
           subcontractorType,
-          subcontractor
+          subcontractor,
+          subjourneyId
         )
 
       case Partnership =>
         PartnershipPopulator.populate(
           userAnswers,
           subcontractorType,
-          subcontractor
+          subcontractor,
+          subjourneyId
         )
 
       case Trust =>
         TrustPopulator.populate(
           userAnswers,
           subcontractorType,
-          subcontractor
+          subcontractor,
+          subjourneyId
         )
     }
 }
