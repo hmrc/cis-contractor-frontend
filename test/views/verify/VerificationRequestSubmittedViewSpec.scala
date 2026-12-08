@@ -79,7 +79,7 @@ class VerificationRequestSubmittedViewSpec extends SpecBase with GuiceOneAppPerS
       doc.select("p.govuk-body").text must include(email)
 
       val emailVerificationLink: Elements =
-        doc.select(s"a[href='${appConfig.verificationHistoryUrl}']")
+        doc.select(s"a[href='${appConfig.verificationHistoryUrl}/1']")
 
       emailVerificationLink.text must include(
         messages("verify.verificationRequestSubmitted.email.verification.link")
@@ -180,7 +180,7 @@ class VerificationRequestSubmittedViewSpec extends SpecBase with GuiceOneAppPerS
     val viewModel: VerificationRequestSubmittedViewModel =
       VerificationRequestSubmittedViewModel(
         manageSubcontractorsUrl = s"${applicationConfig.manageSubcontractorsUrl}/$cisId",
-        verificationHistoryUrl = applicationConfig.verificationHistoryUrl,
+        verificationHistoryUrl = s"${applicationConfig.verificationHistoryUrl}/$cisId",
         referenceNumber = Some(referenceNumber),
         submittedAt = submittedAt,
         subcontractorsToVerify = subcontractorsToVerify,
@@ -234,7 +234,7 @@ class VerificationRequestSubmittedViewSpec extends SpecBase with GuiceOneAppPerS
     val viewModel: VerificationRequestSubmittedViewModel =
       VerificationRequestSubmittedViewModel(
         manageSubcontractorsUrl = s"${appConfig.manageSubcontractorsUrl}/$cisId",
-        verificationHistoryUrl = appConfig.verificationHistoryUrl,
+        verificationHistoryUrl = s"${appConfig.verificationHistoryUrl}/$cisId",
         referenceNumber = Some(referenceNumber),
         submittedAt = submittedAt,
         subcontractorsToVerify = subcontractorsToVerify,

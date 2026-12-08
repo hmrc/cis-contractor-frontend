@@ -38,7 +38,7 @@
 
     @link(
         linkTextKey = "verify.verifySendError.verificationHistory.p1.link",
-        linkUrl = appConfig.verificationHistoryUrl,
+        linkUrl = s"${appConfig.verificationHistoryUrl}/${cisId}",
         hasFullStop = true,
         prefixTextKey = "verify.verifySendError.verificationHistory.p1",
         isNewTab = false

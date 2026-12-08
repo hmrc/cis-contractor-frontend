@@ -29,13 +29,14 @@ import views.html.verify.VerifySendErrorView
 
 class VerifySendErrorViewSpec extends AnyWordSpec with Matchers with GuiceOneAppPerSuite {
   private val cisManagementUrl       = "http://localhost:6996/construction-industry-scheme/management"
-  private val verificationHistoryUrl = s"$cisManagementUrl/verify/history/select-tax-year"
+  private val verificationHistoryBaseUrl = s"$cisManagementUrl/verify/history/select-tax-year"
 
   "VerifySendErrorView" should {
 
     "render the page with correct title, heading, paragraphs and both links" in new Setup {
       private val givenCisId              = "12345"
       private val manageSubcontractorsUrl = s"$cisManagementUrl/manage-subcontractors/$givenCisId"
+      private val verificationHistoryUrl  = s"$verificationHistoryBaseUrl/$givenCisId"
 
       val html: HtmlFormat.Appendable = view(givenCisId)
       val doc: Document               = org.jsoup.Jsoup.parse(html.toString())
