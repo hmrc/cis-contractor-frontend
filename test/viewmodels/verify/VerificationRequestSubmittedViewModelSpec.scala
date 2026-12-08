@@ -176,7 +176,7 @@ class VerificationRequestSubmittedViewModelSpec extends SpecBase {
 
         vm.referenceNumber        shouldBe Some("VB00000001")
         vm.submittedAt            shouldBe now
-        vm.verificationHistoryUrl shouldBe applicationConfig.verificationHistoryUrl
+        vm.verificationHistoryUrl shouldBe s"${applicationConfig.verificationHistoryUrl}/$cisId"
       }
 
       "must map subcontractors correctly" in {
