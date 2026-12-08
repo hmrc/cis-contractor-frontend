@@ -174,7 +174,13 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
                               )
                             )
                           _              <- sessionRepository.set(updatedAnswers)
-                        } yield Ok(view(viewModel))
+                        } yield Ok(
+                          view(
+                            viewModel,
+                            Some(controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onSubmitWithId(flowId)
+                            )
+                          )
+                        )
                       } else {
                         logger.error(
                           "[ReviewInsufficientInfoSubcontractorsController][onPageLoadWithId] - no missing or ready subcontractors in view model"
