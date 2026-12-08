@@ -16,6 +16,7 @@
 
 package services
 
+import config.FrontendAppConfig
 import models.TypeOfSubcontractor.*
 import models.amend.AmendJourneyType
 import models.response.GetCurrentVerificationBatchResponse
@@ -30,7 +31,9 @@ import javax.inject.{Inject, Singleton}
 import scala.util.{Failure, Success, Try}
 
 @Singleton
-class ReviewInsufficientInfoService @Inject() extends Logging {
+class ReviewInsufficientInfoService @Inject() (
+  frontendAppConfig: FrontendAppConfig
+) extends Logging {
 
   def buildViewModel(
     batch: GetCurrentVerificationBatchResponse,
@@ -97,24 +100,7 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
           .url
       ),
       utr = utrDisplay(sub),
-      editLink = LinkViewModel(
-        flowId.fold(
-          controllers.amend.routes.AmendSubcontractorController
-            .onPageLoad(
-              sub.subbieResourceRef.get,
-              AmendJourneyType.InsufficientInfo.routeValue
-            )
-            .url
-        )(id =>
-          controllers.amend.routes.AmendSubcontractorController
-            .onPageLoadWithId(
-              id,
-              sub.subbieResourceRef.get,
-              AmendJourneyType.InsufficientInfo.routeValue
-            )
-            .url
-        )
-      ),
+      editLink = LinkViewModel(amendStartUrl(sub.subbieResourceRef.get, flowId)),
       proceedLink = LinkViewModel(
         controllers.insufficient.routes.ProceedInsufficientSubcontractorNameYesNoController
           .onPageLoad(sub.subcontractorId)
@@ -165,6 +151,20 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
       case Some(Trust)                  => trading
       case Some(Partnership)            => partnershipTrading.orElse(trading)
       case _                            => partnershipTrading.orElse(trading).orElse(individualName)
+    }
+  }
+
+  private def amendStartUrl(subbieResourceRef: Long, flowId: Option[UUID]): String = {
+    val journeyType = AmendJourneyType.InsufficientInfo.routeValue
+    flowId.filter(_ => frontendAppConfig.multiTabEnabled) match {
+      case Some(id) =>
+        controllers.amend.routes.AmendSubcontractorController
+          .onPageLoadWithId(id, subbieResourceRef, journeyType)
+          .url
+      case None     =>
+        controllers.amend.routes.AmendSubcontractorController
+          .onPageLoad(subbieResourceRef, journeyType)
+          .url
     }
   }
 }

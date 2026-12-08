@@ -16,6 +16,7 @@
 
 package controllers.amend
 
+import config.FrontendAppConfig
 import controllers.AgentClientChecks
 import controllers.actions.*
 import controllers.helpers.AmendSubcontractorPopulator
@@ -41,18 +42,36 @@ import scala.util.{Failure, Success, Try}
 class AmendSubcontractorController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
-  requireData: DataRequiredAction,
   subcontractorService: SubcontractorService,
   cleanupService: DefaultSubcontractorCleanupService,
   val controllerComponents: MessagesControllerComponents,
   override protected val cisManageService: CisManageService,
-  override protected val sessionRepository: SessionRepository
+  override protected val sessionRepository: SessionRepository,
+  frontendAppConfig: FrontendAppConfig
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
     with AgentClientChecks
     with Logging {
 
   def onPageLoad(
+    subbieResourceRef: Long,
+    journeyType: String
+  ): Action[AnyContent] =
+    if (frontendAppConfig.multiTabEnabled) {
+      (identify andThen getData) { _ =>
+        Redirect(
+          routes.AmendSubcontractorController.onPageLoadWithId(
+            UUID.randomUUID(),
+            subbieResourceRef,
+            journeyType
+          )
+        )
+      }
+    } else {
+      loadExistingJourney(subbieResourceRef, journeyType)
+    }
+
+  private def loadExistingJourney(
     subbieResourceRef: Long,
     journeyType: String
   ): Action[AnyContent] =
@@ -132,9 +151,9 @@ class AmendSubcontractorController @Inject() (
     subbieResourceRef: Long,
     journeyType: String
   ): Action[AnyContent] =
-    (identify andThen getData andThen requireData).async { implicit request =>
+    (identify andThen getData).async { implicit request =>
       val subJourneyId = flowId.toString
-      val userAnswers  = request.userAnswers
+      val userAnswers  = request.userAnswers.getOrElse(UserAnswers(request.userId))
 
       AmendJourneyType.fromString(journeyType) match {
         case None =>

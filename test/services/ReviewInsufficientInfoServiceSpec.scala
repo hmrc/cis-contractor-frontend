@@ -17,7 +17,9 @@
 package services
 
 import base.SpecBase
+import config.FrontendAppConfig
 import models.amend.AmendJourneyType
+import org.mockito.Mockito.when
 import models.response.GetCurrentVerificationBatchResponse
 import models.{SubcontractorCurrentVerification, VerificationCurrentVerification}
 import org.scalatest.BeforeAndAfterEach
@@ -36,7 +38,13 @@ class ReviewInsufficientInfoServiceSpec extends SpecBase with MockitoSugar with 
   implicit val hc: HeaderCarrier    = HeaderCarrier()
   implicit val ec: ExecutionContext = ExecutionContext.global
 
-  private val service = new ReviewInsufficientInfoService()
+  private val service = new ReviewInsufficientInfoService(tabConfig(enabled = true))
+
+  private def tabConfig(enabled: Boolean): FrontendAppConfig = {
+    val config = mock[FrontendAppConfig]
+    when(config.multiTabEnabled).thenReturn(enabled)
+    config
+  }
 
   private def mkSub(
     id: Long,
@@ -297,6 +305,25 @@ class ReviewInsufficientInfoServiceSpec extends SpecBase with MockitoSugar with 
       rowWithId.editLink.url mustBe
         controllers.amend.routes.AmendSubcontractorController
           .onPageLoadWithId(flowId, 100L, AmendJourneyType.InsufficientInfo.routeValue)
+          .url
+
+      val flaggedOff = new ReviewInsufficientInfoService(tabConfig(enabled = false))
+      val rowFlagOff = flaggedOff
+        .buildViewModel(
+          GetCurrentVerificationBatchResponse(
+            subcontractors = Seq(sub),
+            verificationBatch = None,
+            verifications = Seq(mkVerification(sub.subcontractorId, Some(1111L)))
+          ),
+          Some(flowId)
+        )
+        .get
+        .missing
+        .head
+
+      rowFlagOff.editLink.url mustBe
+        controllers.amend.routes.AmendSubcontractorController
+          .onPageLoad(100L, AmendJourneyType.InsufficientInfo.routeValue)
           .url
 
       row.proceedLink.url mustBe

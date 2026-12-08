@@ -115,9 +115,12 @@ class AmendSubcontractorControllerSpec
 
       when(cleanupService.cleanAmend(any[UserAnswers]))
         .thenReturn(Success(emptyUserAnswers))
+      when(cleanupService.cleanAmend(any[UserAnswers], any[String]))
+        .thenReturn(Success(emptyUserAnswers))
 
       cleanupService
-    }
+    },
+    userAnswers: Option[UserAnswers] = Some(emptyUserAnswers)
   ): GuiceApplicationBuilder = {
 
     val mockCisManagerService = mock[CisManageService]
@@ -135,7 +138,8 @@ class AmendSubcontractorControllerSpec
       Future.successful(answersWithCisId)
     )
 
-    applicationBuilder(userAnswers = Some(emptyUserAnswers))
+    applicationBuilder(userAnswers = userAnswers)
+      .configure("features.multi-tab-enabled" -> false)
       .overrides(
         bind[SubcontractorService].toInstance(mockService),
         bind[CisManageService].toInstance(mockCisManagerService),
@@ -147,6 +151,53 @@ class AmendSubcontractorControllerSpec
   "AmendSubcontractorController" - {
 
     "onPageLoad" - {
+
+      "must open a new tab when the multi-tab flag is on" in {
+        val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, amendSubcontractorRoute)).value
+
+          status(result) mustBe SEE_OTHER
+          val location = redirectLocation(result).value
+          location must include(
+            s"/subcontractor/amend/start/$subbieResourceRef/standard/"
+          )
+          location.split("/").lastOption.map(java.util.UUID.fromString) mustBe defined
+        }
+      }
+
+      "must open check your answers when the new tab has no saved session" in {
+        val flowId                = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val mockService           = mock[SubcontractorService]
+        val mockSessionRepository = mock[SessionRepository]
+        val subcontractor         = baseSubcontractor.copy(subcontractorType = Some("soletrader"))
+
+        when(
+          mockService.getSubcontractor(eqTo(cisId), eqTo(subbieResourceRef))(any[HeaderCarrier])
+        ).thenReturn(Future.successful(responseWith(Some(subcontractor))))
+        when(mockSessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
+
+        val application = applicationWith(mockService, mockSessionRepository, userAnswers = None).build()
+
+        running(application) {
+          val result = route(
+            application,
+            FakeRequest(
+              GET,
+              controllers.amend.routes.AmendSubcontractorController
+                .onPageLoadWithId(flowId, subbieResourceRef, "standard")
+                .url
+            )
+          ).value
+
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe
+            controllers.amend.routes.AmendIndividualCheckYourAnswersController
+              .onPageLoadWithId(flowId, subbieResourceRef)
+              .url
+        }
+      }
 
       "must retrieve an individual subcontractor, save populated answers and redirect to individual CYA" in {
         val mockService           = mock[SubcontractorService]

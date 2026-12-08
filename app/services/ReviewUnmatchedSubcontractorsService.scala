@@ -16,6 +16,7 @@
 
 package services
 
+import config.FrontendAppConfig
 import models.SubcontractorCurrentVerification
 import models.VerificationCurrentVerification
 import models.amend.AmendJourneyType
@@ -29,7 +30,9 @@ import javax.inject.{Inject, Singleton}
 import scala.util.{Failure, Success, Try}
 
 @Singleton
-class ReviewUnmatchedSubcontractorsService @Inject() {
+class ReviewUnmatchedSubcontractorsService @Inject() (
+  frontendAppConfig: FrontendAppConfig
+) {
 
   private val noneProvidedKey = "verify.reviewUnmatched.noneProvided"
 
@@ -102,24 +105,7 @@ class ReviewUnmatchedSubcontractorsService @Inject() {
           .onPageLoad(sub.subcontractorId)
           .url
       ),
-      editLink = LinkViewModel(
-        flowId.fold(
-          controllers.amend.routes.AmendSubcontractorController
-            .onPageLoad(
-              sub.subbieResourceRef.get,
-              AmendJourneyType.UnmatchedInfo.routeValue
-            )
-            .url
-        )(id =>
-          controllers.amend.routes.AmendSubcontractorController
-            .onPageLoadWithId(
-              id,
-              sub.subbieResourceRef.get,
-              AmendJourneyType.UnmatchedInfo.routeValue
-            )
-            .url
-        )
-      ),
+      editLink = LinkViewModel(amendStartUrl(sub.subbieResourceRef.get, flowId)),
       removeLink = LinkViewModel(
         controllers.unmatched.routes.RemoveSubcontractorVerifyRequestController
           .onPageLoad(sub.subcontractorId)
@@ -157,4 +143,18 @@ class ReviewUnmatchedSubcontractorsService @Inject() {
       .map(_.trim)
       .filter(_.nonEmpty)
       .getOrElse(SubcontractorDisplay.displayName(sub))
+
+  private def amendStartUrl(subbieResourceRef: Long, flowId: Option[UUID]): String = {
+    val journeyType = AmendJourneyType.UnmatchedInfo.routeValue
+    flowId.filter(_ => frontendAppConfig.multiTabEnabled) match {
+      case Some(id) =>
+        controllers.amend.routes.AmendSubcontractorController
+          .onPageLoadWithId(id, subbieResourceRef, journeyType)
+          .url
+      case None     =>
+        controllers.amend.routes.AmendSubcontractorController
+          .onPageLoad(subbieResourceRef, journeyType)
+          .url
+    }
+  }
 }

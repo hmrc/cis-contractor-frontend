@@ -17,7 +17,10 @@
 package services
 
 import base.SpecBase
+import config.FrontendAppConfig
 import models.amend.AmendJourneyType
+import org.mockito.Mockito.when
+import org.scalatestplus.mockito.MockitoSugar
 import models.{SubcontractorCurrentVerification, VerificationBatchCurrentVerification, VerificationCurrentVerification}
 import models.response.GetCurrentVerificationBatchResponse
 import play.api.i18n.Messages
@@ -26,12 +29,18 @@ import viewmodels.verify.ReviewUnmatchedViewModel
 
 import scala.util.{Failure, Try}
 
-class ReviewUnmatchedSubcontractorsServiceSpec extends SpecBase {
+class ReviewUnmatchedSubcontractorsServiceSpec extends SpecBase with MockitoSugar {
 
   private implicit val messages: Messages =
     app.injector.instanceOf[play.api.i18n.MessagesApi].preferred(FakeRequest())
 
-  private val service = new ReviewUnmatchedSubcontractorsService()
+  private val service = new ReviewUnmatchedSubcontractorsService(tabConfig(enabled = true))
+
+  private def tabConfig(enabled: Boolean): FrontendAppConfig = {
+    val config = mock[FrontendAppConfig]
+    when(config.multiTabEnabled).thenReturn(enabled)
+    config
+  }
 
   private def mkSub(
     id: Long,
@@ -274,6 +283,30 @@ class ReviewUnmatchedSubcontractorsServiceSpec extends SpecBase {
 
       row.editLink.url mustBe controllers.amend.routes.AmendSubcontractorController
         .onPageLoadWithId(flowId, 999L, AmendJourneyType.UnmatchedInfo.routeValue)
+        .url
+    }
+
+    "must keep the old edit link when the multi-tab flag is off" in {
+      val flowId     = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val sub        =
+        mkSub(id = 1L, tradingName = Some("Acme Ltd"), subcontractorType = Some("company"), utr = None)
+      val flaggedOff = new ReviewUnmatchedSubcontractorsService(tabConfig(enabled = false))
+
+      val row = flaggedOff
+        .buildViewModel(
+          GetCurrentVerificationBatchResponse(
+            subcontractors = Seq(sub),
+            verificationBatch = None,
+            verifications = Seq(mkVerification(subcontractorId = 1L))
+          ),
+          Some(flowId)
+        )
+        .get
+        .unmatched
+        .head
+
+      row.editLink.url mustBe controllers.amend.routes.AmendSubcontractorController
+        .onPageLoad(999L, AmendJourneyType.UnmatchedInfo.routeValue)
         .url
     }
 
