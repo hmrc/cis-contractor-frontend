@@ -296,7 +296,12 @@ class ReviewInsufficientInfoServiceSpec extends SpecBase with MockitoSugar with 
 
       rowWithId.editLink.url mustBe
         controllers.amend.routes.AmendSubcontractorController
-          .onPageLoadWithId(flowId, 100L, AmendJourneyType.InsufficientInfo.routeValue)
+          .onPageLoadStart(
+            subbieResourceRef = 100L,
+            journeyType = AmendJourneyType.InsufficientInfo.routeValue,
+            cisId = None,
+            parentFlowId = Some(flowId)
+          )
           .url
 
       row.proceedLink.url mustBe

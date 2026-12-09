@@ -21,6 +21,7 @@ import models.{JourneyNamespace, TypeOfSubcontractor, UserAnswers}
 import models.add.IndividualNamesOptions
 import models.audit.*
 import models.contact.ContactMethodOptions
+import models.JourneyNamespace.AmendSubcontractor
 import pages.add.*
 import pages.add.company.*
 import pages.add.partnership.*
@@ -63,6 +64,15 @@ class AuditService @Inject() (
       case _                                        => send(buildAmendIndividualModel(userAnswers))
     }
 
+  def amendSubcontractorEvent(userAnswers: UserAnswers, id: String)(implicit hc: HeaderCarrier): Unit =
+    userAnswers.get(TypeOfSubcontractorPage(id, AmendSubcontractor)) match {
+      case Some(TypeOfSubcontractor.Limitedcompany) => send(buildAmendCompanyModel(userAnswers, Some(id)))
+      case Some(TypeOfSubcontractor.Partnership) => send(buildAmendPartnershipModel(userAnswers, Some(id)))
+      case Some(TypeOfSubcontractor.Trust) => send(buildAmendTrustModel(userAnswers, Some(id)))
+      case Some(TypeOfSubcontractor.Individualorsoletrader) => send(buildAmendIndividualModel(userAnswers, Some(id)))
+      case None => throw new IllegalStateException("TypeOfSubcontractorPage not found in scoped session data")
+    }
+
   def addSubcontractorEvent(userAnswers: UserAnswers)(implicit hc: HeaderCarrier): Unit =
     userAnswers.get(TypeOfSubcontractorPage) match {
       case Some(TypeOfSubcontractor.Limitedcompany) => send(buildCompanyModel(userAnswers))
@@ -85,6 +95,13 @@ class AuditService @Inject() (
       case None                                             => throw new IllegalStateException("TypeOfSubcontractorPage not found in scoped session data")
     }
   }
+
+  private def amendPage[A](
+    subJourneyId: Option[String],
+    legacyPage: Gettable[A],
+    scopedPage: (String, JourneyNamespace) => Gettable[A]
+  ): Gettable[A] =
+    subJourneyId.fold(legacyPage)(id => scopedPage(id, AmendSubcontractor))
 
   private def send[A <: AuditEvent](event: A)(implicit writes: OWrites[A], hc: HeaderCarrier): Unit =
     auditConnector.sendExplicitAudit(event.auditType, Json.toJson(event))
@@ -321,121 +338,198 @@ class AuditService @Inject() (
     )
   }
 
-  private def buildAmendIndividualModel(ua: UserAnswers): AmendSubcontractorAuditEventModel = {
-    val namesOpts   = ua.get(IndividualNamesOptionsPage)
-    val contactOpts = ua.get(IndividualContactMethodOptionsPage)
+  private def buildAmendIndividualModel(
+    ua: UserAnswers,
+    subJourneyId: Option[String] = None
+  ): AmendSubcontractorAuditEventModel = {
+    val namesOpts =
+      ua.get(amendPage(subJourneyId, IndividualNamesOptionsPage, IndividualNamesOptionsPage.apply))
+    val contactOpts =
+      ua.get(amendPage(subJourneyId, IndividualContactMethodOptionsPage, IndividualContactMethodOptionsPage.apply))
+    val name =
+      ua.get(amendPage(subJourneyId, SubcontractorNamePage, SubcontractorNamePage.apply))
+
     AmendSubcontractorAuditEventModel(
-      cisId = ua.get(CisIdQuery),
-      subcontractorResourceRef = ua.get(AmendSubbieResourceRefQuery),
-      typeOfSubcontractor = ua.get(TypeOfSubcontractorPage).fold("")(_.toString),
+      cisId = ua.get(amendPage(subJourneyId, CisIdQuery, CisIdQuery.apply)),
+      subcontractorResourceRef =
+        ua.get(amendPage(subJourneyId, AmendSubbieResourceRefQuery, AmendSubbieResourceRefQuery.apply)),
+      typeOfSubcontractor =
+        ua.get(amendPage(subJourneyId, TypeOfSubcontractorPage, TypeOfSubcontractorPage.apply)).fold("")(_.toString),
       updatedDetails = IndividualSubcontractorDetails(
         subcontractorNameSelected = namesOpts.map(_.contains(IndividualNamesOptions.SubcontractorName)),
         tradingNameSelected = namesOpts.map(_.contains(IndividualNamesOptions.TradingName)),
-        firstName = ua.get(SubcontractorNamePage).map(_.firstName),
-        middleName = ua.get(SubcontractorNamePage).flatMap(_.middleName),
-        surname = ua.get(SubcontractorNamePage).map(_.lastName),
-        tradingNameOfSubcontractor = ua.get(TradingNameOfSubcontractorPage),
-        subAddressYesNo = ua.get(SubAddressYesNoPage),
-        addressOfSubcontractor = ua.get(AddressOfSubcontractorPage),
-        addIndividualContactMethodsYesNo = ua.get(AddIndividualContactMethodsYesNoPage),
+        firstName = name.map(_.firstName),
+        middleName = name.flatMap(_.middleName),
+        surname = name.map(_.lastName),
+        tradingNameOfSubcontractor =
+          ua.get(amendPage(subJourneyId, TradingNameOfSubcontractorPage, TradingNameOfSubcontractorPage.apply)),
+        subAddressYesNo =
+          ua.get(amendPage(subJourneyId, SubAddressYesNoPage, SubAddressYesNoPage.apply)),
+        addressOfSubcontractor =
+          ua.get(amendPage(subJourneyId, AddressOfSubcontractorPage, AddressOfSubcontractorPage.apply)),
+        addIndividualContactMethodsYesNo =
+          ua.get(amendPage(subJourneyId, AddIndividualContactMethodsYesNoPage, AddIndividualContactMethodsYesNoPage.apply)),
         individualEmailContactMethod = contactOpts.map(_.contains(ContactMethodOptions.Email)),
         individualPhoneContactMethod = contactOpts.map(_.contains(ContactMethodOptions.Phone)),
         individualMobileContactMethod = contactOpts.map(_.contains(ContactMethodOptions.Mobile)),
-        individualEmailAddress = ua.get(IndividualEmailAddressPage),
-        individualPhoneNumber = ua.get(IndividualPhoneNumberPage),
-        individualMobileNumber = ua.get(IndividualMobileNumberPage),
-        uniqueTaxpayerReferenceYesNo = ua.get(UniqueTaxpayerReferenceYesNoPage),
-        subcontractorsUniqueTaxpayerReference = ua.get(SubcontractorsUniqueTaxpayerReferencePage),
-        nationalInsuranceNumberYesNo = ua.get(NationalInsuranceNumberYesNoPage),
-        subNationalInsuranceNumber = ua.get(SubNationalInsuranceNumberPage),
-        worksReferenceNumberYesNo = ua.get(WorksReferenceNumberYesNoPage),
-        worksReferenceNumber = ua.get(WorksReferenceNumberPage)
+        individualEmailAddress =
+          ua.get(amendPage(subJourneyId, IndividualEmailAddressPage, IndividualEmailAddressPage.apply)),
+        individualPhoneNumber =
+          ua.get(amendPage(subJourneyId, IndividualPhoneNumberPage, IndividualPhoneNumberPage.apply)),
+        individualMobileNumber =
+          ua.get(amendPage(subJourneyId, IndividualMobileNumberPage, IndividualMobileNumberPage.apply)),
+        uniqueTaxpayerReferenceYesNo =
+          ua.get(amendPage(subJourneyId, UniqueTaxpayerReferenceYesNoPage, UniqueTaxpayerReferenceYesNoPage.apply)),
+        subcontractorsUniqueTaxpayerReference =
+          ua.get(amendPage(subJourneyId, SubcontractorsUniqueTaxpayerReferencePage, SubcontractorsUniqueTaxpayerReferencePage.apply)),
+        nationalInsuranceNumberYesNo =
+          ua.get(amendPage(subJourneyId, NationalInsuranceNumberYesNoPage, NationalInsuranceNumberYesNoPage.apply)),
+        subNationalInsuranceNumber =
+          ua.get(amendPage(subJourneyId, SubNationalInsuranceNumberPage, SubNationalInsuranceNumberPage.apply)),
+        worksReferenceNumberYesNo =
+          ua.get(amendPage(subJourneyId, WorksReferenceNumberYesNoPage, WorksReferenceNumberYesNoPage.apply)),
+        worksReferenceNumber =
+          ua.get(amendPage(subJourneyId, WorksReferenceNumberPage, WorksReferenceNumberPage.apply))
       )
     )
   }
 
-  private def buildAmendCompanyModel(ua: UserAnswers): AmendCompanySubcontractorAuditEventModel = {
-    val contactOpts = ua.get(CompanyContactMethodOptionsPage)
+  private def buildAmendCompanyModel(
+    ua: UserAnswers,
+    subJourneyId: Option[String] = None
+  ): AmendCompanySubcontractorAuditEventModel = {
+    val contactOpts =
+      ua.get(amendPage(subJourneyId, CompanyContactMethodOptionsPage, CompanyContactMethodOptionsPage.apply))
+
     AmendCompanySubcontractorAuditEventModel(
-      cisId = ua.get(CisIdQuery),
-      subcontractorResourceRef = ua.get(AmendSubbieResourceRefQuery),
-      typeOfSubcontractor = ua.get(TypeOfSubcontractorPage).fold("")(_.toString),
+      cisId = ua.get(amendPage(subJourneyId, CisIdQuery, CisIdQuery.apply)),
+      subcontractorResourceRef =
+        ua.get(amendPage(subJourneyId, AmendSubbieResourceRefQuery, AmendSubbieResourceRefQuery.apply)),
+      typeOfSubcontractor =
+        ua.get(amendPage(subJourneyId, TypeOfSubcontractorPage, TypeOfSubcontractorPage.apply)).fold("")(_.toString),
       updatedDetails = CompanySubcontractorDetails(
-        companyName = ua.get(CompanyNamePage),
-        companyAddressYesNo = ua.get(CompanyAddressYesNoPage),
-        companyAddress = ua.get(CompanyAddressPage),
-        addCompanyContactMethodsYesNo = ua.get(AddCompanyContactMethodsYesNoPage),
+        companyName = ua.get(amendPage(subJourneyId, CompanyNamePage, CompanyNamePage.apply)),
+        companyAddressYesNo = ua.get(amendPage(subJourneyId, CompanyAddressYesNoPage, CompanyAddressYesNoPage.apply)),
+        companyAddress = ua.get(amendPage(subJourneyId, CompanyAddressPage, CompanyAddressPage.apply)),
+        addCompanyContactMethodsYesNo =
+          ua.get(amendPage(subJourneyId, AddCompanyContactMethodsYesNoPage, AddCompanyContactMethodsYesNoPage.apply)),
         companyEmailContactMethod = contactOpts.map(_.contains(ContactMethodOptions.Email)),
         companyPhoneContactMethod = contactOpts.map(_.contains(ContactMethodOptions.Phone)),
         companyMobileContactMethod = contactOpts.map(_.contains(ContactMethodOptions.Mobile)),
-        companyEmailAddress = ua.get(CompanyEmailAddressPage),
-        companyPhoneNumber = ua.get(CompanyPhoneNumberPage),
-        companyMobileNumber = ua.get(CompanyMobileNumberPage),
-        companyUtrYesNo = ua.get(CompanyUtrYesNoPage),
-        companyUtr = ua.get(CompanyUtrPage),
-        companyCrnYesNo = ua.get(CompanyCrnYesNoPage),
-        companyCrn = ua.get(CompanyCrnPage),
-        companyWorksReferenceYesNo = ua.get(CompanyWorksReferenceYesNoPage),
-        companyWorksReference = ua.get(CompanyWorksReferencePage)
+        companyEmailAddress = ua.get(amendPage(subJourneyId, CompanyEmailAddressPage, CompanyEmailAddressPage.apply)),
+        companyPhoneNumber = ua.get(amendPage(subJourneyId, CompanyPhoneNumberPage, CompanyPhoneNumberPage.apply)),
+        companyMobileNumber = ua.get(amendPage(subJourneyId, CompanyMobileNumberPage, CompanyMobileNumberPage.apply)),
+        companyUtrYesNo = ua.get(amendPage(subJourneyId, CompanyUtrYesNoPage, CompanyUtrYesNoPage.apply)),
+        companyUtr = ua.get(amendPage(subJourneyId, CompanyUtrPage, CompanyUtrPage.apply)),
+        companyCrnYesNo = ua.get(amendPage(subJourneyId, CompanyCrnYesNoPage, CompanyCrnYesNoPage.apply)),
+        companyCrn = ua.get(amendPage(subJourneyId, CompanyCrnPage, CompanyCrnPage.apply)),
+        companyWorksReferenceYesNo =
+          ua.get(amendPage(subJourneyId, CompanyWorksReferenceYesNoPage, CompanyWorksReferenceYesNoPage.apply)),
+        companyWorksReference =
+          ua.get(amendPage(subJourneyId, CompanyWorksReferencePage, CompanyWorksReferencePage.apply))
       )
     )
   }
 
-  private def buildAmendPartnershipModel(ua: UserAnswers): AmendPartnershipSubcontractorAuditEventModel = {
-    val contactOpts = ua.get(PartnershipContactMethodOptionsPage)
+  private def buildAmendPartnershipModel(
+    ua: UserAnswers,
+    subJourneyId: Option[String] = None
+  ): AmendPartnershipSubcontractorAuditEventModel = {
+
+    val contactOpts =
+      ua.get(amendPage(subJourneyId, PartnershipContactMethodOptionsPage, PartnershipContactMethodOptionsPage.apply))
+
     AmendPartnershipSubcontractorAuditEventModel(
-      cisId = ua.get(CisIdQuery),
-      subcontractorResourceRef = ua.get(AmendSubbieResourceRefQuery),
-      typeOfSubcontractor = ua.get(TypeOfSubcontractorPage).fold("")(_.toString),
+      cisId = ua.get(amendPage(subJourneyId, CisIdQuery, CisIdQuery.apply)),
+      subcontractorResourceRef =
+        ua.get(amendPage(subJourneyId, AmendSubbieResourceRefQuery, AmendSubbieResourceRefQuery.apply)),
+      typeOfSubcontractor =
+        ua.get(amendPage(subJourneyId, TypeOfSubcontractorPage, TypeOfSubcontractorPage.apply)).fold("")(_.toString),
       updatedDetails = PartnershipSubcontractorDetails(
-        partnershipName = ua.get(PartnershipNamePage),
-        partnershipAddressYesNo = ua.get(PartnershipAddressYesNoPage),
-        partnershipAddress = ua.get(PartnershipAddressPage),
-        addPartnershipContactMethodsYesNo = ua.get(AddPartnershipContactMethodsYesNoPage),
+        partnershipName =
+          ua.get(amendPage(subJourneyId, PartnershipNamePage, PartnershipNamePage.apply)),
+        partnershipAddressYesNo =
+          ua.get(amendPage(subJourneyId, PartnershipAddressYesNoPage, PartnershipAddressYesNoPage.apply)),
+        partnershipAddress =
+          ua.get(amendPage(subJourneyId, PartnershipAddressPage, PartnershipAddressPage.apply)),
+        addPartnershipContactMethodsYesNo =
+          ua.get(amendPage(subJourneyId, AddPartnershipContactMethodsYesNoPage, AddPartnershipContactMethodsYesNoPage.apply)),
         partnershipEmailContactMethod = contactOpts.map(_.contains(ContactMethodOptions.Email)),
         partnershipPhoneContactMethod = contactOpts.map(_.contains(ContactMethodOptions.Phone)),
         partnershipMobileContactMethod = contactOpts.map(_.contains(ContactMethodOptions.Mobile)),
-        partnershipEmailAddress = ua.get(PartnershipEmailAddressPage),
-        partnershipPhoneNumber = ua.get(PartnershipPhoneNumberPage),
-        partnershipMobileNumber = ua.get(PartnershipMobileNumberPage),
-        partnershipHasUtrYesNo = ua.get(PartnershipHasUtrYesNoPage),
-        partnershipUniqueTaxpayerReference = ua.get(PartnershipUniqueTaxpayerReferencePage),
-        partnershipNominatedPartnerName = ua.get(PartnershipNominatedPartnerNamePage),
-        partnershipNominatedPartnerUtrYesNo = ua.get(PartnershipNominatedPartnerUtrYesNoPage),
-        partnershipNominatedPartnerUtr = ua.get(PartnershipNominatedPartnerUtrPage),
-        partnershipNominatedPartnerNinoYesNo = ua.get(PartnershipNominatedPartnerNinoYesNoPage),
-        nominatedPartnerNationalInsuranceNumber = ua.get(PartnershipNominatedPartnerNinoPage),
-        partnershipNominatedPartnerCrnYesNo = ua.get(PartnershipNominatedPartnerCrnYesNoPage),
-        nominatedPartnerCompanyRegistrationNumber = ua.get(PartnershipNominatedPartnerCrnPage),
-        partnershipWorksReferenceNumberYesNo = ua.get(PartnershipWorksReferenceNumberYesNoPage),
-        partnershipWorksReference = ua.get(PartnershipWorksReferenceNumberPage)
+        partnershipEmailAddress =
+          ua.get(amendPage(subJourneyId, PartnershipEmailAddressPage, PartnershipEmailAddressPage.apply)),
+        partnershipPhoneNumber =
+          ua.get(amendPage(subJourneyId, PartnershipPhoneNumberPage, PartnershipPhoneNumberPage.apply)),
+        partnershipMobileNumber =
+          ua.get(amendPage(subJourneyId, PartnershipMobileNumberPage, PartnershipMobileNumberPage.apply)),
+        partnershipHasUtrYesNo =
+          ua.get(amendPage(subJourneyId, PartnershipHasUtrYesNoPage, PartnershipHasUtrYesNoPage.apply)),
+        partnershipUniqueTaxpayerReference =
+          ua.get(amendPage(subJourneyId, PartnershipUniqueTaxpayerReferencePage, PartnershipUniqueTaxpayerReferencePage.apply)),
+        partnershipNominatedPartnerName =
+          ua.get(amendPage(subJourneyId, PartnershipNominatedPartnerNamePage, PartnershipNominatedPartnerNamePage.apply)),
+        partnershipNominatedPartnerUtrYesNo =
+          ua.get(amendPage(subJourneyId, PartnershipNominatedPartnerUtrYesNoPage, PartnershipNominatedPartnerUtrYesNoPage.apply)),
+        partnershipNominatedPartnerUtr =
+          ua.get(amendPage(subJourneyId, PartnershipNominatedPartnerUtrPage, PartnershipNominatedPartnerUtrPage.apply)),
+        partnershipNominatedPartnerNinoYesNo =
+          ua.get(amendPage(subJourneyId, PartnershipNominatedPartnerNinoYesNoPage, PartnershipNominatedPartnerNinoYesNoPage.apply)),
+        nominatedPartnerNationalInsuranceNumber =
+          ua.get(amendPage(subJourneyId, PartnershipNominatedPartnerNinoPage, PartnershipNominatedPartnerNinoPage.apply)),
+        partnershipNominatedPartnerCrnYesNo =
+          ua.get(amendPage(subJourneyId, PartnershipNominatedPartnerCrnYesNoPage, PartnershipNominatedPartnerCrnYesNoPage.apply)),
+        nominatedPartnerCompanyRegistrationNumber =
+          ua.get(amendPage(subJourneyId, PartnershipNominatedPartnerCrnPage, PartnershipNominatedPartnerCrnPage.apply)),
+        partnershipWorksReferenceNumberYesNo =
+          ua.get(amendPage(subJourneyId, PartnershipWorksReferenceNumberYesNoPage, PartnershipWorksReferenceNumberYesNoPage.apply)),
+        partnershipWorksReference =
+          ua.get(amendPage(subJourneyId, PartnershipWorksReferenceNumberPage, PartnershipWorksReferenceNumberPage.apply))
       )
     )
   }
 
-  private def buildAmendTrustModel(ua: UserAnswers): AmendTrustSubcontractorAuditEventModel = {
-    val contactOpts = ua.get(TrustContactMethodOptionsPage)
+  private def buildAmendTrustModel(
+    ua: UserAnswers,
+    subJourneyId: Option[String] = None
+  ): AmendTrustSubcontractorAuditEventModel = {
+
+    val contactOpts =
+      ua.get(amendPage(subJourneyId, TrustContactMethodOptionsPage, TrustContactMethodOptionsPage.apply))
+
     AmendTrustSubcontractorAuditEventModel(
-      cisId = ua.get(CisIdQuery),
-      subcontractorResourceRef = ua.get(AmendSubbieResourceRefQuery),
-      typeOfSubcontractor = ua.get(TypeOfSubcontractorPage).fold("")(_.toString),
+      cisId = ua.get(amendPage(subJourneyId, CisIdQuery, CisIdQuery.apply)),
+      subcontractorResourceRef =
+        ua.get(amendPage(subJourneyId, AmendSubbieResourceRefQuery, AmendSubbieResourceRefQuery.apply)),
+      typeOfSubcontractor =
+        ua.get(amendPage(subJourneyId, TypeOfSubcontractorPage, TypeOfSubcontractorPage.apply)).fold("")(_.toString),
       updatedDetails = TrustSubcontractorDetails(
-        trustName = ua.get(TrustNamePage),
-        trustAddressYesNo = ua.get(TrustAddressYesNoPage),
-        trustAddress = ua.get(TrustAddressPage),
-        addTrustContactMethodsYesNo = ua.get(AddTrustContactMethodsYesNoPage),
+        trustName =
+          ua.get(amendPage(subJourneyId, TrustNamePage, TrustNamePage.apply)),
+        trustAddressYesNo =
+          ua.get(amendPage(subJourneyId, TrustAddressYesNoPage, TrustAddressYesNoPage.apply)),
+        trustAddress =
+          ua.get(amendPage(subJourneyId, TrustAddressPage, TrustAddressPage.apply)),
+        addTrustContactMethodsYesNo =
+          ua.get(amendPage(subJourneyId, AddTrustContactMethodsYesNoPage, AddTrustContactMethodsYesNoPage.apply)),
         trustEmailContactMethod = contactOpts.map(_.contains(ContactMethodOptions.Email)),
         trustPhoneContactMethod = contactOpts.map(_.contains(ContactMethodOptions.Phone)),
         trustMobileContactMethod = contactOpts.map(_.contains(ContactMethodOptions.Mobile)),
-        trustEmailAddress = ua.get(TrustEmailAddressPage),
-        trustPhoneNumber = ua.get(TrustPhoneNumberPage),
-        trustMobileNumber = ua.get(TrustMobileNumberPage),
-        trustUtrYesNo = ua.get(TrustUtrYesNoPage),
-        trustUtr = ua.get(TrustUtrPage),
-        trustWorksReferenceYesNo = ua.get(TrustWorksReferenceYesNoPage),
-        trustWorksReference = ua.get(TrustWorksReferencePage)
+        trustEmailAddress =
+          ua.get(amendPage(subJourneyId, TrustEmailAddressPage, TrustEmailAddressPage.apply)),
+        trustPhoneNumber =
+          ua.get(amendPage(subJourneyId, TrustPhoneNumberPage, TrustPhoneNumberPage.apply)),
+        trustMobileNumber =
+          ua.get(amendPage(subJourneyId, TrustMobileNumberPage, TrustMobileNumberPage.apply)),
+        trustUtrYesNo =
+          ua.get(amendPage(subJourneyId, TrustUtrYesNoPage, TrustUtrYesNoPage.apply)),
+        trustUtr =
+          ua.get(amendPage(subJourneyId, TrustUtrPage, TrustUtrPage.apply)),
+        trustWorksReferenceYesNo =
+          ua.get(amendPage(subJourneyId, TrustWorksReferenceYesNoPage, TrustWorksReferenceYesNoPage.apply)),
+        trustWorksReference =
+          ua.get(amendPage(subJourneyId, TrustWorksReferencePage, TrustWorksReferencePage.apply))
       )
     )
   }
-
 }

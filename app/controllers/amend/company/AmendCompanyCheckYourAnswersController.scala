@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.amend.AmendControllerUtils
 import controllers.routes
 import models.JourneyNamespace.AmendSubcontractor
-import queries.CisIdQuery
+import queries.*
 import models.add.company.ValidatedCompany
 import models.amend.AmendJourneyType
 import models.amend.company.AmendCompanyRemoveDetail
@@ -33,7 +33,6 @@ import pages.amend.{AmendCheckYourAnswersSubmittedPage, AmendJourneyTypePage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
 import play.api.mvc.*
-import queries.OriginalCompanyAnswersQuery
 import repositories.SessionRepository
 import services.{AuditService, SubcontractorService}
 import uk.gov.hmrc.govukfrontend.views.Aliases.{Text, Value}
@@ -48,6 +47,7 @@ import views.html.amend.AmendCheckYourAnswersView
 import javax.inject.Inject
 import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 class AmendCompanyCheckYourAnswersController @Inject() (
   override val messagesApi: MessagesApi,
@@ -102,7 +102,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
         val subJourneyId = flowId.toString
         val ua           = request.userAnswers
 
-        ValidatedCompany.buildForAmend(ua) match {
+        ValidatedCompany.buildForAmend(ua, Some(subJourneyId)) match {
           case Right(_) =>
             val isVerified  = AmendControllerUtils.isVerifiedForAmendJourney(ua, subJourneyId)
             val companyName = ua
@@ -173,7 +173,6 @@ class AmendCompanyCheckYourAnswersController @Inject() (
     val subJourneyId     = flowId.toString
     val verificationRows =
       if (isVerified) {
-
         Seq(
           CompanyUtrSummary.row(
             ua,
@@ -197,12 +196,8 @@ class AmendCompanyCheckYourAnswersController @Inject() (
       }
 
     Seq(
-      TypeOfSubcontractorSummary.row(
-        ua,
-        showActions = false,
-        Some(subJourneyId),
-        Some(controllers.add.routes.TypeOfSubcontractorController.onPageLoadWithId(flowId, AmendMode).url)
-      )
+      ua.get(TypeOfSubcontractorPage(subJourneyId, AmendSubcontractor))
+        .flatMap(subcontractorType => TypeOfSubcontractorSummary.row(subcontractorType))
     ) ++ verificationRows
   }
 
@@ -457,9 +452,11 @@ class AmendCompanyCheckYourAnswersController @Inject() (
             )
 
           case Right(_)
-              if !AmendmentHelper.companyHasChanges(
-                request.userAnswers
-              ) =>
+            if !AmendmentHelper.companyHasChanges(
+              request.userAnswers,
+              subJourneyId,
+              AmendSubcontractor
+            ) =>
             handleNoChangesWithId(flowId)
 
           case Right(_) =>
@@ -511,7 +508,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
 
         Future
           .fromTry(
-            cleanupService.cleanAmend(request.userAnswers)
+            cleanupService.cleanAmend(request.userAnswers, flowId.toString)
           )
           .flatMap(sessionRepository.set)
           .map { _ =>
@@ -569,27 +566,37 @@ class AmendCompanyCheckYourAnswersController @Inject() (
   ): Call = {
     val subJourneyId = flowId.toString
 
+    val parentFlowId =
+      userAnswers
+        .get(AmendParentVerificationFlowIdQuery(subJourneyId))
+        .flatMap(id => Try(UUID.fromString(id)).toOption)
+        .filter(id => userAnswers.get(VerifyCisIdQuery(id.toString)).contains(cisId))
+
+    def missingParentRedirect: Call = {
+      logger.error("[AmendCompanyCheckYourAnswersController] Missing or invalid parent verification flow when exiting amend journey")
+      routes.JourneyRecoveryController.onPageLoad()
+    }
+
     userAnswers.get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor)) match {
 
       case Some(AmendJourneyType.Standard) =>
         Call(
           "GET",
-          appConfig.manageYourSubcontractorsUrl(cisId)
+          appConfig.retrieveSubcontractorListUrlForInstance(cisId)
         )
 
       case Some(AmendJourneyType.InsufficientInfo) =>
-        controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController
-          .onPageLoadWithId(flowId)
+        parentFlowId
+          .map(id => controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(id))
+          .getOrElse(missingParentRedirect)
 
       case Some(AmendJourneyType.UnmatchedInfo) =>
-        controllers.verify.routes.ReviewUnmatchedSubcontractorsRoutingController
-          .onPageLoadWithId(flowId)
+        parentFlowId
+          .map(id => controllers.verify.routes.ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId(id))
+          .getOrElse(missingParentRedirect)
 
       case None =>
-        logger.error(
-          "[AmendCompanyCheckYourAnswersController.onSubmitWithId] Missing AmendJourneyTypePage when handling no changes"
-        )
-
+        logger.error("[AmendCompanyCheckYourAnswersController] Missing AmendJourneyTypePage when exiting amend journey")
         routes.JourneyRecoveryController.onPageLoad()
     }
   }
@@ -679,11 +686,12 @@ class AmendCompanyCheckYourAnswersController @Inject() (
                 subcontractorService.submitAmendSubcontractor(
                   journeyType,
                   updated,
-                  submittedSubbieResourceRef(subbieResourceRef)
+                  submittedSubbieResourceRef(subbieResourceRef),
+                  Some(subJourneyId)
                 )
               }
               .map { _ =>
-                auditService.amendSubcontractorEvent(updated)
+                auditService.amendSubcontractorEvent(updated, subJourneyId)
 
                 Redirect(
                   controllers.amend.company.routes.AmendCompanyConfirmationController
@@ -746,7 +754,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
 
             Future
               .fromTry(
-                cleanupService.cleanAmend(request.userAnswers)
+                cleanupService.cleanAmend(request.userAnswers, flowId.toString)
               )
               .flatMap(sessionRepository.set)
               .map { _ =>

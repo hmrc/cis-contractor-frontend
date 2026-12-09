@@ -21,7 +21,7 @@ import models.requests.*
 import models.response.*
 import models.verify.*
 import models.verify.VerificationBatchStatus.*
-import models.{EmployerReference, JourneyNamespace, Subcontractor, UserAnswers}
+import models.{EmployerReference, Subcontractor, UserAnswers}
 import pages.verify.*
 import play.api.Logging
 import play.api.i18n.Messages
@@ -166,17 +166,27 @@ class VerificationService @Inject() (
     } yield updated
   }
 
-  def getLastSubmittedVerificationBatch(userAnswers: UserAnswers)(implicit hc: HeaderCarrier): Future[UserAnswers] =
-    for {
-      instanceId <- userAnswers
-                      .get(CisIdQuery)
-                      .map(Future.successful)
-                      .getOrElse(Future.failed(new RuntimeException("InstanceIdQuery not found in session data")))
+  def getLastSubmittedVerificationBatch(
+    userAnswers: UserAnswers
+  )(implicit hc: HeaderCarrier): Future[UserAnswers] =
+    getLastSubmittedVerificationBatch(userAnswers, None)
 
-      response <- cisConnector.getLastSubmittedVerificationBatch(instanceId)
-      updated  <- Future.fromTry(userAnswers.set(LastSubmittedVerificationBatchResponsePage, response))
-      _        <- sessionRepository.set(updated)
+  def getLastSubmittedVerificationBatch(
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
+  )(implicit hc: HeaderCarrier): Future[UserAnswers] = {
+    val page =
+      subJourneyId
+        .map(LastSubmittedVerificationBatchResponsePage.apply)
+        .getOrElse(LastSubmittedVerificationBatchResponsePage)
+
+    for {
+      instanceId <- getCisId(userAnswers, subJourneyId)
+      response   <- cisConnector.getLastSubmittedVerificationBatch(instanceId)
+      updated    <- Future.fromTry(userAnswers.set(page, response))
+      _          <- sessionRepository.set(updated)
     } yield updated
+  }
 
   def latestBatchCanBeModified(userAnswers: UserAnswers): Boolean =
     latestBatchCanBeModified(userAnswers, None)
@@ -187,10 +197,13 @@ class VerificationService @Inject() (
       case _                   => false
     }
 
-  private def latestBatchCanBeRecreated(userAnswers: UserAnswers): Boolean =
-    latestBatchStatus(userAnswers).exists {
+  private def latestBatchCanBeRecreated(
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
+  ): Boolean =
+    latestBatchStatus(userAnswers, subJourneyId).exists {
       case Submitted | SubmittedNoReceipt | DepartmentalError | FatalError => true
-      case _                                                               => false
+      case _ => false
     }
 
   private def latestBatchStatus(
@@ -639,48 +652,52 @@ class VerificationService @Inject() (
 
   def recreateCurrentBatchFromUnmatchedVerifications(
     cisId: String,
-    userAnswers: UserAnswers,
-    subJourneyId: Option[String] = None,
-    namespace: Option[JourneyNamespace] = None
+    userAnswers: UserAnswers
   )(implicit hc: HeaderCarrier): Future[UserAnswers] =
-    (subJourneyId, namespace) match {
-      case (Some(id), Some(namespace)) =>
-        userAnswers.get(CurrentVerificationBatchResponsePage(id)) match {
-          case Some(_) =>
-            Future.successful(userAnswers)
-          case None    =>
-            initialiseCurrentBatchFromUnmatchedVerifications(cisId, userAnswers, Some(id))
-        }
-      case _                           =>
-        userAnswers.get(CurrentVerificationBatchResponsePage) match {
-          case Some(_) =>
-            Future.successful(userAnswers)
-          case None    =>
-            initialiseCurrentBatchFromUnmatchedVerifications(cisId, userAnswers)
-        }
+    recreateCurrentBatchFromUnmatchedVerifications(cisId, userAnswers, None)
+
+  def recreateCurrentBatchFromUnmatchedVerifications(
+    cisId: String,
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
+  )(implicit hc: HeaderCarrier): Future[UserAnswers] = {
+    val currentPage =
+      subJourneyId
+        .map(CurrentVerificationBatchResponsePage.apply)
+        .getOrElse(CurrentVerificationBatchResponsePage)
+
+    userAnswers.get(currentPage) match {
+      case Some(_) =>
+        Future.successful(userAnswers)
+
+      case None =>
+        initialiseCurrentBatchFromUnmatchedVerifications(
+          cisId,
+          userAnswers,
+          subJourneyId
+        )
     }
+  }
 
   private def initialiseCurrentBatchFromUnmatchedVerifications(
     cisId: String,
     userAnswers: UserAnswers,
-    subJourneyId: Option[String] = None,
-    namespace: Option[JourneyNamespace] = None
+    subJourneyId: Option[String]
   )(implicit hc: HeaderCarrier): Future[UserAnswers] = {
 
-    val lastSubmittedVerificationBatchResponsePage = (subJourneyId, namespace) match {
-      case (Some(id), Some(namespace)) => LastSubmittedVerificationBatchResponsePage(id, namespace)
-      case _                           => LastSubmittedVerificationBatchResponsePage
-    }
+    val lastSubmittedVerificationBatchResponsePage =
+      subJourneyId
+        .map(LastSubmittedVerificationBatchResponsePage.apply)
+        .getOrElse(LastSubmittedVerificationBatchResponsePage)
 
-    val currentVerificationBatchResponsePage = (subJourneyId, namespace) match {
-      case (Some(id), Some(namespace)) => CurrentVerificationBatchResponsePage(id)
-      case _                           => CurrentVerificationBatchResponsePage
-    }
+    val currentVerificationBatchResponsePage =
+      subJourneyId
+        .map(CurrentVerificationBatchResponsePage.apply)
+        .getOrElse(CurrentVerificationBatchResponsePage)
 
     for {
       lastSubmitted <- userAnswers
                          .get(lastSubmittedVerificationBatchResponsePage)
-                         .orElse(userAnswers.get(LastSubmittedVerificationBatchResponsePage))
                          .map(Future.successful)
                          .getOrElse(
                            Future.failed(
@@ -702,10 +719,10 @@ class VerificationService @Inject() (
           )
       }
 
-      latestUa <- refreshNewestVerificationBatch(userAnswers)
+      latestUa <- refreshNewestVerificationBatch(userAnswers, subJourneyId)
 
       _ <-
-        if (latestBatchCanBeModified(latestUa)) {
+        if (latestBatchCanBeModified(latestUa, subJourneyId)) {
           for {
             refreshedUa <- getCurrentVerificationBatch(latestUa, subJourneyId)
 
@@ -752,7 +769,7 @@ class VerificationService @Inject() (
 
             _ <- cisConnector.modifyVerificationBatch(modifyRequest)
           } yield ()
-        } else if (latestBatchCanBeRecreated(latestUa)) {
+        } else if (latestBatchCanBeRecreated(latestUa, subJourneyId)) {
           cisConnector
             .createVerificationBatchAndVerifications(
               CreateVerificationBatchAndVerificationsRequest(
@@ -768,8 +785,8 @@ class VerificationService @Inject() (
           )
         }
 
-      afterCurrent <- getCurrentVerificationBatch(latestUa)
-      afterNewest  <- refreshNewestVerificationBatch(afterCurrent)
+      afterCurrent <- getCurrentVerificationBatch(latestUa, subJourneyId)
+      afterNewest  <- refreshNewestVerificationBatch(afterCurrent, subJourneyId)
       _            <- sessionRepository.set(afterNewest)
 
     } yield afterNewest
@@ -839,9 +856,15 @@ class VerificationService @Inject() (
   def refreshVerificationBatches(
     userAnswers: UserAnswers
   )(implicit hc: HeaderCarrier): Future[UserAnswers] =
+    refreshVerificationBatches(userAnswers, None)
+
+  def refreshVerificationBatches(
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
+  )(implicit hc: HeaderCarrier): Future[UserAnswers] =
     for {
-      afterCurrent <- getCurrentVerificationBatch(userAnswers)
-      afterNewest  <- refreshNewestVerificationBatch(afterCurrent)
-      _            <- sessionRepository.set(afterNewest)
+      afterCurrent <- getCurrentVerificationBatch(userAnswers, subJourneyId)
+      afterNewest <- refreshNewestVerificationBatch(afterCurrent, subJourneyId)
+      _ <- sessionRepository.set(afterNewest)
     } yield afterNewest
 }

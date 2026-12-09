@@ -25,6 +25,7 @@ import models.amend.AmendJourneyType
 import models.contact.ContactMethodOptions
 import models.requests.CreateAndUpdateSubcontractorPayload.{CompanyPayload, IndividualOrSoleTraderPayload, PartnershipPayload, TrustPayload}
 import models.response.*
+import models.JourneyNamespace.AmendSubcontractor
 import pages.add.*
 import pages.add.partnership.*
 import pages.add.company.*
@@ -34,7 +35,7 @@ import uk.gov.hmrc.http.HeaderCarrier
 import models.requests.{SubcontractorRequest, UpdateSubcontractorForEditRequest, UpdateSubcontractorRequest, UpdateVerificationForEditRequest}
 import pages.finalvalidation.FinalValidationBaseUtrPage
 import pages.verify.CurrentVerificationBatchResponsePage
-import queries.{AmendSubbieResourceRefQuery, CisIdQuery, OriginalSubcontractorQuery}
+import queries.*
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -154,6 +155,13 @@ class SubcontractorService @Inject() (
       case Some(subcontractorType) => Future.successful(subcontractorType)
       case None                    => Future.failed(new RuntimeException("TypeOfSubcontractorPage not found in session data"))
     }
+
+  private def amendPage[A](
+    subJourneyId: Option[String],
+    legacyPage: Gettable[A],
+    scopedPage: (String, JourneyNamespace) => Gettable[A]
+  ): Gettable[A] =
+    subJourneyId.fold(legacyPage)(id => scopedPage(id, AmendSubcontractor))
 
   private def partnershipPayloadFromUserAnswers(
     cisId: String,
@@ -375,26 +383,37 @@ class SubcontractorService @Inject() (
     userAnswers: UserAnswers,
     subbieResourceRef: Option[Long] = None
   )(implicit hc: HeaderCarrier): Future[Unit] =
+    updateSubcontractor(userAnswers, subbieResourceRef, None)
+
+  private def updateSubcontractor(
+    userAnswers: UserAnswers,
+    subbieResourceRef: Option[Long],
+    subJourneyId: Option[String]
+  )(implicit hc: HeaderCarrier): Future[Unit] =
     for {
-      cisId             <- getCisId(userAnswers)
-      subcontractorType <- getSubcontractorType(userAnswers)
-      original          <- getOriginalSubcontractor(userAnswers)
-      _                 <- validateAmendSubbieResourceRef(userAnswers, original, subbieResourceRef)
-
-      subcontractor =
-        updateSubcontractorFromUserAnswers(
-          original = original,
-          subcontractorType = subcontractorType,
-          userAnswers = userAnswers
-        )
-
-      response <-
-        cisConnector.updateSubcontractor(
-          UpdateSubcontractorRequest(
-            cisId = cisId,
-            subcontractor = subcontractor
-          )
-        )
+      cisId             <- subJourneyId.fold(getCisId(userAnswers))(id => getCisId(userAnswers, id, AmendSubcontractor))
+      subcontractorType <- subJourneyId.fold(getSubcontractorType(userAnswers))(
+                             id => getSubcontractorType(userAnswers, id, AmendSubcontractor)
+                           )
+      original          <- getOriginalSubcontractor(userAnswers, subJourneyId)
+      _                 <- validateAmendSubbieResourceRef(
+                             userAnswers,
+                             original,
+                             subbieResourceRef,
+                             subJourneyId
+                           )
+      subcontractor      = updateSubcontractorFromUserAnswers(
+                             original = original,
+                             subcontractorType = subcontractorType,
+                             userAnswers = userAnswers,
+                             subJourneyId = subJourneyId
+                           )
+      response          <- cisConnector.updateSubcontractor(
+                             UpdateSubcontractorRequest(
+                               cisId = cisId,
+                               subcontractor = subcontractor
+                             )
+                           )
     } yield response
 
   def updateSubcontractorForEdit(
@@ -402,46 +421,59 @@ class SubcontractorService @Inject() (
     userAnswers: UserAnswers,
     subbieResourceRef: Option[Long] = None
   )(implicit hc: HeaderCarrier): Future[Unit] =
+    updateSubcontractorForEdit(
+      amendJourneyType,
+      userAnswers,
+      subbieResourceRef,
+      None
+    )
+
+  private def updateSubcontractorForEdit(
+    amendJourneyType: AmendJourneyType,
+    userAnswers: UserAnswers,
+    subbieResourceRef: Option[Long],
+    subJourneyId: Option[String]
+  )(implicit hc: HeaderCarrier): Future[Unit] =
     for {
-      cisId             <- getCisId(userAnswers)
-      subcontractorType <- getSubcontractorType(userAnswers)
-      original          <- getOriginalSubcontractor(userAnswers)
-
-      _ <-
-        validateAmendSubbieResourceRef(
-          userAnswers = userAnswers,
-          original = original,
-          submittedSubbieResourceRef = subbieResourceRef
-        )
-
-      verificationForEdit <-
-        getVerificationForEdit(
-          amendJourneyType = amendJourneyType,
-          subcontractorId = original.subcontractorId,
-          userAnswers = userAnswers
-        )
-
-      subcontractor =
-        updateSubcontractorFromUserAnswers(
-          original = original,
-          subcontractorType = subcontractorType,
-          userAnswers = userAnswers
-        )
-
-      _ <-
-        cisConnector.updateSubcontractorForEdit(
-          UpdateSubcontractorForEditRequest(
-            cisId = cisId,
-            subcontractor = subcontractor,
-            verificationForEdit = verificationForEdit
-          )
-        )
+      cisId               <- subJourneyId.fold(getCisId(userAnswers))(
+                               id => getCisId(userAnswers, id, AmendSubcontractor)
+                             )
+      subcontractorType   <- subJourneyId.fold(getSubcontractorType(userAnswers))(
+                               id => getSubcontractorType(userAnswers, id, AmendSubcontractor)
+                             )
+      original            <- getOriginalSubcontractor(userAnswers, subJourneyId)
+      _                   <- validateAmendSubbieResourceRef(
+                               userAnswers = userAnswers,
+                               original = original,
+                               submittedSubbieResourceRef = subbieResourceRef,
+                               subJourneyId = subJourneyId
+                             )
+      verificationForEdit <- getVerificationForEdit(
+                               amendJourneyType = amendJourneyType,
+                               subcontractorId = original.subcontractorId,
+                               userAnswers = userAnswers,
+                               subJourneyId = subJourneyId
+                             )
+      subcontractor        = updateSubcontractorFromUserAnswers(
+                               original = original,
+                               subcontractorType = subcontractorType,
+                               userAnswers = userAnswers,
+                               subJourneyId = subJourneyId
+                             )
+      _                   <- cisConnector.updateSubcontractorForEdit(
+                               UpdateSubcontractorForEditRequest(
+                                 cisId = cisId,
+                                 subcontractor = subcontractor,
+                                 verificationForEdit = verificationForEdit
+                               )
+                             )
     } yield ()
 
   private def getVerificationForEdit(
     amendJourneyType: AmendJourneyType,
     subcontractorId: Long,
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
   ): Future[Option[UpdateVerificationForEditRequest]] =
     amendJourneyType match {
       case AmendJourneyType.InsufficientInfo =>
@@ -450,7 +482,8 @@ class SubcontractorService @Inject() (
       case AmendJourneyType.UnmatchedInfo =>
         getVerificationForUnmatchedEdit(
           subcontractorId = subcontractorId,
-          userAnswers = userAnswers
+          userAnswers = userAnswers,
+          subJourneyId = subJourneyId
         ).map(Some(_))
 
       case AmendJourneyType.Standard =>
@@ -466,26 +499,55 @@ class SubcontractorService @Inject() (
     userAnswers: UserAnswers,
     subbieResourceRef: Option[Long] = None
   )(implicit hc: HeaderCarrier): Future[Unit] =
+    submitAmendSubcontractor(
+      amendJourneyType,
+      userAnswers,
+      subbieResourceRef,
+      None
+    )
+
+  def submitAmendSubcontractor(
+    amendJourneyType: AmendJourneyType,
+    userAnswers: UserAnswers,
+    subbieResourceRef: Option[Long],
+    subJourneyId: Option[String]
+  )(implicit hc: HeaderCarrier): Future[Unit] =
     amendJourneyType match {
       case AmendJourneyType.Standard =>
         updateSubcontractor(
           userAnswers = userAnswers,
-          subbieResourceRef = subbieResourceRef
+          subbieResourceRef = subbieResourceRef,
+          subJourneyId = subJourneyId
         )
 
       case AmendJourneyType.InsufficientInfo | AmendJourneyType.UnmatchedInfo =>
         updateSubcontractorForEdit(
           amendJourneyType = amendJourneyType,
           userAnswers = userAnswers,
-          subbieResourceRef = subbieResourceRef
+          subbieResourceRef = subbieResourceRef,
+          subJourneyId = subJourneyId
         )
     }
 
   private def getVerificationForUnmatchedEdit(
     subcontractorId: Long,
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
   ): Future[UpdateVerificationForEditRequest] =
-    userAnswers.get(CurrentVerificationBatchResponsePage) match {
+    val batch = subJourneyId match {
+      case None =>
+        userAnswers.get(CurrentVerificationBatchResponsePage)
+
+      case Some(id) =>
+        for {
+          parentId <- userAnswers.get(AmendParentVerificationFlowIdQuery(id))
+          cisId    <- userAnswers.get(CisIdQuery(id, AmendSubcontractor))
+          if userAnswers.get(VerifyCisIdQuery(parentId)).contains(cisId)
+          batch    <- userAnswers.get(CurrentVerificationBatchResponsePage(parentId))
+        } yield batch
+    }
+
+    batch match {
       case Some(batch) =>
         (
           for {
@@ -525,40 +587,39 @@ class SubcontractorService @Inject() (
   private def validateAmendSubbieResourceRef(
     userAnswers: UserAnswers,
     original: SubcontractorResponse,
-    submittedSubbieResourceRef: Option[Long]
-  ): Future[Unit] =
-    submittedSubbieResourceRef match {
-      case Some(expectedRef) =>
-        val storedRef   = userAnswers.get(AmendSubbieResourceRefQuery)
-        val originalRef = original.subbieResourceRef
+    submittedSubbieResourceRef: Option[Long],
+    subJourneyId: Option[String]
+  ): Future[Unit] = {
+    val storedRef = userAnswers.get(
+      amendPage(subJourneyId, AmendSubbieResourceRefQuery, AmendSubbieResourceRefQuery.apply)
+    )
 
-        if (storedRef.contains(expectedRef) && originalRef.contains(expectedRef)) {
-          Future.successful(())
-        } else {
-          Future.failed(
-            new RuntimeException(
-              s"Stale amend session for subbieResourceRef=$expectedRef"
-            )
-          )
-        }
-
-      case None =>
-        Future.successful(())
+    val expectedRef = subJourneyId match {
+      case Some(_) => submittedSubbieResourceRef.orElse(storedRef)
+      case None    => submittedSubbieResourceRef
     }
 
-  private def getOriginalSubcontractor(
-    userAnswers: UserAnswers
-  ): Future[SubcontractorResponse] =
-    userAnswers.get(OriginalSubcontractorQuery) match {
-      case Some(subcontractor) =>
-        Future.successful(subcontractor)
-
+    expectedRef match {
+      case Some(ref) if storedRef.contains(ref) && original.subbieResourceRef.contains(ref) =>
+        Future.successful(())
+      case Some(ref) =>
+        Future.failed(new RuntimeException(s"Stale amend session for subbieResourceRef=$ref"))
+      case None if subJourneyId.isEmpty =>
+        Future.successful(())
       case None =>
-        Future.failed(
-          new RuntimeException(
-            "OriginalSubcontractorQuery not found in session data"
-          )
-        )
+        Future.failed(new RuntimeException("AmendSubbieResourceRefQuery not found in scoped session data"))
+    }
+  }
+
+  private def getOriginalSubcontractor(
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
+  ): Future[SubcontractorResponse] =
+    userAnswers.get(
+      amendPage(subJourneyId, OriginalSubcontractorQuery, OriginalSubcontractorQuery.apply)
+    ) match {
+      case Some(subcontractor) => Future.successful(subcontractor)
+      case None => Future.failed(new RuntimeException("OriginalSubcontractorQuery not found in session data"))
     }
 
   private def toSubcontractorRequest(
@@ -605,68 +666,55 @@ class SubcontractorService @Inject() (
   private def updateSubcontractorFromUserAnswers(
     original: SubcontractorResponse,
     subcontractorType: TypeOfSubcontractor,
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
   ): SubcontractorRequest = {
 
-    val existing =
-      toSubcontractorRequest(original)
+    val existing = toSubcontractorRequest(original)
 
     subcontractorType match {
       case Individualorsoletrader =>
-        updateIndividual(
-          existing,
-          userAnswers
-        )
-
+        updateIndividual(existing, userAnswers, subJourneyId)
       case Limitedcompany =>
-        updateCompany(
-          existing,
-          userAnswers
-        )
-
+        updateCompany(existing, userAnswers, subJourneyId)
       case Partnership =>
-        updatePartnership(
-          existing,
-          userAnswers
-        )
-
+        updatePartnership(existing, userAnswers, subJourneyId)
       case Trust =>
-        updateTrust(
-          existing,
-          userAnswers
-        )
+        updateTrust(existing, userAnswers, subJourneyId)
     }
   }
 
   private def updateCompany(
-    existing: SubcontractorRequest,
-    userAnswers: UserAnswers
-  ): SubcontractorRequest = {
+                             existing: SubcontractorRequest,
+                             userAnswers: UserAnswers,
+                             subJourneyId: Option[String]
+                           ): SubcontractorRequest = {
 
     val address =
-      userAnswers.get(CompanyAddressPage)
+      userAnswers.get(amendPage(subJourneyId, CompanyAddressPage, CompanyAddressPage.apply))
 
     val removeAddress =
-      userAnswers.get(CompanyAddressYesNoPage).contains(false)
+      userAnswers.get(amendPage(subJourneyId, CompanyAddressYesNoPage, CompanyAddressYesNoPage.apply)).contains(false)
 
     val contactMethodsYesNo =
-      userAnswers.get(AddCompanyContactMethodsYesNoPage)
+      userAnswers.get(amendPage(subJourneyId, AddCompanyContactMethodsYesNoPage, AddCompanyContactMethodsYesNoPage.apply))
 
     val contactMethods =
-      userAnswers.get(CompanyContactMethodOptionsPage)
+      userAnswers.get(amendPage(subJourneyId, CompanyContactMethodOptionsPage, CompanyContactMethodOptionsPage.apply))
 
     existing.copy(
       utr = updatedOptionalField(
-        userAnswers.get(CompanyUtrPage),
+        userAnswers.get(amendPage(subJourneyId, CompanyUtrPage, CompanyUtrPage.apply)),
         existing.utr,
-        userAnswers.get(CompanyUtrYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, CompanyUtrYesNoPage, CompanyUtrYesNoPage.apply)).contains(false)
       ),
       crn = updatedOptionalField(
-        userAnswers.get(CompanyCrnPage),
+        userAnswers.get(amendPage(subJourneyId, CompanyCrnPage, CompanyCrnPage.apply)),
         existing.crn,
-        userAnswers.get(CompanyCrnYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, CompanyCrnYesNoPage, CompanyCrnYesNoPage.apply)).contains(false)
       ),
-      tradingName = userAnswers.get(CompanyNamePage).orElse(existing.tradingName),
+      tradingName =
+        userAnswers.get(amendPage(subJourneyId, CompanyNamePage, CompanyNamePage.apply)).orElse(existing.tradingName),
       addressLine1 =
         updatedAddressField(address.map(_.addressLine1), existing.addressLine1, removeAddress, address.isDefined),
       addressLine2 =
@@ -683,67 +731,76 @@ class SubcontractorService @Inject() (
       ),
       postcode = updatedAddressField(address.flatMap(_.postcode), existing.postcode, removeAddress, address.isDefined),
       emailAddress = updatedContactField(
-        userAnswers.get(CompanyEmailAddressPage),
+        userAnswers.get(amendPage(subJourneyId, CompanyEmailAddressPage, CompanyEmailAddressPage.apply)),
         existing.emailAddress,
         contactMethodsYesNo,
         contactMethods,
         ContactMethodOptions.Email
       ),
       phoneNumber = updatedContactField(
-        userAnswers.get(CompanyPhoneNumberPage),
+        userAnswers.get(amendPage(subJourneyId, CompanyPhoneNumberPage, CompanyPhoneNumberPage.apply)),
         existing.phoneNumber,
         contactMethodsYesNo,
         contactMethods,
         ContactMethodOptions.Phone
       ),
       mobilePhoneNumber = updatedContactField(
-        userAnswers.get(CompanyMobileNumberPage),
+        userAnswers.get(amendPage(subJourneyId, CompanyMobileNumberPage, CompanyMobileNumberPage.apply)),
         existing.mobilePhoneNumber,
         contactMethodsYesNo,
         contactMethods,
         ContactMethodOptions.Mobile
       ),
       worksReferenceNumber = updatedOptionalField(
-        userAnswers.get(CompanyWorksReferencePage),
+        userAnswers.get(amendPage(subJourneyId, CompanyWorksReferencePage, CompanyWorksReferencePage.apply)),
         existing.worksReferenceNumber,
-        userAnswers.get(CompanyWorksReferenceYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, CompanyWorksReferenceYesNoPage, CompanyWorksReferenceYesNoPage.apply)).contains(false)
       )
     )
   }
 
-  private def updatePartnership(existing: SubcontractorRequest, userAnswers: UserAnswers): SubcontractorRequest = {
-    val address       = userAnswers.get(PartnershipAddressPage)
+  private def updatePartnership(
+                                 existing: SubcontractorRequest,
+                                 userAnswers: UserAnswers,
+                                 subJourneyId: Option[String]
+                               ): SubcontractorRequest = {
+
+    val address =
+      userAnswers.get(amendPage(subJourneyId, PartnershipAddressPage, PartnershipAddressPage.apply))
+
     val removeAddress =
-      userAnswers.get(PartnershipAddressYesNoPage).contains(false)
+      userAnswers.get(amendPage(subJourneyId, PartnershipAddressYesNoPage, PartnershipAddressYesNoPage.apply)).contains(false)
 
     val contactMethodsYesNo =
-      userAnswers.get(AddPartnershipContactMethodsYesNoPage)
+      userAnswers.get(amendPage(subJourneyId, AddPartnershipContactMethodsYesNoPage, AddPartnershipContactMethodsYesNoPage.apply))
 
     val contactMethods =
-      userAnswers.get(PartnershipContactMethodOptionsPage)
+      userAnswers.get(amendPage(subJourneyId, PartnershipContactMethodOptionsPage, PartnershipContactMethodOptionsPage.apply))
 
     existing.copy(
       utr = updatedOptionalField(
-        userAnswers.get(PartnershipUniqueTaxpayerReferencePage),
+        userAnswers.get(amendPage(subJourneyId, PartnershipUniqueTaxpayerReferencePage, PartnershipUniqueTaxpayerReferencePage.apply)),
         existing.utr,
-        userAnswers.get(PartnershipHasUtrYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, PartnershipHasUtrYesNoPage, PartnershipHasUtrYesNoPage.apply)).contains(false)
       ),
       partnerUtr = updatedOptionalField(
-        userAnswers.get(PartnershipNominatedPartnerUtrPage),
+        userAnswers.get(amendPage(subJourneyId, PartnershipNominatedPartnerUtrPage, PartnershipNominatedPartnerUtrPage.apply)),
         existing.partnerUtr,
-        userAnswers.get(PartnershipNominatedPartnerUtrYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, PartnershipNominatedPartnerUtrYesNoPage, PartnershipNominatedPartnerUtrYesNoPage.apply)).contains(false)
       ),
-      partnershipTradingName = userAnswers.get(PartnershipNamePage).orElse(existing.partnershipTradingName),
-      tradingName = userAnswers.get(PartnershipNominatedPartnerNamePage).orElse(existing.tradingName),
+      partnershipTradingName =
+        userAnswers.get(amendPage(subJourneyId, PartnershipNamePage, PartnershipNamePage.apply)).orElse(existing.partnershipTradingName),
+      tradingName =
+        userAnswers.get(amendPage(subJourneyId, PartnershipNominatedPartnerNamePage, PartnershipNominatedPartnerNamePage.apply)).orElse(existing.tradingName),
       nino = updatedOptionalField(
-        userAnswers.get(PartnershipNominatedPartnerNinoPage),
+        userAnswers.get(amendPage(subJourneyId, PartnershipNominatedPartnerNinoPage, PartnershipNominatedPartnerNinoPage.apply)),
         existing.nino,
-        userAnswers.get(PartnershipNominatedPartnerNinoYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, PartnershipNominatedPartnerNinoYesNoPage, PartnershipNominatedPartnerNinoYesNoPage.apply)).contains(false)
       ),
       crn = updatedOptionalField(
-        userAnswers.get(PartnershipNominatedPartnerCrnPage),
+        userAnswers.get(amendPage(subJourneyId, PartnershipNominatedPartnerCrnPage, PartnershipNominatedPartnerCrnPage.apply)),
         existing.crn,
-        userAnswers.get(PartnershipNominatedPartnerCrnYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, PartnershipNominatedPartnerCrnYesNoPage, PartnershipNominatedPartnerCrnYesNoPage.apply)).contains(false)
       ),
       addressLine1 =
         updatedAddressField(address.map(_.addressLine1), existing.addressLine1, removeAddress, address.isDefined),
@@ -761,58 +818,60 @@ class SubcontractorService @Inject() (
       ),
       postcode = updatedAddressField(address.flatMap(_.postcode), existing.postcode, removeAddress, address.isDefined),
       emailAddress = updatedContactField(
-        userAnswers.get(PartnershipEmailAddressPage),
+        userAnswers.get(amendPage(subJourneyId, PartnershipEmailAddressPage, PartnershipEmailAddressPage.apply)),
         existing.emailAddress,
         contactMethodsYesNo,
         contactMethods,
         ContactMethodOptions.Email
       ),
       phoneNumber = updatedContactField(
-        userAnswers.get(PartnershipPhoneNumberPage),
+        userAnswers.get(amendPage(subJourneyId, PartnershipPhoneNumberPage, PartnershipPhoneNumberPage.apply)),
         existing.phoneNumber,
         contactMethodsYesNo,
         contactMethods,
         ContactMethodOptions.Phone
       ),
       mobilePhoneNumber = updatedContactField(
-        userAnswers.get(PartnershipMobileNumberPage),
+        userAnswers.get(amendPage(subJourneyId, PartnershipMobileNumberPage, PartnershipMobileNumberPage.apply)),
         existing.mobilePhoneNumber,
         contactMethodsYesNo,
         contactMethods,
         ContactMethodOptions.Mobile
       ),
       worksReferenceNumber = updatedOptionalField(
-        userAnswers.get(PartnershipWorksReferenceNumberPage),
+        userAnswers.get(amendPage(subJourneyId, PartnershipWorksReferenceNumberPage, PartnershipWorksReferenceNumberPage.apply)),
         existing.worksReferenceNumber,
-        userAnswers.get(PartnershipWorksReferenceNumberYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, PartnershipWorksReferenceNumberYesNoPage, PartnershipWorksReferenceNumberYesNoPage.apply)).contains(false)
       )
     )
   }
 
   private def updateTrust(
-    existing: SubcontractorRequest,
-    userAnswers: UserAnswers
-  ): SubcontractorRequest = {
+                           existing: SubcontractorRequest,
+                           userAnswers: UserAnswers,
+                           subJourneyId: Option[String]
+                         ): SubcontractorRequest = {
 
     val address =
-      userAnswers.get(TrustAddressPage)
+      userAnswers.get(amendPage(subJourneyId, TrustAddressPage, TrustAddressPage.apply))
 
     val removeAddress =
-      userAnswers.get(TrustAddressYesNoPage).contains(false)
+      userAnswers.get(amendPage(subJourneyId, TrustAddressYesNoPage, TrustAddressYesNoPage.apply)).contains(false)
 
     val contactMethodsYesNo =
-      userAnswers.get(AddTrustContactMethodsYesNoPage)
+      userAnswers.get(amendPage(subJourneyId, AddTrustContactMethodsYesNoPage, AddTrustContactMethodsYesNoPage.apply))
 
     val contactMethods =
-      userAnswers.get(TrustContactMethodOptionsPage)
+      userAnswers.get(amendPage(subJourneyId, TrustContactMethodOptionsPage, TrustContactMethodOptionsPage.apply))
 
     existing.copy(
       utr = updatedOptionalField(
-        userAnswers.get(TrustUtrPage),
+        userAnswers.get(amendPage(subJourneyId, TrustUtrPage, TrustUtrPage.apply)),
         existing.utr,
-        userAnswers.get(TrustUtrYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, TrustUtrYesNoPage, TrustUtrYesNoPage.apply)).contains(false)
       ),
-      tradingName = userAnswers.get(TrustNamePage).orElse(existing.tradingName),
+      tradingName =
+        userAnswers.get(amendPage(subJourneyId, TrustNamePage, TrustNamePage.apply)).orElse(existing.tradingName),
       addressLine1 =
         updatedAddressField(address.map(_.addressLine1), existing.addressLine1, removeAddress, address.isDefined),
       addressLine2 =
@@ -829,56 +888,57 @@ class SubcontractorService @Inject() (
       ),
       postcode = updatedAddressField(address.flatMap(_.postcode), existing.postcode, removeAddress, address.isDefined),
       emailAddress = updatedContactField(
-        userAnswers.get(TrustEmailAddressPage),
+        userAnswers.get(amendPage(subJourneyId, TrustEmailAddressPage, TrustEmailAddressPage.apply)),
         existing.emailAddress,
         contactMethodsYesNo,
         contactMethods,
         ContactMethodOptions.Email
       ),
       phoneNumber = updatedContactField(
-        userAnswers.get(TrustPhoneNumberPage),
+        userAnswers.get(amendPage(subJourneyId, TrustPhoneNumberPage, TrustPhoneNumberPage.apply)),
         existing.phoneNumber,
         contactMethodsYesNo,
         contactMethods,
         ContactMethodOptions.Phone
       ),
       mobilePhoneNumber = updatedContactField(
-        userAnswers.get(TrustMobileNumberPage),
+        userAnswers.get(amendPage(subJourneyId, TrustMobileNumberPage, TrustMobileNumberPage.apply)),
         existing.mobilePhoneNumber,
         contactMethodsYesNo,
         contactMethods,
         ContactMethodOptions.Mobile
       ),
       worksReferenceNumber = updatedOptionalField(
-        userAnswers.get(TrustWorksReferencePage),
+        userAnswers.get(amendPage(subJourneyId, TrustWorksReferencePage, TrustWorksReferencePage.apply)),
         existing.worksReferenceNumber,
-        userAnswers.get(TrustWorksReferenceYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, TrustWorksReferenceYesNoPage, TrustWorksReferenceYesNoPage.apply)).contains(false)
       )
     )
   }
 
   private def updateIndividual(
-    existing: SubcontractorRequest,
-    userAnswers: UserAnswers
-  ): SubcontractorRequest = {
+                                existing: SubcontractorRequest,
+                                userAnswers: UserAnswers,
+                                subJourneyId: Option[String]
+                              ): SubcontractorRequest = {
 
     val name =
-      userAnswers.get(SubcontractorNamePage)
+      userAnswers.get(amendPage(subJourneyId, SubcontractorNamePage, SubcontractorNamePage.apply))
 
     val address =
-      userAnswers.get(AddressOfSubcontractorPage)
+      userAnswers.get(amendPage(subJourneyId, AddressOfSubcontractorPage, AddressOfSubcontractorPage.apply))
 
     val individualNamesOptions =
-      userAnswers.get(IndividualNamesOptionsPage)
+      userAnswers.get(amendPage(subJourneyId, IndividualNamesOptionsPage, IndividualNamesOptionsPage.apply))
 
     val removeAddress =
-      userAnswers.get(SubAddressYesNoPage).contains(false)
+      userAnswers.get(amendPage(subJourneyId, SubAddressYesNoPage, SubAddressYesNoPage.apply)).contains(false)
 
     val contactMethodsYesNo =
-      userAnswers.get(AddIndividualContactMethodsYesNoPage)
+      userAnswers.get(amendPage(subJourneyId, AddIndividualContactMethodsYesNoPage, AddIndividualContactMethodsYesNoPage.apply))
 
     val contactMethods =
-      userAnswers.get(IndividualContactMethodOptionsPage)
+      userAnswers.get(amendPage(subJourneyId, IndividualContactMethodOptionsPage, IndividualContactMethodOptionsPage.apply))
 
     existing.copy(
       firstName = updateNameField(
@@ -900,20 +960,20 @@ class SubcontractorService @Inject() (
         IndividualNamesOptions.SubcontractorName
       ),
       tradingName = updateNameField(
-        userAnswers.get(TradingNameOfSubcontractorPage),
+        userAnswers.get(amendPage(subJourneyId, TradingNameOfSubcontractorPage, TradingNameOfSubcontractorPage.apply)),
         existing.tradingName,
         individualNamesOptions,
         IndividualNamesOptions.TradingName
       ),
       nino = updatedOptionalField(
-        userAnswers.get(SubNationalInsuranceNumberPage),
+        userAnswers.get(amendPage(subJourneyId, SubNationalInsuranceNumberPage, SubNationalInsuranceNumberPage.apply)),
         existing.nino,
-        userAnswers.get(NationalInsuranceNumberYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, NationalInsuranceNumberYesNoPage, NationalInsuranceNumberYesNoPage.apply)).contains(false)
       ),
       utr = updatedOptionalField(
-        userAnswers.get(SubcontractorsUniqueTaxpayerReferencePage),
+        userAnswers.get(amendPage(subJourneyId, SubcontractorsUniqueTaxpayerReferencePage, SubcontractorsUniqueTaxpayerReferencePage.apply)),
         existing.utr,
-        userAnswers.get(UniqueTaxpayerReferenceYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, UniqueTaxpayerReferenceYesNoPage, UniqueTaxpayerReferenceYesNoPage.apply)).contains(false)
       ),
       addressLine1 =
         updatedAddressField(address.map(_.addressLine1), existing.addressLine1, removeAddress, address.isDefined),
@@ -931,30 +991,30 @@ class SubcontractorService @Inject() (
       ),
       postcode = updatedAddressField(address.flatMap(_.postcode), existing.postcode, removeAddress, address.isDefined),
       emailAddress = updatedContactField(
-        userAnswers.get(IndividualEmailAddressPage),
+        userAnswers.get(amendPage(subJourneyId, IndividualEmailAddressPage, IndividualEmailAddressPage.apply)),
         existing.emailAddress,
         contactMethodsYesNo,
         contactMethods,
         ContactMethodOptions.Email
       ),
       phoneNumber = updatedContactField(
-        userAnswers.get(IndividualPhoneNumberPage),
+        userAnswers.get(amendPage(subJourneyId, IndividualPhoneNumberPage, IndividualPhoneNumberPage.apply)),
         existing.phoneNumber,
         contactMethodsYesNo,
         contactMethods,
         ContactMethodOptions.Phone
       ),
       mobilePhoneNumber = updatedContactField(
-        userAnswers.get(IndividualMobileNumberPage),
+        userAnswers.get(amendPage(subJourneyId, IndividualMobileNumberPage, IndividualMobileNumberPage.apply)),
         existing.mobilePhoneNumber,
         contactMethodsYesNo,
         contactMethods,
         ContactMethodOptions.Mobile
       ),
       worksReferenceNumber = updatedOptionalField(
-        userAnswers.get(WorksReferenceNumberPage),
+        userAnswers.get(amendPage(subJourneyId, WorksReferenceNumberPage, WorksReferenceNumberPage.apply)),
         existing.worksReferenceNumber,
-        userAnswers.get(WorksReferenceNumberYesNoPage).contains(false)
+        userAnswers.get(amendPage(subJourneyId, WorksReferenceNumberYesNoPage, WorksReferenceNumberYesNoPage.apply)).contains(false)
       )
     )
   }

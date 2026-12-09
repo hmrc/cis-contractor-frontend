@@ -32,13 +32,15 @@ object AmendConfirmationLinks {
     journeyType: AmendJourneyType,
     cisId: String,
     appConfig: FrontendAppConfig,
-    flowId: Option[UUID] = None
+    flowId: Option[UUID] = None,
+    useScopedRoutes: Boolean = false
   ): AmendConfirmationLink =
     journeyType match {
 
       case AmendJourneyType.Standard =>
         AmendConfirmationLink(
-          url = appConfig.retrieveSubcontractorListUrl,
+          url = if useScopedRoutes then appConfig.retrieveSubcontractorListUrlForInstance(cisId)
+                else appConfig.retrieveSubcontractorListUrl,
           textKey = "amendConfirmation.yourSubcontractors",
           showBeforeYouGo = true
         )

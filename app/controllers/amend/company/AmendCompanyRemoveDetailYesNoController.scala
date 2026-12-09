@@ -188,7 +188,12 @@ class AmendCompanyRemoveDetailYesNoController @Inject() (
         )
 
         subcontractorNameExtractor
-          .getCompanyName(request.userAnswers, AmendMode)
+          .getCompanyName(
+            request.userAnswers,
+            AmendMode,
+            flowId.toString,
+            AmendSubcontractor
+          )
           .map { companyName =>
             withValidDetail(subcontractorDetail) { detailType =>
               if (!detailIsPresentWithId(flowId, detailType, request.userAnswers)) {
@@ -286,7 +291,12 @@ class AmendCompanyRemoveDetailYesNoController @Inject() (
         )
 
         subcontractorNameExtractor
-          .getCompanyName(request.userAnswers, AmendMode)
+          .getCompanyName(
+            request.userAnswers,
+            AmendMode,
+            flowId.toString,
+            AmendSubcontractor
+          )
           .map { companyName =>
             withValidDetail(subcontractorDetail) { detailType =>
               if (!detailIsPresentWithId(flowId, detailType, request.userAnswers)) {

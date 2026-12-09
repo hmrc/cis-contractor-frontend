@@ -27,7 +27,7 @@ import pages.amend.{AmendCheckYourAnswersSubmittedPage, AmendJourneyTypePage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import queries.{CisIdQuery, OriginalPartnershipAnswersQuery}
+import queries.*
 import repositories.SessionRepository
 import services.VerificationService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -38,6 +38,7 @@ import views.html.amend.AmendConfirmationView
 import javax.inject.Inject
 import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 class AmendPartnershipConfirmationController @Inject() (
   override val messagesApi: MessagesApi,
@@ -165,7 +166,7 @@ class AmendPartnershipConfirmationController @Inject() (
             s"[AmendPartnershipConfirmationController][onPageLoadWithId] " +
               "Accessed confirmation page without prior submission"
           )
-          Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+          Future.successful(recoveryRedirect)
         } else {
 
           ua.get(OriginalPartnershipAnswersQuery(subJourneyId, AmendSubcontractor)) match {
@@ -193,15 +194,16 @@ class AmendPartnershipConfirmationController @Inject() (
                         )
 
                       val partnershipName =
-                        SubcontractorNameDisplayHelper.partnershipDisplayName(ua, AmendMode, Some(subJourneyId))
-
-                      val confirmationLink =
-                        AmendConfirmationLinks.build(
-                          journeyType,
-                          cisId,
-                          appConfig,
-                          Some(flowId)
+                        SubcontractorNameDisplayHelper.partnershipDisplayName(
+                          ua,
+                          AmendMode,
+                          Some(subJourneyId)
                         )
+
+                      val parentFlowId =
+                        ua.get(AmendParentVerificationFlowIdQuery(subJourneyId))
+                          .flatMap(id => Try(UUID.fromString(id)).toOption)
+                          .filter(id => ua.get(VerifyCisIdQuery(id.toString)).contains(cisId))
 
                       val persistFinalUserAnswers =
                         journeyType match {
@@ -212,13 +214,25 @@ class AmendPartnershipConfirmationController @Inject() (
                               .map(_ => ua)
 
                           case AmendJourneyType.InsufficientInfo | AmendJourneyType.UnmatchedInfo =>
-                            verificationService.refreshVerificationBatches(
-                              ua
-                            )
+                            parentFlowId match {
+                              case Some(parentId) =>
+                                verificationService.refreshVerificationBatches(ua, Some(parentId.toString))
+                              case None =>
+                                Future.failed(new IllegalStateException("Missing or invalid parent verification flow"))
+                            }
                         }
 
                       persistFinalUserAnswers
                         .map { _ =>
+                          val confirmationLink =
+                            AmendConfirmationLinks.build(
+                              journeyType,
+                              cisId,
+                              appConfig,
+                              parentFlowId,
+                              useScopedRoutes = true
+                            )
+
                           Ok(
                             view(
                               tableRows,
@@ -229,7 +243,7 @@ class AmendPartnershipConfirmationController @Inject() (
                         }
                         .recover { case exception =>
                           logger.error(
-                            "[AmendPartnershipConfirmationController.onPageLoad] " +
+                            "[AmendPartnershipConfirmationController.onPageLoadWithId] " +
                               "Failed to persist confirmation session data",
                             exception
                           )

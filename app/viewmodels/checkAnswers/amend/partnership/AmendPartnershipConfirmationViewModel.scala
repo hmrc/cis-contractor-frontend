@@ -142,7 +142,7 @@ object AmendPartnershipConfirmationViewModel {
     current: UserAnswers,
     subJourneyId: String
   )(implicit messages: Messages): Seq[Seq[TableRow]] = {
-    val currentAddress = current.get(PartnershipAddressPage)
+    val currentAddress = current.get(PartnershipAddressPage(subJourneyId, AmendSubcontractor))
 
     Seq(
       yesNoRow(

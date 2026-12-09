@@ -107,7 +107,7 @@ object TrustAmendConfirmationViewModel {
     current: UserAnswers,
     subJourneyId: String
   )(implicit messages: Messages): Seq[Seq[TableRow]] = {
-    val currentAddress = current.get(TrustAddressPage)
+    val currentAddress = current.get(TrustAddressPage(subJourneyId, AmendSubcontractor))
 
     Seq(
       yesNoRow(
@@ -176,7 +176,10 @@ object TrustAmendConfirmationViewModel {
     current: UserAnswers,
     subJourneyId: String
   )(implicit messages: Messages): Seq[Seq[TableRow]] = {
-    val currentMethods = current.get(TrustContactMethodOptionsPage).getOrElse(Set.empty)
+    val currentMethods =
+      current
+        .get(TrustContactMethodOptionsPage(subJourneyId, AmendSubcontractor))
+        .getOrElse(Set.empty)
 
     Seq(
       yesNoRow(

@@ -24,11 +24,12 @@ import models.add.ValidatedSubcontractor
 import models.amend.{AmendIndividualRemoveDetail, AmendJourneyType, OriginalIndividualAnswers}
 import models.requests.{CisIdDataRequest, DataRequest}
 import models.{AmendMode, UserAnswers}
+import pages.add.TypeOfSubcontractorPage
 import pages.amend.{AmendCheckYourAnswersSubmittedPage, AmendJourneyTypePage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, Messages}
 import play.api.mvc.*
-import queries.{CisIdQuery, OriginalIndividualAnswersQuery}
+import queries.*
 import repositories.SessionRepository
 import services.{AuditService, SubcontractorService}
 import uk.gov.hmrc.govukfrontend.views.Aliases.{Key, Text, Value}
@@ -42,6 +43,7 @@ import views.html.amend.AmendCheckYourAnswersView
 import javax.inject.Inject
 import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 class AmendIndividualCheckYourAnswersController @Inject() (
   identify: IdentifierAction,
@@ -178,13 +180,16 @@ class AmendIndividualCheckYourAnswersController @Inject() (
     originalAnswers: Option[OriginalIndividualAnswers]
   )(implicit messages: Messages): Seq[Option[SummaryListRow]] = {
 
+    val subJourneyId = flowId.toString
     val verificationRows =
       if (isVerified) {
         Seq(
           SubcontractorsUniqueTaxpayerReferenceSummary.row(
             ua,
             AmendMode,
-            showActions = false
+            showActions = false,
+            subJourneyId = Some(subJourneyId),
+            namespace = Some(AmendSubcontractor)
           ),
           originalAnswers
             .flatMap(_.verificationNumber)
@@ -201,12 +206,8 @@ class AmendIndividualCheckYourAnswersController @Inject() (
       }
 
     Seq(
-      TypeOfSubcontractorSummary.row(
-        ua,
-        showActions = false,
-        Some(flowId.toString),
-        Some(controllers.add.routes.TypeOfSubcontractorController.onPageLoadWithId(flowId, AmendMode).url)
-      )
+      ua.get(TypeOfSubcontractorPage(subJourneyId, AmendSubcontractor))
+        .flatMap(subcontractorType => TypeOfSubcontractorSummary.row(subcontractorType))
     ) ++ verificationRows
   }
 
@@ -607,11 +608,12 @@ class AmendIndividualCheckYourAnswersController @Inject() (
                 subcontractorService.submitAmendSubcontractor(
                   journeyType,
                   updated,
-                  submittedSubbieResourceRef(subbieResourceRef)
+                  submittedSubbieResourceRef(subbieResourceRef),
+                  Some(subJourneyId)
                 )
               }
               .map { _ =>
-                auditService.amendSubcontractorEvent(updated)
+                auditService.amendSubcontractorEvent(updated, subJourneyId)
 
                 Redirect(controllers.amend.routes.AmendIndividualConfirmationController.onPageLoadWithId(flowId))
               }
@@ -736,23 +738,36 @@ class AmendIndividualCheckYourAnswersController @Inject() (
     userAnswers: UserAnswers,
     cisId: String
   ): Call = {
-
     val subJourneyId = flowId.toString
+
+    val parentFlowId =
+      userAnswers
+        .get(AmendParentVerificationFlowIdQuery(subJourneyId))
+        .flatMap(id => Try(UUID.fromString(id)).toOption)
+        .filter(id => userAnswers.get(VerifyCisIdQuery(id.toString)).contains(cisId))
+
+    def missingParentRedirect: Call = {
+      logger.error("[AmendIndividualCheckYourAnswersController] Missing or invalid parent verification flow when exiting amend journey")
+      routes.JourneyRecoveryController.onPageLoad()
+    }
+
     userAnswers.get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor)) match {
 
       case Some(AmendJourneyType.Standard) =>
         Call(
           "GET",
-          appConfig.manageYourSubcontractorsUrl(cisId)
+          appConfig.retrieveSubcontractorListUrlForInstance(cisId)
         )
 
       case Some(AmendJourneyType.InsufficientInfo) =>
-        controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController
-          .onPageLoadWithId(flowId)
+        parentFlowId
+          .map(id => controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(id))
+          .getOrElse(missingParentRedirect)
 
       case Some(AmendJourneyType.UnmatchedInfo) =>
-        controllers.verify.routes.ReviewUnmatchedSubcontractorsRoutingController
-          .onPageLoadWithId(flowId)
+        parentFlowId
+          .map(id => controllers.verify.routes.ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId(id))
+          .getOrElse(missingParentRedirect)
 
       case None =>
         logger.error(

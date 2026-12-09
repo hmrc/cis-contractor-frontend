@@ -1213,8 +1213,7 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
           any[UserAnswers],
           eqTo(false),
           eqTo(EmployerReference("123", "AB456")),
-          any[Option[String]],
-          any[Option[JourneyNamespace]]
+          any[Option[String]]
         )(
           any[HeaderCarrier],
           any[Messages]
@@ -1339,8 +1338,7 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
           any[UserAnswers],
           eqTo(false),
           eqTo(EmployerReference("123", "AB456")),
-          any[Option[String]],
-          any[Option[JourneyNamespace]]
+          any[Option[String]]
         )(
           any[HeaderCarrier],
           any[Messages]
@@ -1428,8 +1426,7 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
           any[UserAnswers],
           eqTo(false),
           eqTo(EmployerReference("123", "AB456")),
-          any[Option[String]],
-          any[Option[JourneyNamespace]]
+          any[Option[String]]
         )(
           any[HeaderCarrier],
           any[Messages]
@@ -1547,8 +1544,7 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
           any[UserAnswers],
           eqTo(true),
           eqTo(EmployerReference("123", "AB456")),
-          any[Option[String]],
-          any[Option[JourneyNamespace]]
+          any[Option[String]]
         )(
           any[HeaderCarrier],
           any[Messages]
@@ -1671,8 +1667,7 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
           any[UserAnswers],
           eqTo(true),
           eqTo(nestedEmployerRef),
-          eqTo(Some(subJourneyId)),
-          any[Option[JourneyNamespace]]
+          eqTo(Some(subJourneyId))
         )(
           any[HeaderCarrier],
           any[Messages]
@@ -1691,8 +1686,7 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
         any[UserAnswers],
         eqTo(true),
         eqTo(nestedEmployerRef),
-        eqTo(Some(subJourneyId)),
-        any[Option[JourneyNamespace]]
+        eqTo(Some(subJourneyId))
       )(
         any[HeaderCarrier],
         any[Messages]

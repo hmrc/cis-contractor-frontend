@@ -107,10 +107,11 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
             .url
         )(id =>
           controllers.amend.routes.AmendSubcontractorController
-            .onPageLoadWithId(
-              id,
-              sub.subbieResourceRef.get,
-              AmendJourneyType.InsufficientInfo.routeValue
+            .onPageLoadStart(
+              subbieResourceRef = sub.subbieResourceRef.get,
+              journeyType = AmendJourneyType.InsufficientInfo.routeValue,
+              cisId = None,
+              parentFlowId = Some(id)
             )
             .url
         )

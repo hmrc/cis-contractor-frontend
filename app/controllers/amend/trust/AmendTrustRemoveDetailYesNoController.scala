@@ -119,7 +119,7 @@ class AmendTrustRemoveDetailYesNoController @Inject() (
         userAnswers
           .get(TrustUtrYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true) &&
-        !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers)
+          !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
 
       case AmendTrustRemoveDetail.WorksReferenceNumber =>
         userAnswers

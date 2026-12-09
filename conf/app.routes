@@ -136,7 +136,7 @@ POST  /subcontractor/amend/trust/remove/information/:subcontractorDetail/:flowId
 
 GET   /subcontractor/amend/start/:subbieResourceRef/:journeyType  controllers.amend.AmendSubcontractorController.onPageLoad(subbieResourceRef: Long, journeyType: String)
 
-GET   /subcontractor/amend/start/:subbieResourceRef/:journeyType/:flowId  controllers.amend.AmendSubcontractorController.onPageLoadWithId(flowId: java.util.UUID, subbieResourceRef: Long, journeyType: String)
+GET   /subcontractor/amend/multi-tab/start/:subbieResourceRef/:journeyType   controllers.amend.AmendSubcontractorController.onPageLoadStart(subbieResourceRef: Long, journeyType: String, cisId: Option[String] ?= None, parentFlowId: Option[java.util.UUID] ?= None)
 
 GET   /subcontractor/info/start/:subbieResourceRef/:journeyType  controllers.info.SubcontractorController.onPageLoad(subbieResourceRef: Long, journeyType: String)
 

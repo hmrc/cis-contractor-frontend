@@ -22,6 +22,7 @@ import models.*
 import models.JourneyNamespace.AmendSubcontractor
 import pages.add.TypeOfSubcontractorPage
 import pages.add.partnership.*
+import pages.QuestionPage
 import play.api.libs.json.*
 
 final case class ValidatedPartnership(
@@ -143,97 +144,92 @@ object ValidatedPartnership extends Validation {
     answers: UserAnswers,
     subJourneyId: Option[String] = None
   ): Either[ValidationError, ValidatedPartnership] =
-    subJourneyId match {
-      case Some(id) =>
-        buildPartnership(
-          answers,
-          getAmendPageValue(answers, PartnershipNamePage(id, AmendSubcontractor)),
-          getAmendPageValue(answers, PartnershipNominatedPartnerNamePage(id, AmendSubcontractor))
-        )
-      case None     =>
-        buildPartnership(
-          answers,
-          getAmendPageValue(answers, PartnershipNamePage),
-          getAmendPageValue(answers, PartnershipNominatedPartnerNamePage)
-        )
-    }
+    buildPartnership(
+      answers,
+      getAmendPageValue(answers, amendPage(subJourneyId, PartnershipNamePage, PartnershipNamePage.apply)),
+      getAmendPageValue(
+        answers,
+        amendPage(subJourneyId, PartnershipNominatedPartnerNamePage, PartnershipNominatedPartnerNamePage.apply)
+      ),
+      subJourneyId
+    )
 
   private def buildPartnership(
     answers: UserAnswers,
     partnershipName: Either[ValidationError, String],
-    partnershipNominatedPartnerName: Either[ValidationError, String]
+    partnershipNominatedPartnerName: Either[ValidationError, String],
+    subJourneyId: Option[String] = None
   ): Either[ValidationError, ValidatedPartnership] =
     for {
-      _                               <- validateType(answers)
-      partnershipName                 <- partnershipName
-      partnershipAddress              <- getOptionalPageValue(
-                                           answers,
-                                           PartnershipAddressPage,
-                                           PartnershipAddressYesNoPage
-                                         )
+      _ <- subJourneyId match {
+        case Some(id) => validateType(answers, id, AmendSubcontractor)
+        case None => validateType(answers)
+      }
+      partnershipName <- partnershipName
+      partnershipAddress <- getOptionalPageValue(
+        answers,
+        amendPage(subJourneyId, PartnershipAddressPage, PartnershipAddressPage.apply),
+        amendPage(subJourneyId, PartnershipAddressYesNoPage, PartnershipAddressYesNoPage.apply)
+      )
       partnershipContactMethodOptions <-
         getOptionalPageValue(
           answers,
-          PartnershipContactMethodOptionsPage,
-          AddPartnershipContactMethodsYesNoPage
+          amendPage(subJourneyId, PartnershipContactMethodOptionsPage, PartnershipContactMethodOptionsPage.apply),
+          amendPage(subJourneyId, AddPartnershipContactMethodsYesNoPage, AddPartnershipContactMethodsYesNoPage.apply)
         ).flatMap {
           case Some(methods) if methods.nonEmpty =>
             Right(Some(methods))
-          case Some(_)                           =>
-            Left(InvalidAnswer(PartnershipContactMethodOptionsPage))
-          case None                              =>
+          case Some(_) =>
+            Left(InvalidAnswer(
+                amendPage(subJourneyId, PartnershipContactMethodOptionsPage, PartnershipContactMethodOptionsPage.apply)
+            ))
+          case None =>
             Right(None)
         }
-      partnershipEmail                <- getContactPageValue(
-                                           answers,
-                                           partnershipContactMethodOptions,
-                                           PartnershipEmailAddressPage,
-                                           ContactMethodOptions.Email
-                                         )
-      partnershipPhone                <- getContactPageValue(
-                                           answers,
-                                           partnershipContactMethodOptions,
-                                           PartnershipPhoneNumberPage,
-                                           ContactMethodOptions.Phone
-                                         )
-      partnershipMobile               <- getContactPageValue(
-                                           answers,
-                                           partnershipContactMethodOptions,
-                                           PartnershipMobileNumberPage,
-                                           ContactMethodOptions.Mobile
-                                         )
-      partnershipUtr                  <-
-        getOptionalPageValue(
-          answers,
-          PartnershipUniqueTaxpayerReferencePage,
-          PartnershipHasUtrYesNoPage
-        )
+      partnershipEmail <- getContactPageValue(
+        answers,
+        partnershipContactMethodOptions,
+        amendPage(subJourneyId, PartnershipEmailAddressPage, PartnershipEmailAddressPage.apply),
+        ContactMethodOptions.Email
+      )
+      partnershipPhone <- getContactPageValue(
+        answers,
+        partnershipContactMethodOptions,
+        amendPage(subJourneyId, PartnershipPhoneNumberPage, PartnershipPhoneNumberPage.apply),
+        ContactMethodOptions.Phone
+      )
+      partnershipMobile <- getContactPageValue(
+        answers,
+        partnershipContactMethodOptions,
+        amendPage(subJourneyId, PartnershipMobileNumberPage, PartnershipMobileNumberPage.apply),
+        ContactMethodOptions.Mobile
+      )
+      partnershipUtr <- getOptionalPageValue(
+        answers,
+        amendPage(subJourneyId, PartnershipUniqueTaxpayerReferencePage, PartnershipUniqueTaxpayerReferencePage.apply),
+        amendPage(subJourneyId, PartnershipHasUtrYesNoPage, PartnershipHasUtrYesNoPage.apply)
+      )
       partnershipNominatedPartnerName <- partnershipNominatedPartnerName
-      partnershipNominatedPartnerUtr  <-
-        getOptionalPageValue(
-          answers,
-          PartnershipNominatedPartnerUtrPage,
-          PartnershipNominatedPartnerUtrYesNoPage
-        )
-      partnershipNominatedPartnerNino <-
-        getOptionalPageValue(
-          answers,
-          PartnershipNominatedPartnerNinoPage,
-          PartnershipNominatedPartnerNinoYesNoPage
-        )
-      partnershipNominatedPartnerCrn  <-
-        getOptionalPageValue(
-          answers,
-          PartnershipNominatedPartnerCrnPage,
-          PartnershipNominatedPartnerCrnYesNoPage
-        )
-      partnershipWorkRefNumber        <-
-        getOptionalPageValue(
-          answers,
-          PartnershipWorksReferenceNumberPage,
-          PartnershipWorksReferenceNumberYesNoPage
-        )
-
+      partnershipNominatedPartnerUtr <- getOptionalPageValue(
+        answers,
+        amendPage(subJourneyId, PartnershipNominatedPartnerUtrPage, PartnershipNominatedPartnerUtrPage.apply),
+        amendPage(subJourneyId, PartnershipNominatedPartnerUtrYesNoPage, PartnershipNominatedPartnerUtrYesNoPage.apply)
+      )
+      partnershipNominatedPartnerNino <- getOptionalPageValue(
+        answers,
+        amendPage(subJourneyId, PartnershipNominatedPartnerNinoPage, PartnershipNominatedPartnerNinoPage.apply),
+        amendPage(subJourneyId, PartnershipNominatedPartnerNinoYesNoPage, PartnershipNominatedPartnerNinoYesNoPage.apply)
+      )
+      partnershipNominatedPartnerCrn <- getOptionalPageValue(
+        answers,
+        amendPage(subJourneyId, PartnershipNominatedPartnerCrnPage, PartnershipNominatedPartnerCrnPage.apply),
+        amendPage(subJourneyId, PartnershipNominatedPartnerCrnYesNoPage, PartnershipNominatedPartnerCrnYesNoPage.apply)
+      )
+      partnershipWorkRefNumber <- getOptionalPageValue(
+        answers,
+        amendPage(subJourneyId, PartnershipWorksReferenceNumberPage, PartnershipWorksReferenceNumberPage.apply),
+        amendPage(subJourneyId, PartnershipWorksReferenceNumberYesNoPage, PartnershipWorksReferenceNumberYesNoPage.apply)
+      )
     } yield ValidatedPartnership(
       partnershipName,
       partnershipAddress,
@@ -248,6 +244,13 @@ object ValidatedPartnership extends Validation {
       partnershipNominatedPartnerCrn,
       partnershipWorkRefNumber
     )
+
+  private def amendPage[A](
+    subJourneyId: Option[String],
+    legacyPage: QuestionPage[A],
+    scopedPage: (String, JourneyNamespace) => QuestionPage[A]
+  ): QuestionPage[A] =
+    subJourneyId.fold(legacyPage)(id => scopedPage(id, AmendSubcontractor))
 
   private def validateType(answers: UserAnswers): Either[ValidationError, Unit] =
     getPageValue(answers, TypeOfSubcontractorPage).flatMap {

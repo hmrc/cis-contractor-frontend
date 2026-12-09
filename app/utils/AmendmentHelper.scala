@@ -110,7 +110,7 @@ object AmendmentHelper {
           AddPartnershipContactMethodsYesNoPage(id, namespace)
         ),
         original.partnershipContactMethodOptions     -> userAnswers
-          .get(PartnershipContactMethodOptionsPage)
+          .get(PartnershipContactMethodOptionsPage(id, namespace))
           .getOrElse(Set.empty),
         original.email                               -> userAnswers.get(PartnershipEmailAddressPage(id, namespace)),
         original.phone                               -> userAnswers.get(PartnershipPhoneNumberPage(id, namespace)),

@@ -273,7 +273,12 @@ class ReviewUnmatchedSubcontractorsServiceSpec extends SpecBase {
         .head
 
       row.editLink.url mustBe controllers.amend.routes.AmendSubcontractorController
-        .onPageLoadWithId(flowId, 999L, AmendJourneyType.UnmatchedInfo.routeValue)
+        .onPageLoadStart(
+          subbieResourceRef = 999L,
+          journeyType = AmendJourneyType.UnmatchedInfo.routeValue,
+          cisId = None,
+          parentFlowId = Some(flowId)
+        )
         .url
     }
 

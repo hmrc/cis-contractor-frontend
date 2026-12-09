@@ -17,7 +17,6 @@
 package controllers.verify
 
 import controllers.actions.*
-import models.JourneyNamespace.AmendSubcontractor
 import models.contractordetails.ContractorDetailsValidationTarget
 import pages.verify.LastSubmittedVerificationBatchResponsePage
 import play.api.Logging
@@ -171,8 +170,7 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
           )
         } else {
           updatedAnswers
-            .get(LastSubmittedVerificationBatchResponsePage(subJourneyId, AmendSubcontractor))
-            .orElse(updatedAnswers.get(LastSubmittedVerificationBatchResponsePage)) match {
+            .get(LastSubmittedVerificationBatchResponsePage(subJourneyId)) match {
             case Some(response) =>
               val hasUnmatched = response.verifications.exists(CheckUnmatchedSubcontractorsService.isUnmatched)
 
@@ -198,8 +196,7 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
                         .recreateCurrentBatchFromUnmatchedVerifications(
                           cisId,
                           updatedAnswers,
-                          Some(subJourneyId),
-                          Some(AmendSubcontractor)
+                          Some(subJourneyId)
                         )
                         .map { _ =>
                           Redirect(

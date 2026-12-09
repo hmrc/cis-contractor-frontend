@@ -28,7 +28,7 @@ import play.api.Logging
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
 import play.api.libs.json.Reads
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import queries.{CisIdQuery, OriginalTrustAnswersQuery}
+import queries.*
 import repositories.SessionRepository
 import services.VerificationService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -39,6 +39,7 @@ import views.html.amend.AmendConfirmationView
 import javax.inject.Inject
 import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 class AmendTrustConfirmationController @Inject() (
   override val messagesApi: MessagesApi,
@@ -153,7 +154,7 @@ class AmendTrustConfirmationController @Inject() (
           Future.successful(recoveryRedirect)
         } else {
           ua.get(OriginalTrustAnswersQuery(subJourneyId, AmendSubcontractor)) match {
-            case None                       =>
+            case None =>
               logger.error("[AmendTrustConfirmationController] Missing OriginalTrustAnswersQuery")
               Future.successful(recoveryRedirect)
             case Some(originalTrustAnswers) =>
@@ -176,13 +177,10 @@ class AmendTrustConfirmationController @Inject() (
                       val trustName =
                         trustDisplayName(ua, Some(subJourneyId))
 
-                      val confirmationLink =
-                        AmendConfirmationLinks.build(
-                          journeyType,
-                          cisId,
-                          appConfig,
-                          Some(flowId)
-                        )
+                      val parentFlowId =
+                        ua.get(AmendParentVerificationFlowIdQuery(subJourneyId))
+                          .flatMap(id => Try(UUID.fromString(id)).toOption)
+                          .filter(id => ua.get(VerifyCisIdQuery(id.toString)).contains(cisId))
 
                       val persistFinalUserAnswers =
                         journeyType match {
@@ -193,11 +191,25 @@ class AmendTrustConfirmationController @Inject() (
                               .map(_ => ua)
 
                           case AmendJourneyType.InsufficientInfo | AmendJourneyType.UnmatchedInfo =>
-                            verificationService.refreshVerificationBatches(ua)
+                            parentFlowId match {
+                              case Some(parentId) =>
+                                verificationService.refreshVerificationBatches(ua, Some(parentId.toString))
+                              case None =>
+                                Future.failed(new IllegalStateException("Missing or invalid parent verification flow"))
+                            }
                         }
 
                       persistFinalUserAnswers
                         .map { _ =>
+                          val confirmationLink =
+                            AmendConfirmationLinks.build(
+                              journeyType,
+                              cisId,
+                              appConfig,
+                              parentFlowId,
+                              useScopedRoutes = true
+                            )
+
                           Ok(
                             view(
                               tableRows,

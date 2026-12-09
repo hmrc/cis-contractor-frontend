@@ -26,12 +26,12 @@ import models.add.trust.ValidatedTrust
 import models.amend.AmendJourneyType
 import models.requests.{CisIdDataRequest, DataRequest}
 import models.{AmendMode, UserAnswers}
+import pages.add.TypeOfSubcontractorPage
 import pages.amend.{AmendCheckYourAnswersSubmittedPage, AmendJourneyTypePage}
-import queries.CisIdQuery
+import queries.*
 import play.api.Logging
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
 import play.api.mvc.*
-import queries.OriginalTrustAnswersQuery
 import repositories.SessionRepository
 import services.{AuditService, SubcontractorService}
 import uk.gov.hmrc.govukfrontend.views.Aliases.{Text, Value}
@@ -46,6 +46,7 @@ import views.html.amend.AmendCheckYourAnswersView
 import javax.inject.Inject
 import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 class AmendTrustCheckYourAnswersController @Inject() (
   override val messagesApi: MessagesApi,
@@ -99,7 +100,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
         val subJourneyId = flowId.toString
         val ua           = request.userAnswers
 
-        ValidatedTrust.buildForAmend(ua) match {
+        ValidatedTrust.buildForAmend(ua, subJourneyId) match {
           case Right(_) =>
             val isVerified = AmendControllerUtils.isVerifiedForAmendJourney(ua, subJourneyId)
             val trustName  = SubcontractorNameDisplayHelper.trustDisplayName(ua, AmendMode, subJourneyId)
@@ -189,10 +190,8 @@ class AmendTrustCheckYourAnswersController @Inject() (
       }
 
     Seq(
-      TypeOfSubcontractorSummary.row(
-        ua,
-        showActions = false
-      )
+      ua.get(TypeOfSubcontractorPage(subJourneyId, AmendSubcontractor))
+        .flatMap(subcontractorType => TypeOfSubcontractorSummary.row(subcontractorType))
     ) ++ verificationRows
   }
 
@@ -421,7 +420,12 @@ class AmendTrustCheckYourAnswersController @Inject() (
               Redirect(routes.JourneyRecoveryController.onPageLoad())
             )
 
-          case Right(_) if !AmendmentHelper.trustHasChanges(request.userAnswers) =>
+          case Right(_)
+            if !AmendmentHelper.trustHasChanges(
+              request.userAnswers,
+              subJourneyId,
+              AmendSubcontractor
+            ) =>
             handleNoChangesWithId(flowId)
 
           case Right(_) =>
@@ -518,11 +522,12 @@ class AmendTrustCheckYourAnswersController @Inject() (
                 subcontractorService.submitAmendSubcontractor(
                   journeyType,
                   updated,
-                  submittedSubbieResourceRef(subbieResourceRef)
+                  submittedSubbieResourceRef(subbieResourceRef),
+                  Some(subJourneyId)
                 )
               }
               .map { _ =>
-                auditService.amendSubcontractorEvent(updated)
+                auditService.amendSubcontractorEvent(updated, subJourneyId)
 
                 Redirect(
                   controllers.amend.trust.routes.AmendTrustConfirmationController
@@ -588,7 +593,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
 
         Future
           .fromTry(
-            cleanupService.cleanAmend(request.userAnswers)
+            cleanupService.cleanAmend(request.userAnswers, flowId.toString)
           )
           .flatMap(sessionRepository.set)
           .map { _ =>
@@ -649,28 +654,34 @@ class AmendTrustCheckYourAnswersController @Inject() (
   ): Call = {
     val subJourneyId = flowId.toString
 
+    val parentFlowId =
+      userAnswers
+        .get(AmendParentVerificationFlowIdQuery(subJourneyId))
+        .flatMap(id => Try(UUID.fromString(id)).toOption)
+        .filter(id => userAnswers.get(VerifyCisIdQuery(id.toString)).contains(cisId))
+
+    def missingParentRedirect: Call = {
+      logger.error("[AmendTrustCheckYourAnswersController] Missing or invalid parent verification flow when exiting amend journey")
+      routes.JourneyRecoveryController.onPageLoad()
+    }
+
     userAnswers.get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor)) match {
 
+      case Some(AmendJourneyType.Standard) =>
+        Call("GET", appConfig.retrieveSubcontractorListUrlForInstance(cisId))
+
       case Some(AmendJourneyType.InsufficientInfo) =>
-        controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController
-          .onPageLoadWithId(flowId)
+        parentFlowId
+          .map(id => controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(id))
+          .getOrElse(missingParentRedirect)
 
       case Some(AmendJourneyType.UnmatchedInfo) =>
-        controllers.verify.routes.ReviewUnmatchedSubcontractorsRoutingController
-          .onPageLoadWithId(flowId)
-
-      case Some(AmendJourneyType.Standard) =>
-        Call(
-          "GET",
-          appConfig.manageYourSubcontractorsUrl(cisId)
-        )
+        parentFlowId
+          .map(id => controllers.verify.routes.ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId(id))
+          .getOrElse(missingParentRedirect)
 
       case None =>
-        logger.error(
-          "[AmendTrustCheckYourAnswersController.onSubmit] " +
-            "Missing AmendJourneyTypePage when handling no changes"
-        )
-
+        logger.error("[AmendTrustCheckYourAnswersController] Missing AmendJourneyTypePage when exiting amend journey")
         routes.JourneyRecoveryController.onPageLoad()
     }
   }
@@ -725,7 +736,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
 
             Future
               .fromTry(
-                cleanupService.cleanAmend(request.userAnswers)
+                cleanupService.cleanAmend(request.userAnswers, flowId.toString)
               )
               .flatMap(sessionRepository.set)
               .map { _ =>

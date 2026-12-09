@@ -17,7 +17,7 @@
 package models.verify
 
 import connectors.ConstructionIndustrySchemeConnector
-import models.{EmployerReference, JourneyNamespace, SubcontractorCurrentVerification, UserAnswers, VerificationCurrentVerification}
+import models.*
 import models.requests.{ChrisVerificationRequest, VerificationDetails}
 import pages.verify.CurrentVerificationBatchResponsePage
 import play.api.i18n.Messages
@@ -44,14 +44,12 @@ class ChrisVerificationRequestBuilder @Inject() (
     ua: UserAnswers,
     isAgent: Boolean,
     employerReference: EmployerReference,
-    subJourneyId: Option[String],
-    namespace: Option[JourneyNamespace] = None
+    subJourneyId: Option[String]
   )(implicit hc: HeaderCarrier, messages: Messages): Future[ChrisVerificationRequest] = {
     val cisId       = subJourneyId.map(id => ua.get(VerifyCisIdQuery(id))).getOrElse(ua.get(CisIdQuery))
-    val currentPage = (subJourneyId, namespace) match {
-      case (Some(id), _) => CurrentVerificationBatchResponsePage(id)
-      case _             => CurrentVerificationBatchResponsePage
-    }
+    val currentPage = subJourneyId
+      .map(CurrentVerificationBatchResponsePage.apply)
+      .getOrElse(CurrentVerificationBatchResponsePage)
 
     val cisIdFut = requireFromSession(
       cisId,

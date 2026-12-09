@@ -112,10 +112,11 @@ class ReviewUnmatchedSubcontractorsService @Inject() {
             .url
         )(id =>
           controllers.amend.routes.AmendSubcontractorController
-            .onPageLoadWithId(
-              id,
-              sub.subbieResourceRef.get,
-              AmendJourneyType.UnmatchedInfo.routeValue
+            .onPageLoadStart(
+              subbieResourceRef = sub.subbieResourceRef.get,
+              journeyType = AmendJourneyType.UnmatchedInfo.routeValue,
+              cisId = None,
+              parentFlowId = Some(id)
             )
             .url
         )

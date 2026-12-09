@@ -146,7 +146,7 @@ class AmendIndividualRemoveDetailYesNoController @Inject() (
         userAnswers
           .get(TradingNameOfSubcontractorPage(subJourneyId, AmendSubcontractor))
           .isDefined &&
-        !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers)
+          !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
 
       case AmendIndividualRemoveDetail.SubcontractorName =>
         userAnswers
@@ -158,7 +158,7 @@ class AmendIndividualRemoveDetailYesNoController @Inject() (
         userAnswers
           .get(TradingNameOfSubcontractorPage(subJourneyId, AmendSubcontractor))
           .isDefined &&
-        !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers)
+          !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
 
       case AmendIndividualRemoveDetail.Address =>
         userAnswers
@@ -174,7 +174,7 @@ class AmendIndividualRemoveDetailYesNoController @Inject() (
         userAnswers
           .get(UniqueTaxpayerReferenceYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true) &&
-        !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers)
+          !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
 
       case AmendIndividualRemoveDetail.NationalInsuranceNumber =>
         userAnswers
@@ -234,7 +234,12 @@ class AmendIndividualRemoveDetailYesNoController @Inject() (
         )
 
         subcontractorNameExtractor
-          .getSubcontractorName(request.userAnswers, AmendMode)
+          .getSubcontractorName(
+            request.userAnswers,
+            AmendMode,
+            flowId.toString,
+            AmendSubcontractor
+          )
           .map { subcontractorName =>
             withValidDetail(subcontractorDetail) { detailType =>
               if (!detailIsPresentWithId(flowId, detailType, request.userAnswers)) {
@@ -332,7 +337,12 @@ class AmendIndividualRemoveDetailYesNoController @Inject() (
         )
 
         subcontractorNameExtractor
-          .getSubcontractorName(request.userAnswers, AmendMode)
+          .getSubcontractorName(
+            request.userAnswers,
+            AmendMode,
+            flowId.toString,
+            AmendSubcontractor
+          )
           .map { subcontractorName =>
             withValidDetail(subcontractorDetail) { detailType =>
               if (!detailIsPresentWithId(flowId, detailType, request.userAnswers)) {

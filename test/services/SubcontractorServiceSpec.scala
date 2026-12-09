@@ -23,7 +23,7 @@ import models.add.{IndividualNamesOptions, SubcontractorName}
 import models.contact.ContactMethodOptions
 import models.address.{Address, Country}
 import models.amend.AmendJourneyType
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace.*
 import pages.add.company.*
 import models.requests.{CreateAndUpdateSubcontractorPayload, SubcontractorRequest, UpdateSubcontractorForEditRequest, UpdateSubcontractorRequest, UpdateVerificationForEditRequest}
 import models.requests.CreateAndUpdateSubcontractorPayload.{CompanyPayload, IndividualOrSoleTraderPayload, PartnershipPayload, TrustPayload}
@@ -38,7 +38,7 @@ import org.mockito.ArgumentCaptor
 import org.scalatestplus.mockito.MockitoSugar
 import pages.add.trust.*
 import pages.verify.CurrentVerificationBatchResponsePage
-import queries.{AmendSubbieResourceRefQuery, OriginalSubcontractorQuery}
+import queries.*
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -3696,6 +3696,302 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
             eqTo(cisId),
             eqTo(subbieResourceRef)
           )(any[HeaderCarrier])
+
+        verifyNoMoreInteractions(mockConnector)
+      }
+    }
+
+    "submitAmendSubcontractor with a scoped amendment" - {
+
+      val amendId = "amend-flow"
+      val parentId = "verification-flow"
+      val scopedCisId = "300"
+      val scopedRef = 2002L
+
+      val scopedOriginal = originalSubcontractor.copy(
+        subcontractorId = 456L,
+        subbieResourceRef = Some(scopedRef),
+        version = Some(7)
+      )
+
+      def scopedAnswers(subcontractorType: TypeOfSubcontractor): UserAnswers =
+        (for {
+          ua <- baseUpdateAnswers(TypeOfSubcontractor.Limitedcompany)
+            .set(CompanyNamePage, "Legacy company")
+          ua <- ua.set(CisIdQuery(amendId, AmendSubcontractor), scopedCisId)
+          ua <- ua.set(TypeOfSubcontractorPage(amendId, AmendSubcontractor), subcontractorType)
+          ua <- ua.set(
+            OriginalSubcontractorQuery(amendId, AmendSubcontractor),
+            scopedOriginal.copy(subcontractorType = Some(subcontractorType.toString))
+          )
+          ua <- ua.set(AmendSubbieResourceRefQuery(amendId, AmendSubcontractor), scopedRef)
+        } yield ua).success.value
+
+      Seq[(TypeOfSubcontractor, pages.QuestionPage[String])](
+        TypeOfSubcontractor.Individualorsoletrader ->
+          TradingNameOfSubcontractorPage(amendId, AmendSubcontractor),
+        TypeOfSubcontractor.Limitedcompany ->
+          CompanyNamePage(amendId, AmendSubcontractor),
+        TypeOfSubcontractor.Partnership ->
+          PartnershipNamePage(amendId, AmendSubcontractor),
+        TypeOfSubcontractor.Trust ->
+          TrustNamePage(amendId, AmendSubcontractor)
+      ).foreach { case (subcontractorType, namePage) =>
+
+        s"should update the scoped $subcontractorType without using the legacy answers" in {
+
+          val mockConnector = mock[ConstructionIndustrySchemeConnector]
+          val service = new SubcontractorService(mockConnector)
+
+          val userAnswers =
+            scopedAnswers(subcontractorType)
+              .set(namePage, "Scoped name")
+              .success
+              .value
+
+          when(mockConnector.updateSubcontractor(any[UpdateSubcontractorRequest])(any[HeaderCarrier]))
+            .thenReturn(Future.successful(()))
+
+          service.submitAmendSubcontractor(
+            AmendJourneyType.Standard,
+            userAnswers,
+            None,
+            Some(amendId)
+          ).futureValue mustBe (())
+
+          val captor = ArgumentCaptor.forClass(classOf[UpdateSubcontractorRequest])
+
+          verify(mockConnector).updateSubcontractor(captor.capture())(any[HeaderCarrier])
+
+          val sent = captor.getValue
+
+          sent.cisId mustBe scopedCisId
+          sent.subcontractor.subcontractorId mustBe scopedOriginal.subcontractorId
+          sent.subcontractor.subbieResourceRef mustBe Some(scopedRef)
+          sent.subcontractor.version mustBe scopedOriginal.version
+
+          if (subcontractorType == TypeOfSubcontractor.Partnership)
+            sent.subcontractor.partnershipTradingName mustBe Some("Scoped name")
+          else
+            sent.subcontractor.tradingName mustBe Some("Scoped name")
+
+          verifyNoMoreInteractions(mockConnector)
+        }
+      }
+
+      "should remove a scoped optional field rather than use the legacy value" in {
+
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service = new SubcontractorService(mockConnector)
+
+        val userAnswers = (for {
+          ua <- scopedAnswers(TypeOfSubcontractor.Limitedcompany)
+            .set(CompanyUtrPage, "9999999999")
+          ua <- ua.set(CompanyUtrYesNoPage(amendId, AmendSubcontractor), false)
+        } yield ua).success.value
+
+        when(mockConnector.updateSubcontractor(any[UpdateSubcontractorRequest])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(()))
+
+        service.submitAmendSubcontractor(
+          AmendJourneyType.Standard,
+          userAnswers,
+          Some(scopedRef),
+          Some(amendId)
+        ).futureValue mustBe (())
+
+        val captor = ArgumentCaptor.forClass(classOf[UpdateSubcontractorRequest])
+
+        verify(mockConnector).updateSubcontractor(captor.capture())(any[HeaderCarrier])
+
+        captor.getValue.subcontractor.utr mustBe Some("")
+
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      "should use the edit connector without verification details for insufficient information" in {
+
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service = new SubcontractorService(mockConnector)
+
+        val userAnswers = (for {
+          ua <- scopedAnswers(TypeOfSubcontractor.Limitedcompany)
+            .set(CompanyNamePage(amendId, AmendSubcontractor), "Scoped company")
+          ua <- ua.set(AmendParentVerificationFlowIdQuery(amendId), parentId)
+          ua <- ua.set(VerifyCisIdQuery(parentId), scopedCisId)
+        } yield ua).success.value
+
+        when(mockConnector.updateSubcontractorForEdit(any[UpdateSubcontractorForEditRequest])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(()))
+
+        service.submitAmendSubcontractor(
+          AmendJourneyType.InsufficientInfo,
+          userAnswers,
+          Some(scopedRef),
+          Some(amendId)
+        ).futureValue mustBe (())
+
+        val captor = ArgumentCaptor.forClass(classOf[UpdateSubcontractorForEditRequest])
+
+        verify(mockConnector).updateSubcontractorForEdit(captor.capture())(any[HeaderCarrier])
+
+        captor.getValue.cisId mustBe scopedCisId
+        captor.getValue.subcontractor.tradingName mustBe Some("Scoped company")
+        captor.getValue.verificationForEdit mustBe None
+
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      val parentBatch = currentVerificationBatch.copy(
+        verificationBatch = currentVerificationBatch.verificationBatch.map(
+          _.copy(verifBatchResourceRef = Some(5002L))
+        ),
+        verifications = currentVerificationBatch.verifications.map(
+          _.copy(
+            subcontractorId = Some(scopedOriginal.subcontractorId),
+            verificationResourceRef = Some(6002L)
+          )
+        )
+      )
+
+      def unmatchedAnswers: UserAnswers =
+        (for {
+          ua <- scopedAnswers(TypeOfSubcontractor.Limitedcompany)
+            .set(CompanyNamePage(amendId, AmendSubcontractor), "Scoped company")
+          ua <- ua.set(CurrentVerificationBatchResponsePage, currentVerificationBatch)
+          ua <- ua.set(CurrentVerificationBatchResponsePage(amendId), currentVerificationBatch)
+          ua <- ua.set(AmendParentVerificationFlowIdQuery(amendId), parentId)
+          ua <- ua.set(VerifyCisIdQuery(parentId), scopedCisId)
+          ua <- ua.set(CurrentVerificationBatchResponsePage(parentId), parentBatch)
+        } yield ua).success.value
+
+      "should use the parent verification batch for unmatched amendments" in {
+
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service = new SubcontractorService(mockConnector)
+
+        when(mockConnector.updateSubcontractorForEdit(any[UpdateSubcontractorForEditRequest])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(()))
+
+        service.submitAmendSubcontractor(
+          AmendJourneyType.UnmatchedInfo,
+          unmatchedAnswers,
+          Some(scopedRef),
+          Some(amendId)
+        ).futureValue mustBe (())
+
+        val captor = ArgumentCaptor.forClass(classOf[UpdateSubcontractorForEditRequest])
+
+        verify(mockConnector).updateSubcontractorForEdit(captor.capture())(any[HeaderCarrier])
+
+        captor.getValue.cisId mustBe scopedCisId
+        captor.getValue.subcontractor.subcontractorId mustBe scopedOriginal.subcontractorId
+
+        captor.getValue.verificationForEdit mustBe Some(
+          UpdateVerificationForEditRequest(5002L, 6002L)
+        )
+
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      "should not fall back to legacy data when the parent verification context is missing or inconsistent" in {
+
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service = new SubcontractorService(mockConnector)
+
+        val invalidAnswers = Seq(
+          unmatchedAnswers
+            .remove(AmendParentVerificationFlowIdQuery(amendId))
+            .success.value,
+          unmatchedAnswers
+            .remove(CurrentVerificationBatchResponsePage(parentId))
+            .success.value,
+          unmatchedAnswers
+            .set(VerifyCisIdQuery(parentId), "other-cis")
+            .success.value
+        )
+
+        invalidAnswers.foreach { answers =>
+          service.submitAmendSubcontractor(
+            AmendJourneyType.UnmatchedInfo,
+            answers,
+            None,
+            Some(amendId)
+          ).failed.futureValue.getMessage must include(
+            "CurrentVerificationBatchResponsePage not found"
+          )
+        }
+
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      "should reject a scoped amendment when its stored reference is missing or inconsistent" in {
+
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service = new SubcontractorService(mockConnector)
+
+        val answers = scopedAnswers(TypeOfSubcontractor.Limitedcompany)
+
+        service.submitAmendSubcontractor(
+          AmendJourneyType.Standard,
+          answers,
+          Some(1001L),
+          Some(amendId)
+        ).failed.futureValue.getMessage must include("Stale amend session")
+
+        val inconsistent =
+          answers
+            .set(AmendSubbieResourceRefQuery(amendId, AmendSubcontractor), 3003L)
+            .success.value
+
+        service.submitAmendSubcontractor(
+          AmendJourneyType.Standard,
+          inconsistent,
+          None,
+          Some(amendId)
+        ).failed.futureValue.getMessage must include("Stale amend session")
+
+        val missing =
+          answers
+            .remove(AmendSubbieResourceRefQuery(amendId, AmendSubcontractor))
+            .success.value
+
+        service.submitAmendSubcontractor(
+          AmendJourneyType.Standard,
+          missing,
+          None,
+          Some(amendId)
+        ).failed.futureValue.getMessage must include(
+          "AmendSubbieResourceRefQuery not found"
+        )
+
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      "should reject missing scoped CIS ID, subcontractor type or original subcontractor" in {
+
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service = new SubcontractorService(mockConnector)
+
+        val answers = scopedAnswers(TypeOfSubcontractor.Limitedcompany)
+
+        val invalidAnswers = Seq(
+          answers.remove(CisIdQuery(amendId, AmendSubcontractor)).success.value ->
+            "CisIdQuery",
+          answers.remove(TypeOfSubcontractorPage(amendId, AmendSubcontractor)).success.value ->
+            "TypeOfSubcontractorPage",
+          answers.remove(OriginalSubcontractorQuery(amendId, AmendSubcontractor)).success.value ->
+            "OriginalSubcontractorQuery"
+        )
+
+        invalidAnswers.foreach { case (ua, missingQuery) =>
+          service.submitAmendSubcontractor(
+            AmendJourneyType.Standard,
+            ua,
+            None,
+            Some(amendId)
+          ).failed.futureValue.getMessage must include(missingQuery)
+        }
 
         verifyNoMoreInteractions(mockConnector)
       }
