@@ -95,7 +95,7 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   lazy val manageFrontendBaseUrl: String                     = configuration.get[String]("urls.manageFrontendBaseUrl")
   lazy val verificationHistoryUrl: String                    = s"$manageFrontendBaseUrl/verify/history/select-tax-year"
   lazy val verificationHistoryBaseUrl: String                = s"$manageFrontendBaseUrl/verify/history/select-tax-year"
-  def verificationHistoryUrl(cisId: String): String =
+  def verificationHistoryUrl(cisId: String): String          =
     s"$verificationHistoryBaseUrl/${UriEncoding.encodePathSegment(cisId, "UTF-8")}"
   lazy val retrieveSubcontractorListUrl: String              = s"$manageFrontendBaseUrl/subcontractors/retrieve"
   lazy val subcontractorVerificationGuideUrl: String         = configuration.get[String]("urls.subcontractorVerificationGuide")
