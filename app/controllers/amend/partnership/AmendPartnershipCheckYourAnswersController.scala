@@ -704,16 +704,21 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
                 )
               }
           }
-          .recover { case throwable =>
+          .recoverWith { case throwable =>
             logger.error(
               "[AmendPartnershipCheckYourAnswersController.onSubmitWithId] " +
                 "Failed to submit amend subcontractor",
               throwable
             )
 
-            Redirect(
-              routes.JourneyRecoveryController.onPageLoad()
-            )
+            Future
+              .fromTry(userAnswers.set(AmendCheckYourAnswersSubmittedPage(subJourneyId, AmendSubcontractor), false))
+              .flatMap(sessionRepository.set)
+              .recover { case resetError =>
+                logger.error("Failed to reset AmendCheckYourAnswersSubmittedPage after submit failure", resetError)
+                false
+              }
+              .map(_ => Redirect(routes.JourneyRecoveryController.onPageLoad()))
           }
       }
   }

@@ -28,6 +28,7 @@ import models.JourneyNamespace.{AddSubcontractor, AmendSubcontractor}
 import models.{AmendMode, CheckMode, Mode, NormalMode, UserAnswers}
 import pages.{Page, QuestionPage}
 import pages.add.*
+import pages.amend.IndividualNamesOptionsAmendPage
 import play.api.mvc.Call
 
 @Singleton
@@ -49,6 +50,7 @@ class IndividualNavigator @Inject() () extends NavigatorForJourney {
   private def extractId(page: Page): Option[String] =
     page match {
       case IndividualNamesOptionsPage(id, _)                => Some(id)
+      case IndividualNamesOptionsAmendPage(id, _)           => Some(id)
       case SubcontractorNamePage(id, _)                     => Some(id)
       case TradingNameOfSubcontractorPage(id, _)            => Some(id)
       case SubAddressYesNoPage(id, _)                       => Some(id)
@@ -136,7 +138,7 @@ class IndividualNavigator @Inject() () extends NavigatorForJourney {
   }
 
   private def amendRoutesWithId(flowId: UUID, id: String): Page => UserAnswers => Call = {
-    case IndividualNamesOptionsPage(_, _)                                   =>
+    case IndividualNamesOptionsPage(_, _) | IndividualNamesOptionsAmendPage(_, _) =>
       navigatorFromIndividualNamesOptionsPageWithId(flowId, id, AmendMode, AmendSubcontractor)(_)
     case SubcontractorNamePage(_, _) | TradingNameOfSubcontractorPage(_, _) =>
       navigatorFromSubcontractorNamePageWithId(flowId, id, AmendMode, AmendSubcontractor)(_)
