@@ -201,10 +201,10 @@ class AmendIndividualConfirmationController @Inject() (
     ) match {
 
       case (
-        Some(originalIndividualAnswers),
-        Some(cisId),
-        Some(journeyType)
-        ) =>
+            Some(originalIndividualAnswers),
+            Some(cisId),
+            Some(journeyType)
+          ) =>
         val tableRows =
           IndividualAmendedViewModel.rows(
             originalIndividualAnswers,
@@ -237,7 +237,7 @@ class AmendIndividualConfirmationController @Inject() (
               parentFlowId match {
                 case Some(parentId) =>
                   verificationService.refreshVerificationBatches(userAnswers, Some(parentId.toString))
-                case None =>
+                case None           =>
                   Future.failed(new IllegalStateException("Missing or invalid parent verification flow"))
               }
           }

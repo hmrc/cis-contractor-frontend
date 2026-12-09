@@ -42,7 +42,7 @@ object CreateSubmissionForVerificationRequestBuilder {
     agentReference: Option[String],
     subJourneyId: Option[String]
   )(implicit messages: Messages): Either[String, CreateSubmissionForVerificationRequest] = {
-    val cisId = subJourneyId.map(id => ua.get(VerifyCisIdQuery(id))).getOrElse(ua.get(CisIdQuery))
+    val cisId       = subJourneyId.map(id => ua.get(VerifyCisIdQuery(id))).getOrElse(ua.get(CisIdQuery))
     val currentPage = subJourneyId
       .map(CurrentVerificationBatchResponsePage.apply)
       .getOrElse(CurrentVerificationBatchResponsePage)

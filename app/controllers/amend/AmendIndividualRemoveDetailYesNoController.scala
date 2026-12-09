@@ -146,7 +146,7 @@ class AmendIndividualRemoveDetailYesNoController @Inject() (
         userAnswers
           .get(TradingNameOfSubcontractorPage(subJourneyId, AmendSubcontractor))
           .isDefined &&
-          !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
+        !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
 
       case AmendIndividualRemoveDetail.SubcontractorName =>
         userAnswers
@@ -158,7 +158,7 @@ class AmendIndividualRemoveDetailYesNoController @Inject() (
         userAnswers
           .get(TradingNameOfSubcontractorPage(subJourneyId, AmendSubcontractor))
           .isDefined &&
-          !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
+        !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
 
       case AmendIndividualRemoveDetail.Address =>
         userAnswers
@@ -174,7 +174,7 @@ class AmendIndividualRemoveDetailYesNoController @Inject() (
         userAnswers
           .get(UniqueTaxpayerReferenceYesNoPage(subJourneyId, AmendSubcontractor))
           .contains(true) &&
-          !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
+        !AmendControllerUtils.isVerifiedForAmendJourney(userAnswers, subJourneyId)
 
       case AmendIndividualRemoveDetail.NationalInsuranceNumber =>
         userAnswers

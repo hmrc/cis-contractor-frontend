@@ -217,7 +217,7 @@ class AmendPartnershipConfirmationController @Inject() (
                             parentFlowId match {
                               case Some(parentId) =>
                                 verificationService.refreshVerificationBatches(ua, Some(parentId.toString))
-                              case None =>
+                              case None           =>
                                 Future.failed(new IllegalStateException("Missing or invalid parent verification flow"))
                             }
                         }

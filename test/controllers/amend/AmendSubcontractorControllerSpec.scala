@@ -184,10 +184,10 @@ class AmendSubcontractorControllerSpec
       }
 
       "must start a new standard amendment when there is no saved session" in {
-        val mockService = mock[SubcontractorService]
+        val mockService           = mock[SubcontractorService]
         val mockSessionRepository = mock[SessionRepository]
-        val mockTaxpayerService = mock[CisTaxpayerService]
-        val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+        val mockTaxpayerService   = mock[CisTaxpayerService]
+        val captor                = ArgumentCaptor.forClass(classOf[UserAnswers])
 
         val subcontractor = baseSubcontractor.copy(
           subcontractorType = Some("soletrader"),
@@ -214,8 +214,8 @@ class AmendSubcontractorControllerSpec
         )
 
         when(
-          mockTaxpayerService.findForOrganisation(
-            using any[IdentifierRequest[?]]()
+          mockTaxpayerService.findForOrganisation(using
+            any[IdentifierRequest[?]]()
           )
         ).thenReturn(Future.successful(taxpayer))
 
@@ -271,7 +271,7 @@ class AmendSubcontractorControllerSpec
           journeyIds.size mustBe 1
 
           val subJourneyId = journeyIds.head
-          val flowId = UUID.fromString(subJourneyId)
+          val flowId       = UUID.fromString(subJourneyId)
 
           savedAnswers.get(
             CisIdQuery(subJourneyId, AmendSubcontractor)

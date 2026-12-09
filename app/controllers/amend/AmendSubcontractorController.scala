@@ -147,10 +147,10 @@ class AmendSubcontractorController @Inject() (
         }
 
       case (Some(amendJourneyType), None, Some(verificationFlowId))
-        if amendJourneyType == AmendJourneyType.InsufficientInfo ||
-          amendJourneyType == AmendJourneyType.UnmatchedInfo =>
-        (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(verificationFlowId)).async {
-          implicit request =>
+          if amendJourneyType == AmendJourneyType.InsufficientInfo ||
+            amendJourneyType == AmendJourneyType.UnmatchedInfo =>
+        (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(verificationFlowId))
+          .async { implicit request =>
             request.userAnswers.get(VerifyCisIdQuery(verificationFlowId.toString)) match {
               case Some(instanceId) =>
                 startAmendmentWithId(
@@ -165,7 +165,7 @@ class AmendSubcontractorController @Inject() (
                 logger.error("[AmendSubcontractorController] CIS ID missing from parent verification journey")
                 Future.successful(recovery)
             }
-        }
+          }
 
       case _ =>
         identify.async { _ =>
@@ -197,7 +197,6 @@ class AmendSubcontractorController @Inject() (
         recovery
       }
   }
-
 
   private def resolveSubcontractor(
     response: GetSubcontractorResponse,
@@ -380,7 +379,6 @@ class AmendSubcontractorController @Inject() (
                   answers.set(AmendParentVerificationFlowIdQuery(subJourneyId), parentId.toString)
                 }
               }
-
               .fold(
                 error => {
                   logger.error(
@@ -390,12 +388,10 @@ class AmendSubcontractorController @Inject() (
                   )
                   Future.successful(recovery)
                 },
-
                 updatedAnswersWithJourneyContext =>
                   sessionRepository
                     .set(updatedAnswersWithJourneyContext)
-                    .map(_ => Redirect(onwardRouteWithId(flowId, subcontractorType, subbieResourceRef))
-                    )
+                    .map(_ => Redirect(onwardRouteWithId(flowId, subcontractorType, subbieResourceRef)))
               )
         )
 

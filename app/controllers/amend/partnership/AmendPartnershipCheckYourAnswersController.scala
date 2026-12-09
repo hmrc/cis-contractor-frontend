@@ -577,11 +577,11 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
             )
 
           case Right(_)
-            if !AmendmentHelper.partnershipHasChanges(
-              request.userAnswers,
-              subJourneyId,
-              AmendSubcontractor
-            ) =>
+              if !AmendmentHelper.partnershipHasChanges(
+                request.userAnswers,
+                subJourneyId,
+                AmendSubcontractor
+              ) =>
             handleNoChangesWithId(flowId)
 
           case Right(_) =>
@@ -830,7 +830,9 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
         .filter(id => userAnswers.get(VerifyCisIdQuery(id.toString)).contains(cisId))
 
     def missingParentRedirect: Call = {
-      logger.error("[AmendPartnershipCheckYourAnswersController] Missing or invalid parent verification flow when exiting amend journey")
+      logger.error(
+        "[AmendPartnershipCheckYourAnswersController] Missing or invalid parent verification flow when exiting amend journey"
+      )
       routes.JourneyRecoveryController.onPageLoad()
     }
 
@@ -853,7 +855,9 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
           .getOrElse(missingParentRedirect)
 
       case None =>
-        logger.error("[AmendPartnershipCheckYourAnswersController] Missing AmendJourneyTypePage when exiting amend journey")
+        logger.error(
+          "[AmendPartnershipCheckYourAnswersController] Missing AmendJourneyTypePage when exiting amend journey"
+        )
         routes.JourneyRecoveryController.onPageLoad()
     }
   }

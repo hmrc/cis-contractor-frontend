@@ -161,16 +161,16 @@ object ValidatedPartnership extends Validation {
     subJourneyId: Option[String] = None
   ): Either[ValidationError, ValidatedPartnership] =
     for {
-      _ <- subJourneyId match {
-        case Some(id) => validateType(answers, id, AmendSubcontractor)
-        case None => validateType(answers)
-      }
-      partnershipName <- partnershipName
-      partnershipAddress <- getOptionalPageValue(
-        answers,
-        amendPage(subJourneyId, PartnershipAddressPage, PartnershipAddressPage.apply),
-        amendPage(subJourneyId, PartnershipAddressYesNoPage, PartnershipAddressYesNoPage.apply)
-      )
+      _                               <- subJourneyId match {
+                                           case Some(id) => validateType(answers, id, AmendSubcontractor)
+                                           case None     => validateType(answers)
+                                         }
+      partnershipName                 <- partnershipName
+      partnershipAddress              <- getOptionalPageValue(
+                                           answers,
+                                           amendPage(subJourneyId, PartnershipAddressPage, PartnershipAddressPage.apply),
+                                           amendPage(subJourneyId, PartnershipAddressYesNoPage, PartnershipAddressYesNoPage.apply)
+                                         )
       partnershipContactMethodOptions <-
         getOptionalPageValue(
           answers,
@@ -179,57 +179,95 @@ object ValidatedPartnership extends Validation {
         ).flatMap {
           case Some(methods) if methods.nonEmpty =>
             Right(Some(methods))
-          case Some(_) =>
-            Left(InvalidAnswer(
+          case Some(_)                           =>
+            Left(
+              InvalidAnswer(
                 amendPage(subJourneyId, PartnershipContactMethodOptionsPage, PartnershipContactMethodOptionsPage.apply)
-            ))
-          case None =>
+              )
+            )
+          case None                              =>
             Right(None)
         }
-      partnershipEmail <- getContactPageValue(
-        answers,
-        partnershipContactMethodOptions,
-        amendPage(subJourneyId, PartnershipEmailAddressPage, PartnershipEmailAddressPage.apply),
-        ContactMethodOptions.Email
-      )
-      partnershipPhone <- getContactPageValue(
-        answers,
-        partnershipContactMethodOptions,
-        amendPage(subJourneyId, PartnershipPhoneNumberPage, PartnershipPhoneNumberPage.apply),
-        ContactMethodOptions.Phone
-      )
-      partnershipMobile <- getContactPageValue(
-        answers,
-        partnershipContactMethodOptions,
-        amendPage(subJourneyId, PartnershipMobileNumberPage, PartnershipMobileNumberPage.apply),
-        ContactMethodOptions.Mobile
-      )
-      partnershipUtr <- getOptionalPageValue(
-        answers,
-        amendPage(subJourneyId, PartnershipUniqueTaxpayerReferencePage, PartnershipUniqueTaxpayerReferencePage.apply),
-        amendPage(subJourneyId, PartnershipHasUtrYesNoPage, PartnershipHasUtrYesNoPage.apply)
-      )
+      partnershipEmail                <- getContactPageValue(
+                                           answers,
+                                           partnershipContactMethodOptions,
+                                           amendPage(subJourneyId, PartnershipEmailAddressPage, PartnershipEmailAddressPage.apply),
+                                           ContactMethodOptions.Email
+                                         )
+      partnershipPhone                <- getContactPageValue(
+                                           answers,
+                                           partnershipContactMethodOptions,
+                                           amendPage(subJourneyId, PartnershipPhoneNumberPage, PartnershipPhoneNumberPage.apply),
+                                           ContactMethodOptions.Phone
+                                         )
+      partnershipMobile               <- getContactPageValue(
+                                           answers,
+                                           partnershipContactMethodOptions,
+                                           amendPage(subJourneyId, PartnershipMobileNumberPage, PartnershipMobileNumberPage.apply),
+                                           ContactMethodOptions.Mobile
+                                         )
+      partnershipUtr                  <- getOptionalPageValue(
+                                           answers,
+                                           amendPage(
+                                             subJourneyId,
+                                             PartnershipUniqueTaxpayerReferencePage,
+                                             PartnershipUniqueTaxpayerReferencePage.apply
+                                           ),
+                                           amendPage(subJourneyId, PartnershipHasUtrYesNoPage, PartnershipHasUtrYesNoPage.apply)
+                                         )
       partnershipNominatedPartnerName <- partnershipNominatedPartnerName
-      partnershipNominatedPartnerUtr <- getOptionalPageValue(
-        answers,
-        amendPage(subJourneyId, PartnershipNominatedPartnerUtrPage, PartnershipNominatedPartnerUtrPage.apply),
-        amendPage(subJourneyId, PartnershipNominatedPartnerUtrYesNoPage, PartnershipNominatedPartnerUtrYesNoPage.apply)
-      )
+      partnershipNominatedPartnerUtr  <- getOptionalPageValue(
+                                           answers,
+                                           amendPage(
+                                             subJourneyId,
+                                             PartnershipNominatedPartnerUtrPage,
+                                             PartnershipNominatedPartnerUtrPage.apply
+                                           ),
+                                           amendPage(
+                                             subJourneyId,
+                                             PartnershipNominatedPartnerUtrYesNoPage,
+                                             PartnershipNominatedPartnerUtrYesNoPage.apply
+                                           )
+                                         )
       partnershipNominatedPartnerNino <- getOptionalPageValue(
-        answers,
-        amendPage(subJourneyId, PartnershipNominatedPartnerNinoPage, PartnershipNominatedPartnerNinoPage.apply),
-        amendPage(subJourneyId, PartnershipNominatedPartnerNinoYesNoPage, PartnershipNominatedPartnerNinoYesNoPage.apply)
-      )
-      partnershipNominatedPartnerCrn <- getOptionalPageValue(
-        answers,
-        amendPage(subJourneyId, PartnershipNominatedPartnerCrnPage, PartnershipNominatedPartnerCrnPage.apply),
-        amendPage(subJourneyId, PartnershipNominatedPartnerCrnYesNoPage, PartnershipNominatedPartnerCrnYesNoPage.apply)
-      )
-      partnershipWorkRefNumber <- getOptionalPageValue(
-        answers,
-        amendPage(subJourneyId, PartnershipWorksReferenceNumberPage, PartnershipWorksReferenceNumberPage.apply),
-        amendPage(subJourneyId, PartnershipWorksReferenceNumberYesNoPage, PartnershipWorksReferenceNumberYesNoPage.apply)
-      )
+                                           answers,
+                                           amendPage(
+                                             subJourneyId,
+                                             PartnershipNominatedPartnerNinoPage,
+                                             PartnershipNominatedPartnerNinoPage.apply
+                                           ),
+                                           amendPage(
+                                             subJourneyId,
+                                             PartnershipNominatedPartnerNinoYesNoPage,
+                                             PartnershipNominatedPartnerNinoYesNoPage.apply
+                                           )
+                                         )
+      partnershipNominatedPartnerCrn  <- getOptionalPageValue(
+                                           answers,
+                                           amendPage(
+                                             subJourneyId,
+                                             PartnershipNominatedPartnerCrnPage,
+                                             PartnershipNominatedPartnerCrnPage.apply
+                                           ),
+                                           amendPage(
+                                             subJourneyId,
+                                             PartnershipNominatedPartnerCrnYesNoPage,
+                                             PartnershipNominatedPartnerCrnYesNoPage.apply
+                                           )
+                                         )
+      partnershipWorkRefNumber        <- getOptionalPageValue(
+                                           answers,
+                                           amendPage(
+                                             subJourneyId,
+                                             PartnershipWorksReferenceNumberPage,
+                                             PartnershipWorksReferenceNumberPage.apply
+                                           ),
+                                           amendPage(
+                                             subJourneyId,
+                                             PartnershipWorksReferenceNumberYesNoPage,
+                                             PartnershipWorksReferenceNumberYesNoPage.apply
+                                           )
+                                         )
     } yield ValidatedPartnership(
       partnershipName,
       partnershipAddress,

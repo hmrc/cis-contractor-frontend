@@ -485,29 +485,28 @@ class AuditServiceSpec
         "trustName"
       )
     ).foreach { case (subcontractorType, namePage, detailField) =>
-
       s"must audit the scoped $subcontractorType rather than legacy answers" in {
 
         val ua = (for {
           ua <- emptyUserAnswers.set(
-            TypeOfSubcontractorPage,
-            TypeOfSubcontractor.Limitedcompany
-          )
+                  TypeOfSubcontractorPage,
+                  TypeOfSubcontractor.Limitedcompany
+                )
           ua <- ua.set(CisIdQuery, "legacy-cis")
           ua <- ua.set(AmendSubbieResourceRefQuery, 1001L)
           ua <- ua.set(CompanyNamePage, "Legacy company")
           ua <- ua.set(
-            TypeOfSubcontractorPage(amendId, AmendSubcontractor),
-            subcontractorType
-          )
+                  TypeOfSubcontractorPage(amendId, AmendSubcontractor),
+                  subcontractorType
+                )
           ua <- ua.set(
-            CisIdQuery(amendId, AmendSubcontractor),
-            "scoped-cis"
-          )
+                  CisIdQuery(amendId, AmendSubcontractor),
+                  "scoped-cis"
+                )
           ua <- ua.set(
-            AmendSubbieResourceRefQuery(amendId, AmendSubcontractor),
-            2002L
-          )
+                  AmendSubbieResourceRefQuery(amendId, AmendSubcontractor),
+                  2002L
+                )
           ua <- ua.set(namePage, "Scoped name")
         } yield ua).success.value
 
@@ -526,7 +525,8 @@ class AuditServiceSpec
 
       val ua = emptyUserAnswers
         .set(TypeOfSubcontractorPage, TypeOfSubcontractor.Limitedcompany)
-        .success.value
+        .success
+        .value
 
       intercept[IllegalStateException] {
         service.amendSubcontractorEvent(ua, amendId)

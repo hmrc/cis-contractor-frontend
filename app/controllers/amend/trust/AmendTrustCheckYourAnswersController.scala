@@ -421,11 +421,11 @@ class AmendTrustCheckYourAnswersController @Inject() (
             )
 
           case Right(_)
-            if !AmendmentHelper.trustHasChanges(
-              request.userAnswers,
-              subJourneyId,
-              AmendSubcontractor
-            ) =>
+              if !AmendmentHelper.trustHasChanges(
+                request.userAnswers,
+                subJourneyId,
+                AmendSubcontractor
+              ) =>
             handleNoChangesWithId(flowId)
 
           case Right(_) =>
@@ -661,7 +661,9 @@ class AmendTrustCheckYourAnswersController @Inject() (
         .filter(id => userAnswers.get(VerifyCisIdQuery(id.toString)).contains(cisId))
 
     def missingParentRedirect: Call = {
-      logger.error("[AmendTrustCheckYourAnswersController] Missing or invalid parent verification flow when exiting amend journey")
+      logger.error(
+        "[AmendTrustCheckYourAnswersController] Missing or invalid parent verification flow when exiting amend journey"
+      )
       routes.JourneyRecoveryController.onPageLoad()
     }
 

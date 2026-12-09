@@ -3703,10 +3703,10 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
 
     "submitAmendSubcontractor with a scoped amendment" - {
 
-      val amendId = "amend-flow"
-      val parentId = "verification-flow"
+      val amendId     = "amend-flow"
+      val parentId    = "verification-flow"
       val scopedCisId = "300"
-      val scopedRef = 2002L
+      val scopedRef   = 2002L
 
       val scopedOriginal = originalSubcontractor.copy(
         subcontractorId = 456L,
@@ -3717,31 +3717,30 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
       def scopedAnswers(subcontractorType: TypeOfSubcontractor): UserAnswers =
         (for {
           ua <- baseUpdateAnswers(TypeOfSubcontractor.Limitedcompany)
-            .set(CompanyNamePage, "Legacy company")
+                  .set(CompanyNamePage, "Legacy company")
           ua <- ua.set(CisIdQuery(amendId, AmendSubcontractor), scopedCisId)
           ua <- ua.set(TypeOfSubcontractorPage(amendId, AmendSubcontractor), subcontractorType)
           ua <- ua.set(
-            OriginalSubcontractorQuery(amendId, AmendSubcontractor),
-            scopedOriginal.copy(subcontractorType = Some(subcontractorType.toString))
-          )
+                  OriginalSubcontractorQuery(amendId, AmendSubcontractor),
+                  scopedOriginal.copy(subcontractorType = Some(subcontractorType.toString))
+                )
           ua <- ua.set(AmendSubbieResourceRefQuery(amendId, AmendSubcontractor), scopedRef)
         } yield ua).success.value
 
       Seq[(TypeOfSubcontractor, pages.QuestionPage[String])](
         TypeOfSubcontractor.Individualorsoletrader ->
           TradingNameOfSubcontractorPage(amendId, AmendSubcontractor),
-        TypeOfSubcontractor.Limitedcompany ->
+        TypeOfSubcontractor.Limitedcompany         ->
           CompanyNamePage(amendId, AmendSubcontractor),
-        TypeOfSubcontractor.Partnership ->
+        TypeOfSubcontractor.Partnership            ->
           PartnershipNamePage(amendId, AmendSubcontractor),
-        TypeOfSubcontractor.Trust ->
+        TypeOfSubcontractor.Trust                  ->
           TrustNamePage(amendId, AmendSubcontractor)
       ).foreach { case (subcontractorType, namePage) =>
-
         s"should update the scoped $subcontractorType without using the legacy answers" in {
 
           val mockConnector = mock[ConstructionIndustrySchemeConnector]
-          val service = new SubcontractorService(mockConnector)
+          val service       = new SubcontractorService(mockConnector)
 
           val userAnswers =
             scopedAnswers(subcontractorType)
@@ -3752,12 +3751,14 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
           when(mockConnector.updateSubcontractor(any[UpdateSubcontractorRequest])(any[HeaderCarrier]))
             .thenReturn(Future.successful(()))
 
-          service.submitAmendSubcontractor(
-            AmendJourneyType.Standard,
-            userAnswers,
-            None,
-            Some(amendId)
-          ).futureValue mustBe (())
+          service
+            .submitAmendSubcontractor(
+              AmendJourneyType.Standard,
+              userAnswers,
+              None,
+              Some(amendId)
+            )
+            .futureValue mustBe (())
 
           val captor = ArgumentCaptor.forClass(classOf[UpdateSubcontractorRequest])
 
@@ -3782,23 +3783,25 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
       "should remove a scoped optional field rather than use the legacy value" in {
 
         val mockConnector = mock[ConstructionIndustrySchemeConnector]
-        val service = new SubcontractorService(mockConnector)
+        val service       = new SubcontractorService(mockConnector)
 
         val userAnswers = (for {
           ua <- scopedAnswers(TypeOfSubcontractor.Limitedcompany)
-            .set(CompanyUtrPage, "9999999999")
+                  .set(CompanyUtrPage, "9999999999")
           ua <- ua.set(CompanyUtrYesNoPage(amendId, AmendSubcontractor), false)
         } yield ua).success.value
 
         when(mockConnector.updateSubcontractor(any[UpdateSubcontractorRequest])(any[HeaderCarrier]))
           .thenReturn(Future.successful(()))
 
-        service.submitAmendSubcontractor(
-          AmendJourneyType.Standard,
-          userAnswers,
-          Some(scopedRef),
-          Some(amendId)
-        ).futureValue mustBe (())
+        service
+          .submitAmendSubcontractor(
+            AmendJourneyType.Standard,
+            userAnswers,
+            Some(scopedRef),
+            Some(amendId)
+          )
+          .futureValue mustBe (())
 
         val captor = ArgumentCaptor.forClass(classOf[UpdateSubcontractorRequest])
 
@@ -3812,11 +3815,11 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
       "should use the edit connector without verification details for insufficient information" in {
 
         val mockConnector = mock[ConstructionIndustrySchemeConnector]
-        val service = new SubcontractorService(mockConnector)
+        val service       = new SubcontractorService(mockConnector)
 
         val userAnswers = (for {
           ua <- scopedAnswers(TypeOfSubcontractor.Limitedcompany)
-            .set(CompanyNamePage(amendId, AmendSubcontractor), "Scoped company")
+                  .set(CompanyNamePage(amendId, AmendSubcontractor), "Scoped company")
           ua <- ua.set(AmendParentVerificationFlowIdQuery(amendId), parentId)
           ua <- ua.set(VerifyCisIdQuery(parentId), scopedCisId)
         } yield ua).success.value
@@ -3824,12 +3827,14 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
         when(mockConnector.updateSubcontractorForEdit(any[UpdateSubcontractorForEditRequest])(any[HeaderCarrier]))
           .thenReturn(Future.successful(()))
 
-        service.submitAmendSubcontractor(
-          AmendJourneyType.InsufficientInfo,
-          userAnswers,
-          Some(scopedRef),
-          Some(amendId)
-        ).futureValue mustBe (())
+        service
+          .submitAmendSubcontractor(
+            AmendJourneyType.InsufficientInfo,
+            userAnswers,
+            Some(scopedRef),
+            Some(amendId)
+          )
+          .futureValue mustBe (())
 
         val captor = ArgumentCaptor.forClass(classOf[UpdateSubcontractorForEditRequest])
 
@@ -3857,7 +3862,7 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
       def unmatchedAnswers: UserAnswers =
         (for {
           ua <- scopedAnswers(TypeOfSubcontractor.Limitedcompany)
-            .set(CompanyNamePage(amendId, AmendSubcontractor), "Scoped company")
+                  .set(CompanyNamePage(amendId, AmendSubcontractor), "Scoped company")
           ua <- ua.set(CurrentVerificationBatchResponsePage, currentVerificationBatch)
           ua <- ua.set(CurrentVerificationBatchResponsePage(amendId), currentVerificationBatch)
           ua <- ua.set(AmendParentVerificationFlowIdQuery(amendId), parentId)
@@ -3868,17 +3873,19 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
       "should use the parent verification batch for unmatched amendments" in {
 
         val mockConnector = mock[ConstructionIndustrySchemeConnector]
-        val service = new SubcontractorService(mockConnector)
+        val service       = new SubcontractorService(mockConnector)
 
         when(mockConnector.updateSubcontractorForEdit(any[UpdateSubcontractorForEditRequest])(any[HeaderCarrier]))
           .thenReturn(Future.successful(()))
 
-        service.submitAmendSubcontractor(
-          AmendJourneyType.UnmatchedInfo,
-          unmatchedAnswers,
-          Some(scopedRef),
-          Some(amendId)
-        ).futureValue mustBe (())
+        service
+          .submitAmendSubcontractor(
+            AmendJourneyType.UnmatchedInfo,
+            unmatchedAnswers,
+            Some(scopedRef),
+            Some(amendId)
+          )
+          .futureValue mustBe (())
 
         val captor = ArgumentCaptor.forClass(classOf[UpdateSubcontractorForEditRequest])
 
@@ -3897,27 +3904,34 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
       "should not fall back to legacy data when the parent verification context is missing or inconsistent" in {
 
         val mockConnector = mock[ConstructionIndustrySchemeConnector]
-        val service = new SubcontractorService(mockConnector)
+        val service       = new SubcontractorService(mockConnector)
 
         val invalidAnswers = Seq(
           unmatchedAnswers
             .remove(AmendParentVerificationFlowIdQuery(amendId))
-            .success.value,
+            .success
+            .value,
           unmatchedAnswers
             .remove(CurrentVerificationBatchResponsePage(parentId))
-            .success.value,
+            .success
+            .value,
           unmatchedAnswers
             .set(VerifyCisIdQuery(parentId), "other-cis")
-            .success.value
+            .success
+            .value
         )
 
         invalidAnswers.foreach { answers =>
-          service.submitAmendSubcontractor(
-            AmendJourneyType.UnmatchedInfo,
-            answers,
-            None,
-            Some(amendId)
-          ).failed.futureValue.getMessage must include(
+          service
+            .submitAmendSubcontractor(
+              AmendJourneyType.UnmatchedInfo,
+              answers,
+              None,
+              Some(amendId)
+            )
+            .failed
+            .futureValue
+            .getMessage must include(
             "CurrentVerificationBatchResponsePage not found"
           )
         }
@@ -3928,40 +3942,54 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
       "should reject a scoped amendment when its stored reference is missing or inconsistent" in {
 
         val mockConnector = mock[ConstructionIndustrySchemeConnector]
-        val service = new SubcontractorService(mockConnector)
+        val service       = new SubcontractorService(mockConnector)
 
         val answers = scopedAnswers(TypeOfSubcontractor.Limitedcompany)
 
-        service.submitAmendSubcontractor(
-          AmendJourneyType.Standard,
-          answers,
-          Some(1001L),
-          Some(amendId)
-        ).failed.futureValue.getMessage must include("Stale amend session")
+        service
+          .submitAmendSubcontractor(
+            AmendJourneyType.Standard,
+            answers,
+            Some(1001L),
+            Some(amendId)
+          )
+          .failed
+          .futureValue
+          .getMessage must include("Stale amend session")
 
         val inconsistent =
           answers
             .set(AmendSubbieResourceRefQuery(amendId, AmendSubcontractor), 3003L)
-            .success.value
+            .success
+            .value
 
-        service.submitAmendSubcontractor(
-          AmendJourneyType.Standard,
-          inconsistent,
-          None,
-          Some(amendId)
-        ).failed.futureValue.getMessage must include("Stale amend session")
+        service
+          .submitAmendSubcontractor(
+            AmendJourneyType.Standard,
+            inconsistent,
+            None,
+            Some(amendId)
+          )
+          .failed
+          .futureValue
+          .getMessage must include("Stale amend session")
 
         val missing =
           answers
             .remove(AmendSubbieResourceRefQuery(amendId, AmendSubcontractor))
-            .success.value
+            .success
+            .value
 
-        service.submitAmendSubcontractor(
-          AmendJourneyType.Standard,
-          missing,
-          None,
-          Some(amendId)
-        ).failed.futureValue.getMessage must include(
+        service
+          .submitAmendSubcontractor(
+            AmendJourneyType.Standard,
+            missing,
+            None,
+            Some(amendId)
+          )
+          .failed
+          .futureValue
+          .getMessage must include(
           "AmendSubbieResourceRefQuery not found"
         )
 
@@ -3971,26 +3999,30 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
       "should reject missing scoped CIS ID, subcontractor type or original subcontractor" in {
 
         val mockConnector = mock[ConstructionIndustrySchemeConnector]
-        val service = new SubcontractorService(mockConnector)
+        val service       = new SubcontractorService(mockConnector)
 
         val answers = scopedAnswers(TypeOfSubcontractor.Limitedcompany)
 
         val invalidAnswers = Seq(
-          answers.remove(CisIdQuery(amendId, AmendSubcontractor)).success.value ->
+          answers.remove(CisIdQuery(amendId, AmendSubcontractor)).success.value                 ->
             "CisIdQuery",
-          answers.remove(TypeOfSubcontractorPage(amendId, AmendSubcontractor)).success.value ->
+          answers.remove(TypeOfSubcontractorPage(amendId, AmendSubcontractor)).success.value    ->
             "TypeOfSubcontractorPage",
           answers.remove(OriginalSubcontractorQuery(amendId, AmendSubcontractor)).success.value ->
             "OriginalSubcontractorQuery"
         )
 
         invalidAnswers.foreach { case (ua, missingQuery) =>
-          service.submitAmendSubcontractor(
-            AmendJourneyType.Standard,
-            ua,
-            None,
-            Some(amendId)
-          ).failed.futureValue.getMessage must include(missingQuery)
+          service
+            .submitAmendSubcontractor(
+              AmendJourneyType.Standard,
+              ua,
+              None,
+              Some(amendId)
+            )
+            .failed
+            .futureValue
+            .getMessage must include(missingQuery)
         }
 
         verifyNoMoreInteractions(mockConnector)

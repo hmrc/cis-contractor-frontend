@@ -154,7 +154,7 @@ class AmendTrustConfirmationController @Inject() (
           Future.successful(recoveryRedirect)
         } else {
           ua.get(OriginalTrustAnswersQuery(subJourneyId, AmendSubcontractor)) match {
-            case None =>
+            case None                       =>
               logger.error("[AmendTrustConfirmationController] Missing OriginalTrustAnswersQuery")
               Future.successful(recoveryRedirect)
             case Some(originalTrustAnswers) =>
@@ -194,7 +194,7 @@ class AmendTrustConfirmationController @Inject() (
                             parentFlowId match {
                               case Some(parentId) =>
                                 verificationService.refreshVerificationBatches(ua, Some(parentId.toString))
-                              case None =>
+                              case None           =>
                                 Future.failed(new IllegalStateException("Missing or invalid parent verification flow"))
                             }
                         }

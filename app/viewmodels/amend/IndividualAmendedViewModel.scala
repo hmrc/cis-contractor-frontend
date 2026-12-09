@@ -253,7 +253,11 @@ object IndividualAmendedViewModel {
         current
       ),
       fieldRow(
-        amendPage(subJourneyId, SubcontractorsUniqueTaxpayerReferencePage, SubcontractorsUniqueTaxpayerReferencePage.apply),
+        amendPage(
+          subJourneyId,
+          SubcontractorsUniqueTaxpayerReferencePage,
+          SubcontractorsUniqueTaxpayerReferencePage.apply
+        ),
         messages("subcontractorsUniqueTaxpayerReference.checkYourAnswersLabel"),
         original.utr,
         current

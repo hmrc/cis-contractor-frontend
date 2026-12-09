@@ -180,7 +180,7 @@ class AmendIndividualCheckYourAnswersController @Inject() (
     originalAnswers: Option[OriginalIndividualAnswers]
   )(implicit messages: Messages): Seq[Option[SummaryListRow]] = {
 
-    val subJourneyId = flowId.toString
+    val subJourneyId     = flowId.toString
     val verificationRows =
       if (isVerified) {
         Seq(
@@ -747,7 +747,9 @@ class AmendIndividualCheckYourAnswersController @Inject() (
         .filter(id => userAnswers.get(VerifyCisIdQuery(id.toString)).contains(cisId))
 
     def missingParentRedirect: Call = {
-      logger.error("[AmendIndividualCheckYourAnswersController] Missing or invalid parent verification flow when exiting amend journey")
+      logger.error(
+        "[AmendIndividualCheckYourAnswersController] Missing or invalid parent verification flow when exiting amend journey"
+      )
       routes.JourneyRecoveryController.onPageLoad()
     }
 

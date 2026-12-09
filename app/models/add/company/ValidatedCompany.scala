@@ -132,16 +132,16 @@ object ValidatedCompany extends Validation {
     subJourneyId: Option[String] = None
   ): Either[ValidationError, ValidatedCompany] =
     for {
-      _ <- subJourneyId match {
-        case Some(id) => validateType(answers, id, AmendSubcontractor)
-        case None => validateType(answers)
-      }
-      companyName <- companyName
-      companyAddress <- getOptionalPageValue(
-        answers,
-        amendPage(subJourneyId, CompanyAddressPage, CompanyAddressPage.apply),
-        amendPage(subJourneyId, CompanyAddressYesNoPage, CompanyAddressYesNoPage.apply)
-      )
+      _                           <- subJourneyId match {
+                                       case Some(id) => validateType(answers, id, AmendSubcontractor)
+                                       case None     => validateType(answers)
+                                     }
+      companyName                 <- companyName
+      companyAddress              <- getOptionalPageValue(
+                                       answers,
+                                       amendPage(subJourneyId, CompanyAddressPage, CompanyAddressPage.apply),
+                                       amendPage(subJourneyId, CompanyAddressYesNoPage, CompanyAddressYesNoPage.apply)
+                                     )
       companyContactMethodOptions <-
         getOptionalPageValue(
           answers,
@@ -150,52 +150,62 @@ object ValidatedCompany extends Validation {
         ).flatMap {
           case Some(methods) if methods.nonEmpty =>
             Right(Some(methods))
-          case Some(_) =>
-            Left(InvalidAnswer(
+          case Some(_)                           =>
+            Left(
+              InvalidAnswer(
                 amendPage(subJourneyId, CompanyContactMethodOptionsPage, CompanyContactMethodOptionsPage.apply)
-            ))
-          case None =>
+              )
+            )
+          case None                              =>
             Right(None)
         }
 
       companyEmail <- getContactPageValue(
-        answers,
-        companyContactMethodOptions,
-        amendPage(subJourneyId, CompanyEmailAddressPage, CompanyEmailAddressPage.apply),
-        ContactMethodOptions.Email
-      )
+                        answers,
+                        companyContactMethodOptions,
+                        amendPage(subJourneyId, CompanyEmailAddressPage, CompanyEmailAddressPage.apply),
+                        ContactMethodOptions.Email
+                      )
 
       companyPhone <- getContactPageValue(
-        answers,
-        companyContactMethodOptions,
-        amendPage(subJourneyId, CompanyPhoneNumberPage, CompanyPhoneNumberPage.apply),
-        ContactMethodOptions.Phone
-      )
+                        answers,
+                        companyContactMethodOptions,
+                        amendPage(subJourneyId, CompanyPhoneNumberPage, CompanyPhoneNumberPage.apply),
+                        ContactMethodOptions.Phone
+                      )
 
       companyMobile <- getContactPageValue(
-        answers,
-        companyContactMethodOptions,
-        amendPage(subJourneyId, CompanyMobileNumberPage, CompanyMobileNumberPage.apply),
-        ContactMethodOptions.Mobile
-      )
+                         answers,
+                         companyContactMethodOptions,
+                         amendPage(subJourneyId, CompanyMobileNumberPage, CompanyMobileNumberPage.apply),
+                         ContactMethodOptions.Mobile
+                       )
 
       companyUtr <- getOptionalPageValue(
-        answers,
-        amendPage(subJourneyId, CompanyUtrPage, CompanyUtrPage.apply),
-        amendPage(subJourneyId, CompanyUtrYesNoPage, CompanyUtrYesNoPage.apply)
-      )
+                      answers,
+                      amendPage(subJourneyId, CompanyUtrPage, CompanyUtrPage.apply),
+                      amendPage(subJourneyId, CompanyUtrYesNoPage, CompanyUtrYesNoPage.apply)
+                    )
 
       companyCrn <- getOptionalPageValue(
-        answers,
-        amendPage(subJourneyId, CompanyCrnPage, CompanyCrnPage.apply),
-        amendPage(subJourneyId, CompanyCrnYesNoPage, CompanyCrnYesNoPage.apply)
-      )
+                      answers,
+                      amendPage(subJourneyId, CompanyCrnPage, CompanyCrnPage.apply),
+                      amendPage(subJourneyId, CompanyCrnYesNoPage, CompanyCrnYesNoPage.apply)
+                    )
 
       companyWorksReferenceNumber <- getOptionalPageValue(
-        answers,
-        amendPage(subJourneyId, CompanyWorksReferencePage, CompanyWorksReferencePage.apply),
-        amendPage(subJourneyId, CompanyWorksReferenceYesNoPage, CompanyWorksReferenceYesNoPage.apply)
-      )
+                                       answers,
+                                       amendPage(
+                                         subJourneyId,
+                                         CompanyWorksReferencePage,
+                                         CompanyWorksReferencePage.apply
+                                       ),
+                                       amendPage(
+                                         subJourneyId,
+                                         CompanyWorksReferenceYesNoPage,
+                                         CompanyWorksReferenceYesNoPage.apply
+                                       )
+                                     )
 
     } yield ValidatedCompany(
       companyName,

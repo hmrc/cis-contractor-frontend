@@ -203,7 +203,7 @@ class VerificationService @Inject() (
   ): Boolean =
     latestBatchStatus(userAnswers, subJourneyId).exists {
       case Submitted | SubmittedNoReceipt | DepartmentalError | FatalError => true
-      case _ => false
+      case _                                                               => false
     }
 
   private def latestBatchStatus(
@@ -864,7 +864,7 @@ class VerificationService @Inject() (
   )(implicit hc: HeaderCarrier): Future[UserAnswers] =
     for {
       afterCurrent <- getCurrentVerificationBatch(userAnswers, subJourneyId)
-      afterNewest <- refreshNewestVerificationBatch(afterCurrent, subJourneyId)
-      _ <- sessionRepository.set(afterNewest)
+      afterNewest  <- refreshNewestVerificationBatch(afterCurrent, subJourneyId)
+      _            <- sessionRepository.set(afterNewest)
     } yield afterNewest
 }

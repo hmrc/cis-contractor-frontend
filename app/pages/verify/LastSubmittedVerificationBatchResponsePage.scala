@@ -21,7 +21,7 @@ import pages.QuestionPage
 import play.api.libs.json.JsPath
 
 case class LastSubmittedVerificationBatchResponsePage(id: String)
-  extends QuestionPage[GetLastSubmittedVerificationBatchResponse] {
+    extends QuestionPage[GetLastSubmittedVerificationBatchResponse] {
 
   override def path: JsPath = JsPath \ "verify" \ id \ toString
 

@@ -39,8 +39,9 @@ object AmendConfirmationLinks {
 
       case AmendJourneyType.Standard =>
         AmendConfirmationLink(
-          url = if useScopedRoutes then appConfig.retrieveSubcontractorListUrlForInstance(cisId)
-                else appConfig.retrieveSubcontractorListUrl,
+          url =
+            if useScopedRoutes then appConfig.retrieveSubcontractorListUrlForInstance(cisId)
+            else appConfig.retrieveSubcontractorListUrl,
           textKey = "amendConfirmation.yourSubcontractors",
           showBeforeYouGo = true
         )
