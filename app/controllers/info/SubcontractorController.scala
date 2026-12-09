@@ -163,7 +163,9 @@ class SubcontractorController @Inject() (
                           subcontractorType = subcontractorType,
                           userAnswers = userAnswers,
                           subcontractor = subcontractor,
-                          journeyType = journeyType
+                          journeyType = journeyType,
+                          subjourneyId = Some(id),
+                          subbieResourceRef = Some(subbieResourceRef)
                         )
                       }
                 }
@@ -185,14 +187,15 @@ class SubcontractorController @Inject() (
     userAnswers: UserAnswers,
     subcontractor: SubcontractorResponse,
     journeyType: String
-  ): Future[Result] = handleSubcontractor(subcontractorType, userAnswers, subcontractor, journeyType, None)
+  ): Future[Result] = handleSubcontractor(subcontractorType, userAnswers, subcontractor, journeyType, None, None)
 
   private def handleSubcontractor(
     subcontractorType: TypeOfSubcontractor,
     userAnswers: UserAnswers,
     subcontractor: SubcontractorResponse,
     journeyType: String,
-    subjourneyId: Option[String]
+    subjourneyId: Option[String],
+    subbieResourceRef: Option[Long]
   ): Future[Result] =
     populateUserAnswers(
       subcontractorType,
@@ -216,7 +219,8 @@ class SubcontractorController @Inject() (
               onwardRoute(
                 subcontractorType,
                 journeyType,
-                subjourneyId
+                subjourneyId,
+                subbieResourceRef
               )
             )
           }
@@ -245,39 +249,64 @@ class SubcontractorController @Inject() (
   private def onwardRoute(
     subcontractorType: TypeOfSubcontractor,
     journeyType: String
-  ): Call = onwardRoute(subcontractorType, journeyType, None)
+  ): Call = onwardRoute(subcontractorType, journeyType, None, None)
 
   private def onwardRoute(
     subcontractorType: TypeOfSubcontractor,
     journeyType: String,
-    subjourneyId: Option[String]
+    subjourneyId: Option[String],
+    subbieResourceRef: Option[Long]
   ): Call =
     val flowId = subjourneyId.map(UUID.fromString)
     subcontractorType match {
 
       case Individualorsoletrader =>
         flowId
-          .map(id => controllers.info.routes.IndividualCheckYourAnswersController.onPageLoadWithId(id, journeyType))
-          .getOrElse(controllers.info.routes.IndividualCheckYourAnswersController.onPageLoad(journeyType))
+          .flatMap(id =>
+            subbieResourceRef.map(ref =>
+              controllers.info.routes.IndividualCheckYourAnswersController
+                .onPageLoadWithId(id, ref, journeyType)
+            )
+          )
+          .getOrElse(
+            controllers.info.routes.IndividualCheckYourAnswersController.onPageLoad(journeyType)
+          )
 
       case Limitedcompany =>
         flowId
-          .map(id =>
-            controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoadWithId(id, journeyType)
+          .flatMap(id =>
+            subbieResourceRef.map(ref =>
+              controllers.info.company.routes.CompanyCheckYourAnswersController
+                .onPageLoadWithId(id, ref, journeyType)
+            )
           )
-          .getOrElse(controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoad(journeyType))
+          .getOrElse(
+            controllers.info.company.routes.CompanyCheckYourAnswersController.onPageLoad(journeyType)
+          )
 
       case Partnership =>
         flowId
-          .map(id =>
-            controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoadWithId(id, journeyType)
+          .flatMap(id =>
+            subbieResourceRef.map(ref =>
+              controllers.info.partnership.routes.PartnershipCheckYourAnswersController
+                .onPageLoadWithId(id, ref, journeyType)
+            )
           )
-          .getOrElse(controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoad(journeyType))
+          .getOrElse(
+            controllers.info.partnership.routes.PartnershipCheckYourAnswersController.onPageLoad(journeyType)
+          )
 
       case Trust =>
         flowId
-          .map(id => controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoadWithId(id, journeyType))
-          .getOrElse(controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoad(journeyType))
+          .flatMap(id =>
+            subbieResourceRef.map(ref =>
+              controllers.info.trust.routes.TrustCheckYourAnswersController
+                .onPageLoadWithId(id, ref, journeyType)
+            )
+          )
+          .getOrElse(
+            controllers.info.trust.routes.TrustCheckYourAnswersController.onPageLoad(journeyType)
+          )
     }
 
   private def recovery: Result =

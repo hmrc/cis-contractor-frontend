@@ -99,16 +99,16 @@ GET   /subcontractor/info/start/:subbieResourceRef/:journeyType          control
 GET   /subcontractor/info/start/:subbieResourceRef/:journeyType/:flowId  controllers.info.SubcontractorController.onPageLoadWithId(subbieResourceRef: Long, journeyType: String, flowId: java.util.UUID)
 
 GET   /subcontractor/info/partnership/subcontractor-information-read-only/:journeyType  controllers.info.partnership.PartnershipCheckYourAnswersController.onPageLoad(journeyType: String)
-GET   /subcontractor/info/partnership/subcontractor-information-read-only/:journeyType/:flowId  controllers.info.partnership.PartnershipCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID, journeyType: String)
+GET   /subcontractor/info/partnership/subcontractor-information-read-only/:subbieResourceRef/:journeyType/:flowId  controllers.info.partnership.PartnershipCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID, subbieResourceRef: Long, journeyType: String)
 
 GET   /subcontractor/info/company/subcontractor-information-read-only/:journeyType  controllers.info.company.CompanyCheckYourAnswersController.onPageLoad(journeyType: String)
-GET   /subcontractor/info/company/subcontractor-information-read-only/:journeyType/:flowId  controllers.info.company.CompanyCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID, journeyType: String)
+GET   /subcontractor/info/company/subcontractor-information-read-only/:subbieResourceRef/:journeyType/:flowId  controllers.info.company.CompanyCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID, subbieResourceRef: Long, journeyType: String)
 
 GET   /subcontractor/info/trust/subcontractor-information-read-only/:journeyType  controllers.info.trust.TrustCheckYourAnswersController.onPageLoad(journeyType: String)
-GET   /subcontractor/info/trust/subcontractor-information-read-only/:journeyType/:flowId  controllers.info.trust.TrustCheckYourAnswersController.onPageLoadWithId(flowId:java.util.UUID, journeyType: String)
+GET   /subcontractor/info/trust/subcontractor-information-read-only/:subbieResourceRef/:journeyType/:flowId  controllers.info.trust.TrustCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID, subbieResourceRef: Long, journeyType: String)
 
 GET   /subcontractor/info/subcontractor-information-read-only/:journeyType  controllers.info.IndividualCheckYourAnswersController.onPageLoad(journeyType: String)
-GET   /subcontractor/info/subcontractor-information-read-only/:journeyType/:flowId  controllers.info.IndividualCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID, journeyType: String)
+GET   /subcontractor/info/subcontractor-information-read-only/:subbieResourceRef/:journeyType/:flowId  controllers.info.IndividualCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID, subbieResourceRef: Long, journeyType: String)
 
 GET   /subcontractor/amend/subcontractor-information  controllers.amend.AmendIndividualCheckYourAnswersController.onPageLoad(subbieResourceRef: Long ?= -1)
 POST  /subcontractor/amend/subcontractor-information  controllers.amend.AmendIndividualCheckYourAnswersController.onSubmit(subbieResourceRef: Long ?= -1)

@@ -28,7 +28,7 @@ import models.response.SubcontractorResponse
 import models.{TypeOfSubcontractor, UserAnswers}
 import queries.info.{CompanyAnswersQuery, IndividualAnswersQuery, PartnershipAnswersQuery, TrustAnswersQuery}
 
-import scala.util.Try
+import scala.util.{Failure, Try}
 
 object SubcontractorPopulator {
 
@@ -77,15 +77,23 @@ object SubcontractorPopulator {
           verificationNumber = subcontractor.verificationNumber
         )
 
-      val query =
-        subjourneyId
-          .map(IndividualAnswersQuery.apply)
-          .getOrElse(IndividualAnswersQuery)
+      subjourneyId match {
+        case None =>
+          userAnswers.set(IndividualAnswersQuery, answers)
 
-      userAnswers.set(
-        query,
-        answers
-      )
+        case Some(id) =>
+          subcontractor.subbieResourceRef match {
+            case Some(subbieRef) =>
+              userAnswers.set(IndividualAnswersQuery(id, subbieRef), answers)
+
+            case None =>
+              Failure(
+                new IllegalStateException(
+                  s"Missing subbieResourceRef for scoped sole trader answers, flowId=$id"
+                )
+              )
+          }
+      }
     }
   }
 
@@ -125,15 +133,23 @@ object SubcontractorPopulator {
           verificationNumber = subcontractor.verificationNumber
         )
 
-      val query =
-        subjourneyId
-          .map(CompanyAnswersQuery.apply)
-          .getOrElse(CompanyAnswersQuery)
+      subjourneyId match {
+        case None =>
+          userAnswers.set(CompanyAnswersQuery, answers)
 
-      userAnswers.set(
-        query,
-        answers
-      )
+        case Some(id) =>
+          subcontractor.subbieResourceRef match {
+            case Some(subbieRef) =>
+              userAnswers.set(CompanyAnswersQuery(id, subbieRef), answers)
+
+            case None =>
+              Failure(
+                new IllegalStateException(
+                  s"Missing subbieResourceRef for scoped company answers, flowId=$id"
+                )
+              )
+          }
+      }
     }
   }
 
@@ -184,15 +200,23 @@ object SubcontractorPopulator {
           verificationNumber = subcontractor.verificationNumber
         )
 
-      val query =
-        subjourneyId
-          .map(PartnershipAnswersQuery.apply)
-          .getOrElse(PartnershipAnswersQuery)
+      subjourneyId match {
+        case None =>
+          userAnswers.set(PartnershipAnswersQuery, answers)
 
-      userAnswers.set(
-        query,
-        answers
-      )
+        case Some(id) =>
+          subcontractor.subbieResourceRef match {
+            case Some(subbieRef) =>
+              userAnswers.set(PartnershipAnswersQuery(id, subbieRef), answers)
+
+            case None =>
+              Failure(
+                new IllegalStateException(
+                  s"Missing subbieResourceRef for scoped partnership answers, flowId=$id"
+                )
+              )
+          }
+      }
     }
   }
 
@@ -234,15 +258,23 @@ object SubcontractorPopulator {
           verificationNumber = subcontractor.verificationNumber
         )
 
-      val query =
-        subjourneyId
-          .map(TrustAnswersQuery.apply)
-          .getOrElse(TrustAnswersQuery)
+      subjourneyId match {
+        case None =>
+          userAnswers.set(TrustAnswersQuery, answers)
 
-      userAnswers.set(
-        query,
-        answers
-      )
+        case Some(id) =>
+          subcontractor.subbieResourceRef match {
+            case Some(subbieRef) =>
+              userAnswers.set(TrustAnswersQuery(id, subbieRef), answers)
+
+            case None =>
+              Failure(
+                new IllegalStateException(
+                  s"Missing subbieResourceRef for scoped trust answers, flowId=$id"
+                )
+              )
+          }
+      }
     }
   }
 

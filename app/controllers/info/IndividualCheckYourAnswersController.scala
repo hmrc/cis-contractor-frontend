@@ -51,16 +51,18 @@ class IndividualCheckYourAnswersController @Inject() (
       renderCya(journeyType, None)
     }
 
-  def onPageLoadWithId(flowId: UUID, journeyType: String): Action[AnyContent] =
+  def onPageLoadWithId(flowId: UUID, subbieRef: Long, journeyType: String): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) { implicit request =>
-      renderCya(journeyType, Some(flowId))
+      renderCya(journeyType, Some(flowId -> subbieRef))
     }
 
-  private def renderCya(journeyType: String, flowId: Option[UUID])(implicit
+  private def renderCya(journeyType: String, scope: Option[(UUID, Long)])(implicit
     request: models.requests.DataRequest[?]
   ): Result = {
+    val flowId       = scope.map(_._1)
     val id           = flowId.map(_.toString)
-    val answersQuery = id.map(IndividualAnswersQuery.apply).getOrElse(IndividualAnswersQuery)
+    val answersQuery =
+      scope.map { case (fid, ref) => IndividualAnswersQuery(fid.toString, ref) }.getOrElse(IndividualAnswersQuery)
 
     request.userAnswers.get(answersQuery) match {
 
