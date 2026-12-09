@@ -104,9 +104,17 @@ class PartnershipWorksReferenceNumberController @Inject() (
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
-      val id = flowId.toString
-      if (!request.userAnswers.get(PartnershipWorksReferenceNumberYesNoPage(id, namespace)).contains(true)) {
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      val id                = flowId.toString
+      val yesOrNoPage       = PartnershipWorksReferenceNumberYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      if (!yesOrNoPageOption.contains(true)) {
+        yesOrNoPageGuardService.yesOrNoPageRoute(
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()),
+          yesOrNoPageOption,
+          yesOrNoPage,
+          mode
+        )
       } else {
         SubcontractorNameDisplayHelper
           .getPartnershipDisplayName(request.userAnswers, mode, id, namespace)
@@ -133,10 +141,20 @@ class PartnershipWorksReferenceNumberController @Inject() (
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.PartnershipWorksReferenceNumberController.onSubmitWithId(flowId, mode)
-      if (!request.userAnswers.get(PartnershipWorksReferenceNumberYesNoPage(id, namespace)).contains(true)) {
-        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+      val id                = flowId.toString
+      val submitAction      = routes.PartnershipWorksReferenceNumberController.onSubmitWithId(flowId, mode)
+      val yesOrNoPage       = PartnershipWorksReferenceNumberYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      if (!yesOrNoPageOption.contains(true)) {
+        Future.successful(
+          yesOrNoPageGuardService.yesOrNoPageRoute(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()),
+            yesOrNoPageOption,
+            yesOrNoPage,
+            mode
+          )
+        )
       } else {
         SubcontractorNameDisplayHelper
           .getPartnershipDisplayName(request.userAnswers, mode, id, namespace)

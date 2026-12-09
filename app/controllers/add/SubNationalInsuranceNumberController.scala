@@ -134,26 +134,41 @@ class SubNationalInsuranceNumberController @Inject() (
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
 
-      val id   = flowId.toString
-      val page = SubNationalInsuranceNumberPage(id, namespace)
+      val id                = flowId.toString
+      val page              = SubNationalInsuranceNumberPage(id, namespace)
+      val yesOrNoPage       = NationalInsuranceNumberYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
 
-      subcontractorNameExtractor
-        .getSubcontractorName(request.userAnswers, mode, id, namespace)
-        .fold {
-          logger.error("[SubNationalInsuranceNumberController][onSubmitWithId] - subcontractor name missing or invalid")
-          Future.successful(recoveryRedirect)
-        } { subcontractorName =>
-          form
-            .bindFromRequest()
-            .fold(
-              formWithErrors =>
-                Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, Some(flowId)))),
-              value =>
-                for {
-                  updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
-                  _              <- sessionRepository.set(updatedAnswers)
-                } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
+      if (!yesOrNoPageOption.contains(true)) {
+        Future.successful(
+          yesOrNoPageGuardService.yesOrNoPageRoute(
+            recoveryRedirect,
+            yesOrNoPageOption,
+            yesOrNoPage,
+            mode
+          )
+        )
+      } else {
+        subcontractorNameExtractor
+          .getSubcontractorName(request.userAnswers, mode, id, namespace)
+          .fold {
+            logger.error(
+              "[SubNationalInsuranceNumberController][onSubmitWithId] - subcontractor name missing or invalid"
             )
-        }
+            Future.successful(recoveryRedirect)
+          } { subcontractorName =>
+            form
+              .bindFromRequest()
+              .fold(
+                formWithErrors =>
+                  Future.successful(BadRequest(view(formWithErrors, mode, subcontractorName, Some(flowId)))),
+                value =>
+                  for {
+                    updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
+                    _              <- sessionRepository.set(updatedAnswers)
+                  } yield Redirect(navigator.nextPage(page, mode, updatedAnswers))
+              )
+          }
+      }
     }
 }
