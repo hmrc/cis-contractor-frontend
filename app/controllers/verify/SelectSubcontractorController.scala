@@ -231,8 +231,8 @@ class SelectSubcontractorController @Inject() (
     val selectPage  = id.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
     val unverifiedP = id.map(UnverifiedSubcontractorsPage.apply).getOrElse(UnverifiedSubcontractorsPage)
     val rebuildPage = id.map(RebuildVerificationFromWarningPage.apply).getOrElse(RebuildVerificationFromWarningPage)
-    val contextPage = FinalValidationContextPage
-    val sourcePage  = VerifyFinalValidationSourcePage
+    val contextPage = id.map(FinalValidationContextPage.apply).getOrElse(FinalValidationContextPage)
+    val sourcePage  = id.map(VerifyFinalValidationSourcePage.apply).getOrElse(VerifyFinalValidationSourcePage)
 
     redirectIfVerificationRequestInProgress(ua, id) match {
       case Some(redirectResult) =>
