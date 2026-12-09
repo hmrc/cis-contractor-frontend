@@ -2279,7 +2279,7 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
         }
       }
 
-      "must save the legacy final validation context and source when valid scoped data is submitted" in {
+      "must save UUID final validation context and source when valid scoped data is submitted" in {
         val mockRepo = repoReturningTrue
 
         val ua =
@@ -2302,14 +2302,14 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
           val uaCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
           verify(mockRepo).set(uaCaptor.capture())
 
-          uaCaptor.getValue.get(FinalValidationContextPage).value mustBe
+          uaCaptor.getValue.get(FinalValidationContextPage(scopedId)).value mustBe
             FinalValidationContext.VerifySubcontractor
 
-          uaCaptor.getValue.get(VerifyFinalValidationSourcePage).value mustBe
+          uaCaptor.getValue.get(VerifyFinalValidationSourcePage(scopedId)).value mustBe
             VerifyFinalValidationSource.SelectSubcontractorsToReverify
 
-          uaCaptor.getValue.get(FinalValidationContextPage(scopedId)) mustBe None
-          uaCaptor.getValue.get(VerifyFinalValidationSourcePage(scopedId)) mustBe None
+          uaCaptor.getValue.get(FinalValidationContextPage) mustBe None
+          uaCaptor.getValue.get(VerifyFinalValidationSourcePage) mustBe None
         }
       }
 

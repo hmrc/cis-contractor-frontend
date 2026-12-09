@@ -1633,7 +1633,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
         }
       }
 
-      "must save the unscoped final validation context and source when valid scoped data is submitted" in {
+      "must save the scoped final validation context and source when valid scoped data is submitted" in {
 
         val mockSessionRepository = sessionRepositoryReturningTrue
 
@@ -1659,14 +1659,14 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
           verify(mockSessionRepository).set(captor.capture())
 
-          captor.getValue.get(FinalValidationContextPage).value mustEqual
+          captor.getValue.get(FinalValidationContextPage(scopedId)).value mustEqual
             FinalValidationContext.VerifySubcontractor
 
-          captor.getValue.get(VerifyFinalValidationSourcePage).value mustEqual
+          captor.getValue.get(VerifyFinalValidationSourcePage(scopedId)).value mustEqual
             VerifyFinalValidationSource.SelectSubcontractor
 
-          captor.getValue.get(FinalValidationContextPage(scopedId)) mustBe None
-          captor.getValue.get(VerifyFinalValidationSourcePage(scopedId)) mustBe None
+          captor.getValue.get(FinalValidationContextPage) mustBe None
+          captor.getValue.get(VerifyFinalValidationSourcePage) mustBe None
         }
       }
 
