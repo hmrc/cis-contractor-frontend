@@ -64,6 +64,18 @@ class ContractorUtrSummarySpec extends AnyFreeSpec with Matchers {
       changeAction.visuallyHiddenText.value shouldBe expectedHiddenText
     }
 
+    "must link Change to the flow-scoped page when a flow id is supplied" in {
+      val flowId  = java.util.UUID.randomUUID()
+      val answers = UserAnswers("test-id")
+        .set(pages.contractordetails.ContractorUtrPage(flowId.toString), "1234567890")
+        .success
+        .value
+
+      val row = ContractorUtrSummary.row(answers, subJourneyId = Some(flowId.toString)).value
+      row.actions.value.items.head.href shouldBe
+        controllers.contractordetails.routes.ContractorUtrController.onPageLoadWithId(flowId, models.CheckMode).url
+    }
+
     "must return None when the answer does not exist" in {
       val answers = UserAnswers("test-id")
       ContractorUtrSummary.row(answers) shouldBe None
