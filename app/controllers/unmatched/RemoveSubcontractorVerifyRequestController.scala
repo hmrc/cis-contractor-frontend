@@ -25,6 +25,7 @@ import pages.verify.CurrentVerificationBatchResponsePage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Request, Result}
+import queries.VerifyCisIdQuery
 import repositories.SessionRepository
 import services.{CheckUnmatchedSubcontractorsService, VerificationService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -167,7 +168,7 @@ class RemoveSubcontractorVerifyRequestController @Inject() (
                             if (deleteResponse.verificationsCounter.exists(_ > 0)) {
                               Redirect(reviewCall(flowId))
                             } else if (deleteResponse.verificationsCounter.contains(0L)) {
-                              Redirect(appConfig.retrieveSubcontractorListUrl)
+                              finishedBatchRedirect(userAnswers, flowId)
                             } else {
                               logger.error(
                                 s"[RemoveSubcontractorVerifyRequestController][$action] - " +
@@ -220,6 +221,23 @@ class RemoveSubcontractorVerifyRequestController @Inject() (
       recoveryRedirect
     }
   }
+
+  private def finishedBatchRedirect(userAnswers: UserAnswers, flowId: Option[UUID]): Result =
+    flowId match {
+      case None     =>
+        Redirect(appConfig.retrieveSubcontractorListUrl)
+      case Some(id) =>
+        userAnswers.get(VerifyCisIdQuery(id.toString)) match {
+          case Some(cisId) =>
+            Redirect(appConfig.manageYourSubcontractorsUrl(cisId))
+          case None        =>
+            logger.error(
+              "[RemoveSubcontractorVerifyRequestController][onSubmitWithId] - " +
+                "VerifyCisIdQuery missing after removing the last subcontractor"
+            )
+            recoveryRedirect
+        }
+    }
 
   private def batchPage(flowId: Option[UUID]) =
     flowId

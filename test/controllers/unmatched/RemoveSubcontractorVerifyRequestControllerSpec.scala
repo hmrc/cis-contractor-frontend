@@ -581,5 +581,42 @@ class RemoveSubcontractorVerifyRequestControllerSpec extends SpecBase with WithF
           .url
       }
     }
+
+    "must return to this tab's client list when the last subcontractor is removed" in {
+      val flowId      = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val thisClient  = "AB12"
+      val otherClient = "OTHER"
+      val userAnswers = emptyUserAnswers
+        .set(CisIdQuery, otherClient)
+        .success
+        .value
+        .set(CurrentVerificationBatchResponsePage(flowId.toString), currentBatchResponse)
+        .success
+        .value
+        .set(VerifyCisIdQuery(flowId.toString), thisClient)
+        .success
+        .value
+
+      val mockService = mock[VerificationService]
+      when(mockService.deleteVerification(any(), any(), any())(any()))
+        .thenReturn(Future.successful(DeleteVerificationResponse(verificationsCounter = Some(0L))))
+
+      val application = applicationBuilder(userAnswers = Some(userAnswers))
+        .overrides(bind[VerificationService].toInstance(mockService))
+        .build()
+
+      running(application) {
+        val request = FakeRequest(
+          POST,
+          unmatchedRoutes.RemoveSubcontractorVerifyRequestController.onSubmitWithId(flowId, subcontractorId).url
+        ).withFormUrlEncodedBody("value" -> "true")
+
+        val result    = route(application, request).value
+        val appConfig = application.injector.instanceOf[FrontendAppConfig]
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual appConfig.manageYourSubcontractorsUrl(thisClient)
+      }
+    }
   }
 }
