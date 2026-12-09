@@ -24,6 +24,7 @@ import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 
 object TrustUtrYesNoSummary {
 
@@ -46,10 +47,19 @@ object TrustUtrYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
-                  controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController.onPageLoad("utr").url
-                else controllers.add.trust.routes.TrustUtrYesNoController.onPageLoad(mode).url
+                  controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController.onPageLoad("utr")
+                else controllers.add.trust.routes.TrustUtrYesNoController.onPageLoad(mode),
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, "utr")
+                  else
+                    controllers.add.trust.routes.TrustUtrYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("trustUtrYesNo.change.hidden"))

@@ -306,12 +306,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
           PartnershipHasUtrYesNoSummary.row(
             ua,
             AmendMode,
-            Some(
-              controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
-                .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.Utr.key)
-                .url
-            ),
-            Some(subJourneyId)
+            subJourneyId = Some(subJourneyId)
           ),
           PartnershipUniqueTaxpayerReferenceSummary.row(
             ua,
@@ -337,12 +332,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
           PartnershipNominatedPartnerUtrYesNoSummary.row(
             ua,
             AmendMode,
-            Some(
-              controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
-                .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.NominatedPartnerUtr.key)
-                .url
-            ),
-            Some(subJourneyId)
+            subJourneyId = Some(subJourneyId)
           ),
           PartnershipNominatedPartnerUtrSummary.row(
             ua,
@@ -363,12 +353,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
         PartnershipAddressYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.Address.key)
-              .url
-          ),
-          Some(subJourneyId)
+          subJourneyId = Some(subJourneyId)
         ),
         PartnershipAddressSummary.row(
           ua,
@@ -383,12 +368,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
         AddPartnershipContactMethodsYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.ContactDetails.key)
-              .url
-          ),
-          Some(subJourneyId)
+          subJourneyId = Some(subJourneyId)
         ),
         PartnershipContactMethodOptionsSummary.row(
           ua,
@@ -430,12 +410,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
         PartnershipNominatedPartnerNinoYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.NominatedPartnerNino.key)
-              .url
-          ),
-          Some(subJourneyId)
+          subJourneyId = Some(subJourneyId)
         ),
         PartnershipNominatedPartnerNinoSummary.row(
           ua,
@@ -450,12 +425,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
         PartnershipNominatedPartnerCrnYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.NominatedPartnerCompanyRegistrationNumber.key)
-              .url
-          ),
-          Some(subJourneyId)
+          subJourneyId = Some(subJourneyId)
         ),
         PartnershipNominatedPartnerCrnSummary.row(
           ua,
@@ -470,12 +440,7 @@ class AmendPartnershipCheckYourAnswersController @Inject() (
         PartnershipWorksReferenceNumberYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.WorksReferenceNumber.key)
-              .url
-          ),
-          Some(subJourneyId)
+          subJourneyId = Some(subJourneyId)
         ),
         PartnershipWorksReferenceNumberSummary.row(
           ua,

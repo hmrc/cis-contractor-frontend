@@ -24,6 +24,7 @@ import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 import models.info.company.CompanyAnswers
 
 object CompanyWorksReferenceYesNoSummary {
@@ -47,12 +48,20 @@ object CompanyWorksReferenceYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
                   controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
                     .onPageLoad(AmendCompanyRemoveDetail.WorksReferenceNumber.key)
-                    .url
-                else controllers.add.company.routes.CompanyWorksReferenceYesNoController.onPageLoad(mode).url
+                else controllers.add.company.routes.CompanyWorksReferenceYesNoController.onPageLoad(mode),
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.WorksReferenceNumber.key)
+                  else
+                    controllers.add.company.routes.CompanyWorksReferenceYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("companyWorksReferenceYesNo.change.hidden"))

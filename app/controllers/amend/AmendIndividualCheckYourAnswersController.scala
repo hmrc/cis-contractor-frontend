@@ -307,13 +307,8 @@ class AmendIndividualCheckYourAnswersController @Inject() (
         SubAddressYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.Address.key)
-              .url
-          ),
-          id,
-          namespace
+          subJourneyId = id,
+          namespace = namespace
         ),
         AddressOfSubcontractorSummary.row(
           ua,
@@ -330,13 +325,8 @@ class AmendIndividualCheckYourAnswersController @Inject() (
           UniqueTaxpayerReferenceYesNoSummary.row(
             ua,
             AmendMode,
-            Some(
-              controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-                .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.Utr.key)
-                .url
-            ),
-            id,
-            namespace
+            subJourneyId = id,
+            namespace = namespace
           ),
           SubcontractorsUniqueTaxpayerReferenceSummary.row(
             ua,
@@ -358,13 +348,8 @@ class AmendIndividualCheckYourAnswersController @Inject() (
         AddIndividualContactMethodsYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.ContactDetails.key)
-              .url
-          ),
-          id,
-          namespace
+          subJourneyId = id,
+          namespace = namespace
         ),
         IndividualContactMethodOptionsSummary.row(
           ua,
@@ -401,13 +386,8 @@ class AmendIndividualCheckYourAnswersController @Inject() (
         NationalInsuranceNumberYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.NationalInsuranceNumber.key)
-              .url
-          ),
-          id,
-          namespace
+          subJourneyId = id,
+          namespace = namespace
         ),
         SubNationalInsuranceNumberSummary.row(
           ua,
@@ -419,13 +399,8 @@ class AmendIndividualCheckYourAnswersController @Inject() (
         WorksReferenceNumberYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.WorksReferenceNumber.key)
-              .url
-          ),
-          id,
-          namespace
+          subJourneyId = id,
+          namespace = namespace
         ),
         WorksReferenceNumberSummary.row(
           ua,

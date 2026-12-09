@@ -118,7 +118,7 @@ class CheckVerificationBatchReadinessController @Inject() (
       case Some(batchReady) =>
         for {
           updatedAnswers <- Future.fromTry(ua.set(readinessPage, batchReady))
-          _ <- sessionRepository.set(updatedAnswers)
+          _              <- sessionRepository.set(updatedAnswers)
         } yield Some(updatedAnswers)
 
       case None =>

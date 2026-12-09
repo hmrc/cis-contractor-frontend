@@ -24,6 +24,7 @@ import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 
 object TrustWorksReferenceYesNoSummary {
 
@@ -46,12 +47,20 @@ object TrustWorksReferenceYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
                   controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
                     .onPageLoad("works-reference-number")
-                    .url
-                else controllers.add.trust.routes.TrustWorksReferenceYesNoController.onPageLoad(mode).url
+                else controllers.add.trust.routes.TrustWorksReferenceYesNoController.onPageLoad(mode),
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, "works-reference-number")
+                  else
+                    controllers.add.trust.routes.TrustWorksReferenceYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("trustWorksReferenceYesNo.change.hidden"))

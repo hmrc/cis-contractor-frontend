@@ -26,6 +26,7 @@ import uk.gov.hmrc.govukfrontend.views.Aliases.Text
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 
 object PartnershipHasUtrYesNoSummary {
 
@@ -60,15 +61,23 @@ object PartnershipHasUtrYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               content = messages("site.change"),
-              href = changeUrl.getOrElse(
+              href = SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
                   controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
                     .onPageLoad(AmendPartnershipRemoveDetail.Utr.key)
-                    .url
                 else
                   controllers.add.partnership.routes.PartnershipHasUtrYesNoController
                     .onPageLoad(mode)
-                    .url
+                ,
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.Utr.key)
+                  else
+                    controllers.add.partnership.routes.PartnershipHasUtrYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             ).withVisuallyHiddenText(
               messages("partnershipHasUtrYesNo.change.hidden")

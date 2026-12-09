@@ -271,12 +271,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
           CompanyUtrYesNoSummary.row(
             ua,
             AmendMode,
-            Some(
-              controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
-                .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.Utr.key)
-                .url
-            ),
-            Some(subJourneyId)
+            subJourneyId = Some(subJourneyId)
           ),
           CompanyUtrSummary.row(
             ua,
@@ -293,12 +288,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
         CompanyAddressYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.Address.key)
-              .url
-          ),
-          Some(subJourneyId)
+          subJourneyId = Some(subJourneyId)
         ),
         CompanyAddressSummary.row(
           ua,
@@ -311,12 +301,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
         AddCompanyContactMethodsYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.ContactDetails.key)
-              .url
-          ),
-          Some(subJourneyId)
+          subJourneyId = Some(subJourneyId)
         ),
         CompanyContactMethodOptionsSummary.row(
           ua,
@@ -350,12 +335,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
         CompanyCrnYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.CompanyRegistrationNumber.key)
-              .url
-          ),
-          Some(subJourneyId)
+          subJourneyId = Some(subJourneyId)
         ),
         CompanyCrnSummary.row(
           ua,
@@ -366,12 +346,7 @@ class AmendCompanyCheckYourAnswersController @Inject() (
         CompanyWorksReferenceYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.WorksReferenceNumber.key)
-              .url
-          ),
-          Some(subJourneyId)
+          subJourneyId = Some(subJourneyId)
         ),
         CompanyWorksReferenceSummary.row(
           ua,

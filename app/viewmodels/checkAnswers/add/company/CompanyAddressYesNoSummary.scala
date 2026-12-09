@@ -25,6 +25,7 @@ import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 
 object CompanyAddressYesNoSummary {
 
@@ -47,15 +48,23 @@ object CompanyAddressYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
                   controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
                     .onPageLoad(AmendCompanyRemoveDetail.Address.key)
-                    .url
                 else
                   controllers.add.company.routes.CompanyAddressYesNoController
                     .onPageLoad(mode)
-                    .url
+                ,
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.Address.key)
+                  else
+                    controllers.add.company.routes.CompanyAddressYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("companyAddressYesNo.change.hidden"))

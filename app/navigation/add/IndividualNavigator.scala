@@ -140,15 +140,15 @@ class IndividualNavigator @Inject() () extends NavigatorForJourney {
   private def amendRoutesWithId(flowId: UUID, id: String): Page => UserAnswers => Call = {
     case IndividualNamesOptionsPage(_, _) | IndividualNamesOptionsAmendPage(_, _) =>
       navigatorFromIndividualNamesOptionsPageWithId(flowId, id, AmendMode, AmendSubcontractor)(_)
-    case SubcontractorNamePage(_, _) | TradingNameOfSubcontractorPage(_, _) =>
+    case SubcontractorNamePage(_, _) | TradingNameOfSubcontractorPage(_, _)       =>
       navigatorFromSubcontractorNamePageWithId(flowId, id, AmendMode, AmendSubcontractor)(_)
-    case SubAddressYesNoPage(_, _)                                          =>
+    case SubAddressYesNoPage(_, _)                                                =>
       navigatorFromSubAddressYesNoPageWithId(flowId, id, AmendMode, AmendSubcontractor)(_)
-    case AddIndividualContactMethodsYesNoPage(_, _)                         =>
+    case AddIndividualContactMethodsYesNoPage(_, _)                               =>
       navigatorFromAddIndividualContactMethodsYesNoPageWithId(flowId, id, AmendMode, AmendSubcontractor)(_)
-    case IndividualContactMethodOptionsPage(_, _)                           =>
+    case IndividualContactMethodOptionsPage(_, _)                                 =>
       nextMissingSelectedContactMethodPageAfterWithId(flowId, id, None, AmendMode, AmendSubcontractor)(_)
-    case IndividualEmailAddressPage(_, _)                                   =>
+    case IndividualEmailAddressPage(_, _)                                         =>
       nextMissingSelectedContactMethodPageAfterWithId(
         flowId,
         id,
@@ -156,7 +156,7 @@ class IndividualNavigator @Inject() () extends NavigatorForJourney {
         AmendMode,
         AmendSubcontractor
       )(_)
-    case IndividualPhoneNumberPage(_, _)                                    =>
+    case IndividualPhoneNumberPage(_, _)                                          =>
       nextMissingSelectedContactMethodPageAfterWithId(
         flowId,
         id,
@@ -164,7 +164,7 @@ class IndividualNavigator @Inject() () extends NavigatorForJourney {
         AmendMode,
         AmendSubcontractor
       )(_)
-    case IndividualMobileNumberPage(_, _)                                   =>
+    case IndividualMobileNumberPage(_, _)                                         =>
       nextMissingSelectedContactMethodPageAfterWithId(
         flowId,
         id,
@@ -172,13 +172,13 @@ class IndividualNavigator @Inject() () extends NavigatorForJourney {
         AmendMode,
         AmendSubcontractor
       )(_)
-    case UniqueTaxpayerReferenceYesNoPage(_, _)                             =>
+    case UniqueTaxpayerReferenceYesNoPage(_, _)                                   =>
       navigatorFromUniqueTaxpayerReferenceYesNoPageWithId(flowId, id, AmendMode, AmendSubcontractor)(_)
-    case NationalInsuranceNumberYesNoPage(_, _)                             =>
+    case NationalInsuranceNumberYesNoPage(_, _)                                   =>
       navigatorFromNationalInsuranceNumberYesNoPageWithId(flowId, id, AmendMode, AmendSubcontractor)(_)
-    case WorksReferenceNumberYesNoPage(_, _)                                =>
+    case WorksReferenceNumberYesNoPage(_, _)                                      =>
       navigatorFromWorksReferenceNumberYesNoPageWithId(flowId, id, AmendMode, AmendSubcontractor)(_)
-    case _                                                                  =>
+    case _                                                                        =>
       _ => amendCyaWithId(flowId)
   }
 

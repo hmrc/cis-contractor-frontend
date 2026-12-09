@@ -50,12 +50,20 @@ object WorksReferenceNumberYesNoSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            changeUrl.getOrElse(
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
               if answer && mode == AmendMode then
                 controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
                   .onPageLoad(AmendIndividualRemoveDetail.WorksReferenceNumber.key)
-                  .url
-              else controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoad(mode).url
+              else controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoad(mode),
+              flowId =>
+                if answer && mode == AmendMode then
+                  controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                    .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.WorksReferenceNumber.key)
+                else
+                  controllers.add.routes.WorksReferenceNumberYesNoController
+                    .onPageLoadWithId(flowId, mode)
             )
           )
             .withVisuallyHiddenText(messages("worksReferenceNumberYesNo.change.hidden"))

@@ -263,10 +263,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
           TrustUtrYesNoSummary.row(
             ua,
             AmendMode,
-            Some(
-              controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController.onPageLoadWithId(flowId, "utr").url
-            ),
-            Some(subJourneyId)
+            subJourneyId = Some(subJourneyId)
           ),
           TrustUtrSummary.row(
             ua,
@@ -283,12 +280,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
         TrustAddressYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, "address")
-              .url
-          ),
-          Some(subJourneyId)
+          subJourneyId = Some(subJourneyId)
         ),
         TrustAddressSummary.row(
           ua,
@@ -301,12 +293,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
         AddTrustContactMethodsYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, "contact-details")
-              .url
-          ),
-          Some(subJourneyId)
+          subJourneyId = Some(subJourneyId)
         ),
         TrustContactMethodOptionsSummary.row(
           ua,
@@ -340,12 +327,7 @@ class AmendTrustCheckYourAnswersController @Inject() (
         TrustWorksReferenceYesNoSummary.row(
           ua,
           AmendMode,
-          Some(
-            controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
-              .onPageLoadWithId(flowId, "works-reference-number")
-              .url
-          ),
-          Some(subJourneyId)
+          subJourneyId = Some(subJourneyId)
         ),
         TrustWorksReferenceSummary.row(
           ua,

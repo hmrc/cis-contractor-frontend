@@ -25,6 +25,7 @@ import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 
 object AddCompanyContactMethodsYesNoSummary {
 
@@ -47,23 +48,23 @@ object AddCompanyContactMethodsYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
                   controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
                     .onPageLoad(AmendCompanyRemoveDetail.ContactDetails.key)
-                    .url
                 else
-                  subJourneyId match {
-                    case Some(_) =>
-                      controllers.add.company.routes.AddCompanyContactMethodsYesNoController
-                        .onPageLoad(mode)
-                        .url
-
-                    case None =>
-                      controllers.add.company.routes.AddCompanyContactMethodsYesNoController
-                        .onPageLoad(mode)
-                        .url
-                  }
+                  controllers.add.company.routes.AddCompanyContactMethodsYesNoController
+                    .onPageLoad(mode)
+                ,
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.ContactDetails.key)
+                  else
+                    controllers.add.company.routes.AddCompanyContactMethodsYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("addCompanyContactMethodsYesNo.change.hidden"))

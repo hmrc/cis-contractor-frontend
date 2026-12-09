@@ -23,6 +23,7 @@ import pages.add.trust.TrustAddressYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 import viewmodels.implicits.*
 
 object TrustAddressYesNoSummary {
@@ -46,10 +47,19 @@ object TrustAddressYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
-                  controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController.onPageLoad("address").url
-                else controllers.add.trust.routes.TrustAddressYesNoController.onPageLoad(mode).url
+                  controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController.onPageLoad("address")
+                else controllers.add.trust.routes.TrustAddressYesNoController.onPageLoad(mode),
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, "address")
+                  else
+                    controllers.add.trust.routes.TrustAddressYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("trustAddressYesNo.change.hidden"))
