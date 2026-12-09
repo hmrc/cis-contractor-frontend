@@ -22,7 +22,7 @@ import pages.QuestionPage
 import play.api.libs.json.JsPath
 import utils.SubcontractorCleanup.*
 
-import scala.util.{Success, Try}
+import scala.util.Try
 
 // Multi-tab
 case class TypeOfSubcontractorPage(

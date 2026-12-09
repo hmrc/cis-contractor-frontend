@@ -90,11 +90,18 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
       flowId
         .map(id =>
           controllers.info.routes.SubcontractorController
-            .onPageLoadWithId(sub.subbieResourceRef.get, AmendJourneyType.InsufficientInfo.routeValue, id)
+            .onPageLoadWithId(
+              sub.subbieResourceRef.get,
+              AmendJourneyType.InsufficientInfo.routeValue,
+              id
+            )
         )
         .getOrElse(
           controllers.info.routes.SubcontractorController
-            .onPageLoad(sub.subbieResourceRef.get, AmendJourneyType.InsufficientInfo.routeValue)
+            .onPageLoad(
+              sub.subbieResourceRef.get,
+              AmendJourneyType.InsufficientInfo.routeValue
+            )
         )
         .url
 
@@ -107,7 +114,8 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
                 .onPageLoadWithId(id, ref)
             )
             .getOrElse(
-              controllers.insufficient.routes.RemoveInsufficientSubcontractorNameYesNoController.onPageLoad(ref)
+              controllers.insufficient.routes.RemoveInsufficientSubcontractorNameYesNoController
+                .onPageLoad(ref)
             )
             .url
         }
@@ -130,9 +138,23 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
       nameLink = LinkViewModel(nameUrl),
       utr = utrDisplay(sub),
       editLink = LinkViewModel(
-        controllers.amend.routes.AmendSubcontractorController
-          .onPageLoad(sub.subbieResourceRef.get, AmendJourneyType.InsufficientInfo.routeValue)
-          .url
+        flowId.fold(
+          controllers.amend.routes.AmendSubcontractorController
+            .onPageLoad(
+              sub.subbieResourceRef.get,
+              AmendJourneyType.InsufficientInfo.routeValue
+            )
+            .url
+        )(id =>
+          controllers.amend.routes.AmendSubcontractorController
+            .onPageLoadStart(
+              subbieResourceRef = sub.subbieResourceRef.get,
+              journeyType = AmendJourneyType.InsufficientInfo.routeValue,
+              cisId = None,
+              parentFlowId = Some(id)
+            )
+            .url
+        )
       ),
       proceedLink = LinkViewModel(proceedUrl),
       removeLink = LinkViewModel(removeUrl)

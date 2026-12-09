@@ -649,11 +649,26 @@ class TypeOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must clean previous answers before storing the type under a new UUID on start" in {
+    "must preserve previous answers when storing the type under a new UUID on start" in {
+
+      val existingFlowId = flowId.toString
 
       val leftoverAnswers =
         userAnswersWithCisId
           .set(PartnershipNamePage, "Old name")
+          .flatMap(_.set(CisIdQuery(existingFlowId, AddSubcontractor), "other-cis-id"))
+          .flatMap(
+            _.set(
+              TypeOfSubcontractorPage(existingFlowId, AddSubcontractor),
+              TypeOfSubcontractor.Partnership
+            )
+          )
+          .flatMap(
+            _.set(
+              PartnershipNamePage(existingFlowId, AddSubcontractor),
+              "Existing partnership"
+            )
+          )
           .success
           .value
 
@@ -672,27 +687,83 @@ class TypeOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
         val request =
           FakeRequest(
             POST,
-            controllers.add.routes.TypeOfSubcontractorController.onSubmitStart(startCisId, NormalMode).url
+            controllers.add.routes.TypeOfSubcontractorController
+              .onSubmitStart(startCisId, NormalMode)
+              .url
           )
-            .withFormUrlEncodedBody("value" -> TypeOfSubcontractor.Partnership.toString)
+            .withFormUrlEncodedBody(
+              "value" -> TypeOfSubcontractor.Partnership.toString
+            )
 
         val result = route(application, request).value
 
         status(result) mustBe SEE_OTHER
 
-        val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
+        val captor: ArgumentCaptor[UserAnswers] =
+          ArgumentCaptor.forClass(classOf[UserAnswers])
+
         verify(mockSessionRepository).set(captor.capture())
 
-        captor.getValue.get(PartnershipNamePage) mustBe None
-        captor.getValue.get(CisIdQuery) mustBe leftoverAnswers.get(CisIdQuery)
+        val saved = captor.getValue
+
+        val journeyIds =
+          (saved.data \ AddSubcontractor.key)
+            .as[play.api.libs.json.JsObject]
+            .value
+            .keys
+            .toSet
+
+        val newJourneyIds = journeyIds - existingFlowId
+
+        newJourneyIds.size mustBe 1
+
+        val newJourneyId = newJourneyIds.head
+        val newFlowId    = UUID.fromString(newJourneyId)
+
+        newFlowId must not be flowId
+
+        saved.get(PartnershipNamePage) mustBe Some("Old name")
+
+        saved.get(CisIdQuery) mustBe leftoverAnswers.get(CisIdQuery)
+
+        saved.get(
+          PartnershipNamePage(existingFlowId, AddSubcontractor)
+        ) mustBe Some("Existing partnership")
+
+        saved.get(
+          CisIdQuery(existingFlowId, AddSubcontractor)
+        ) mustBe Some("other-cis-id")
+
+        saved.get(
+          TypeOfSubcontractorPage(existingFlowId, AddSubcontractor)
+        ) mustBe Some(TypeOfSubcontractor.Partnership)
+
+        saved.get(
+          PartnershipNamePage(newJourneyId, AddSubcontractor)
+        ) mustBe None
+
+        saved.get(
+          TypeOfSubcontractorPage(newJourneyId, AddSubcontractor)
+        ) mustBe Some(TypeOfSubcontractor.Partnership)
+
+        saved.get(
+          CisIdQuery(newJourneyId, AddSubcontractor)
+        ) mustBe Some(startCisId)
+
+        redirectLocation(result).value mustBe
+          controllers.add.partnership.routes.PartnershipNameController
+            .onPageLoadWithId(newFlowId, NormalMode)
+            .url
       }
     }
 
-    "must redirect to Journey Recovery on start when cleanup fails" in {
+    "must start a new journey without invoking the cleanup service" in {
 
       val mockSessionRepository = mock[SessionRepository]
       val mockCleanupService    = mock[DefaultSubcontractorCleanupService]
-      when(mockCleanupService.clean(any())).thenReturn(Failure(new RuntimeException("Unable to clean user answers")))
+
+      when(mockSessionRepository.set(any()))
+        .thenReturn(Future.successful(true))
 
       val application =
         applicationBuilder(userAnswers = Some(userAnswersWithCisId))
@@ -707,15 +778,48 @@ class TypeOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
         val request =
           FakeRequest(
             POST,
-            controllers.add.routes.TypeOfSubcontractorController.onSubmitStart(startCisId, NormalMode).url
+            controllers.add.routes.TypeOfSubcontractorController
+              .onSubmitStart(startCisId, NormalMode)
+              .url
           )
-            .withFormUrlEncodedBody("value" -> TypeOfSubcontractor.Partnership.toString)
+            .withFormUrlEncodedBody(
+              "value" -> TypeOfSubcontractor.Partnership.toString
+            )
 
         val result = route(application, request).value
 
         status(result) mustBe SEE_OTHER
-        redirectLocation(result).value mustBe routes.JourneyRecoveryController.onPageLoad().url
-        verifyNoInteractions(mockSessionRepository)
+
+        verifyNoInteractions(mockCleanupService)
+
+        val captor: ArgumentCaptor[UserAnswers] =
+          ArgumentCaptor.forClass(classOf[UserAnswers])
+
+        verify(mockSessionRepository).set(captor.capture())
+
+        val saved = captor.getValue
+
+        val id =
+          (saved.data \ AddSubcontractor.key)
+            .as[play.api.libs.json.JsObject]
+            .value
+            .keys
+            .head
+
+        saved.get(
+          TypeOfSubcontractorPage(id, AddSubcontractor)
+        ) mustBe Some(TypeOfSubcontractor.Partnership)
+
+        saved.get(
+          CisIdQuery(id, AddSubcontractor)
+        ) mustBe Some(startCisId)
+
+        saved.get(CisIdQuery) mustBe userAnswersWithCisId.get(CisIdQuery)
+
+        redirectLocation(result).value mustBe
+          controllers.add.partnership.routes.PartnershipNameController
+            .onPageLoadWithId(UUID.fromString(id), NormalMode)
+            .url
       }
     }
 
@@ -1000,12 +1104,51 @@ class TypeOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must clean previous answers before saving the type under the flowId" in {
+    "must clean only the current journey before saving the type under the flowId" in {
+
+      val subJourneyId = flowId.toString
+
+      val otherFlowId =
+        UUID.fromString("22222222-2222-2222-2222-222222222222")
+
+      val otherJourneyId = otherFlowId.toString
 
       val leftoverAnswers =
         userAnswersWithCisId
-          .set(CisIdQuery(flowId.toString, AddSubcontractor), startCisId)
-          .flatMap(_.set(PartnershipNamePage, "Old name"))
+          .set(CisIdQuery(subJourneyId, AddSubcontractor), startCisId)
+          .flatMap(
+            _.set(
+              TypeOfSubcontractorPage(subJourneyId, AddSubcontractor),
+              TypeOfSubcontractor.Partnership
+            )
+          )
+          .flatMap(
+            _.set(
+              PartnershipNamePage(subJourneyId, AddSubcontractor),
+              "Old scoped name"
+            )
+          )
+          .flatMap(
+            _.set(PartnershipNamePage, "Legacy partnership")
+          )
+          .flatMap(
+            _.set(
+              CisIdQuery(otherJourneyId, AddSubcontractor),
+              "other-cis-id"
+            )
+          )
+          .flatMap(
+            _.set(
+              TypeOfSubcontractorPage(otherJourneyId, AddSubcontractor),
+              TypeOfSubcontractor.Partnership
+            )
+          )
+          .flatMap(
+            _.set(
+              PartnershipNamePage(otherJourneyId, AddSubcontractor),
+              "Other partnership"
+            )
+          )
           .success
           .value
 
@@ -1022,20 +1165,59 @@ class TypeOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
 
       running(application) {
         val request =
-          FakeRequest(POST, controllers.add.routes.TypeOfSubcontractorController.onSubmitWithId(flowId, NormalMode).url)
-            .withFormUrlEncodedBody("value" -> TypeOfSubcontractor.Partnership.toString)
+          FakeRequest(
+            POST,
+            controllers.add.routes.TypeOfSubcontractorController
+              .onSubmitWithId(flowId, NormalMode)
+              .url
+          )
+            .withFormUrlEncodedBody(
+              "value" -> TypeOfSubcontractor.Partnership.toString
+            )
 
         val result = route(application, request).value
 
         status(result) mustBe SEE_OTHER
 
-        val captor: ArgumentCaptor[UserAnswers] = ArgumentCaptor.forClass(classOf[UserAnswers])
+        val captor: ArgumentCaptor[UserAnswers] =
+          ArgumentCaptor.forClass(classOf[UserAnswers])
+
         verify(mockSessionRepository).set(captor.capture())
 
-        captor.getValue.get(PartnershipNamePage) mustBe None
-        captor.getValue.get(TypeOfSubcontractorPage(flowId.toString, AddSubcontractor)) mustBe Some(
-          TypeOfSubcontractor.Partnership
-        )
+        val saved = captor.getValue
+
+        saved.get(
+          PartnershipNamePage(subJourneyId, AddSubcontractor)
+        ) mustBe None
+
+        saved.get(
+          TypeOfSubcontractorPage(subJourneyId, AddSubcontractor)
+        ) mustBe Some(TypeOfSubcontractor.Partnership)
+
+        saved.get(
+          CisIdQuery(subJourneyId, AddSubcontractor)
+        ) mustBe Some(startCisId)
+
+        saved.get(PartnershipNamePage) mustBe Some("Legacy partnership")
+
+        saved.get(CisIdQuery) mustBe leftoverAnswers.get(CisIdQuery)
+
+        saved.get(
+          PartnershipNamePage(otherJourneyId, AddSubcontractor)
+        ) mustBe Some("Other partnership")
+
+        saved.get(
+          TypeOfSubcontractorPage(otherJourneyId, AddSubcontractor)
+        ) mustBe Some(TypeOfSubcontractor.Partnership)
+
+        saved.get(
+          CisIdQuery(otherJourneyId, AddSubcontractor)
+        ) mustBe Some("other-cis-id")
+
+        redirectLocation(result).value mustBe
+          controllers.add.partnership.routes.PartnershipNameController
+            .onPageLoadWithId(flowId, NormalMode)
+            .url
       }
     }
 
@@ -1043,7 +1225,15 @@ class TypeOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
 
       val mockSessionRepository = mock[SessionRepository]
       val mockCleanupService    = mock[DefaultSubcontractorCleanupService]
-      when(mockCleanupService.clean(any())).thenReturn(Failure(new RuntimeException("Unable to clean user answers")))
+
+      when(
+        mockCleanupService.clean(
+          any[UserAnswers](),
+          eqTo(flowId.toString)
+        )
+      ).thenReturn(
+        Failure(new RuntimeException("Unable to clean user answers"))
+      )
 
       val userAnswers =
         userAnswersWithCisId
@@ -1062,13 +1252,30 @@ class TypeOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
 
       running(application) {
         val request =
-          FakeRequest(POST, controllers.add.routes.TypeOfSubcontractorController.onSubmitWithId(flowId, NormalMode).url)
-            .withFormUrlEncodedBody("value" -> TypeOfSubcontractor.Partnership.toString)
+          FakeRequest(
+            POST,
+            controllers.add.routes.TypeOfSubcontractorController
+              .onSubmitWithId(flowId, NormalMode)
+              .url
+          )
+            .withFormUrlEncodedBody(
+              "value" -> TypeOfSubcontractor.Partnership.toString
+            )
 
         val result = route(application, request).value
 
         status(result) mustBe SEE_OTHER
-        redirectLocation(result).value mustBe routes.JourneyRecoveryController.onPageLoad().url
+
+        redirectLocation(result).value mustBe
+          routes.JourneyRecoveryController.onPageLoad().url
+
+        verify(mockCleanupService).clean(
+          any[UserAnswers](),
+          eqTo(flowId.toString)
+        )
+
+        verify(mockCleanupService, never()).clean(any[UserAnswers]())
+
         verifyNoInteractions(mockSessionRepository)
       }
     }

@@ -21,7 +21,7 @@ import controllers.routes
 import models.address.Address
 import models.contact.ContactMethodOptions
 import models.{AmendMode, CheckMode, NormalMode, UserAnswers}
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace.{AddSubcontractor, AmendSubcontractor}
 import pages.add.partnership.*
 import pages.Page
 import pages.QuestionPage
@@ -685,6 +685,44 @@ class PartnershipNavigatorSpec extends SpecBase {
     }
 
     "in Amend mode" - {
+
+      "must keep the id and return to the amend check your answers page from the partnership name" in {
+        val flowId = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val id     = flowId.toString
+
+        navigator.nextPage(
+          PartnershipNamePage(id, AmendSubcontractor),
+          AmendMode,
+          emptyUserAnswers
+        ) mustBe controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController
+          .onPageLoadWithId(flowId)
+      }
+
+      "must keep the id and open the UTR page when amend has a UTR and none is saved" in {
+        val flowId  = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val id      = flowId.toString
+        val answers = emptyUserAnswers.setOrException(PartnershipHasUtrYesNoPage(id, AmendSubcontractor), true)
+
+        navigator.nextPage(
+          PartnershipHasUtrYesNoPage(id, AmendSubcontractor),
+          AmendMode,
+          answers
+        ) mustBe controllers.add.partnership.routes.PartnershipUniqueTaxpayerReferenceController
+          .onPageLoadWithId(flowId, AmendMode)
+      }
+
+      "must keep the id and return to amend check your answers when amend has no UTR" in {
+        val flowId  = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val id      = flowId.toString
+        val answers = emptyUserAnswers.setOrException(PartnershipHasUtrYesNoPage(id, AmendSubcontractor), false)
+
+        navigator.nextPage(
+          PartnershipHasUtrYesNoPage(id, AmendSubcontractor),
+          AmendMode,
+          answers
+        ) mustBe controllers.amend.partnership.routes.AmendPartnershipCheckYourAnswersController
+          .onPageLoadWithId(flowId)
+      }
 
       "must go from any page to amend cya" in {
         case object UnknownPage extends Page

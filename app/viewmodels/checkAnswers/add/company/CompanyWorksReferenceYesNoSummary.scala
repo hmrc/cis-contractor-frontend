@@ -18,12 +18,13 @@ package viewmodels.checkAnswers.add.company
 
 import models.amend.company.AmendCompanyRemoveDetail
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace
 import pages.add.company.CompanyWorksReferenceYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 import models.info.company.CompanyAnswers
 
 object CompanyWorksReferenceYesNoSummary {
@@ -35,7 +36,7 @@ object CompanyWorksReferenceYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(CompanyWorksReferenceYesNoPage(id, AddSubcontractor)))
+      .map(id => answers.get(CompanyWorksReferenceYesNoPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(CompanyWorksReferenceYesNoPage))
       .map { answer =>
 
@@ -47,12 +48,20 @@ object CompanyWorksReferenceYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
                   controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
                     .onPageLoad(AmendCompanyRemoveDetail.WorksReferenceNumber.key)
-                    .url
-                else controllers.add.company.routes.CompanyWorksReferenceYesNoController.onPageLoad(mode).url
+                else controllers.add.company.routes.CompanyWorksReferenceYesNoController.onPageLoad(mode),
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.company.routes.AmendCompanyRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, AmendCompanyRemoveDetail.WorksReferenceNumber.key)
+                  else
+                    controllers.add.company.routes.CompanyWorksReferenceYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("companyWorksReferenceYesNo.change.hidden"))

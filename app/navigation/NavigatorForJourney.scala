@@ -16,7 +16,7 @@
 
 package navigation
 
-import models.{CheckMode, Mode, NormalMode, UserAnswers}
+import models.{AmendMode, CheckMode, Mode, NormalMode, UserAnswers}
 import pages.Page
 import play.api.Logging
 import play.api.mvc.Call
@@ -58,6 +58,8 @@ trait NavigatorForJourney extends Logging {
       case (Some(false), NormalMode) => onNo
       case (Some(true), CheckMode)   => if (addressEntered) checkYourAnswers else onYesChange
       case (Some(false), CheckMode)  => checkYourAnswers
+      case (Some(true), AmendMode)   => onYes
+      case (Some(false), AmendMode)  => checkYourAnswers
       case _                         =>
         logger.error(s"[NavigatorForJourney][addressLookupYesNoRoute] - navigator fallback reached, mode=$mode")
         controllers.routes.JourneyRecoveryController.onPageLoad()

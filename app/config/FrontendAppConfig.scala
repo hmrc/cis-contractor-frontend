@@ -79,6 +79,9 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   def manageSubcontractorsLandingUrl(cisId: String): String =
     s"$manageSubcontractorsLandingBaseUrl$cisId"
 
+  def retrieveSubcontractorListUrlForInstance(cisId: String): String =
+    s"$manageFrontendBaseUrl/subcontractors/$cisId/get-subcontractor-list"
+
   lazy val loginUrl: String                                  = configuration.get[String]("urls.login")
   lazy val loginContinueUrl: String                          = configuration.get[String]("urls.loginContinue")
   lazy val signOutUrl: String                                = configuration.get[String]("urls.signOut")

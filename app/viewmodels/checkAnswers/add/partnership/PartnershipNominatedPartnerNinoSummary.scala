@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers.add.partnership
 
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace
 import models.info.partnership.PartnershipAnswers
 import controllers.add.partnership.routes
 import models.{CheckMode, Mode, UserAnswers}
@@ -35,7 +35,7 @@ object PartnershipNominatedPartnerNinoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(PartnershipNominatedPartnerNinoPage(id, AddSubcontractor)))
+      .map(id => answers.get(PartnershipNominatedPartnerNinoPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(PartnershipNominatedPartnerNinoPage))
       .map { value =>
         SummaryListRowViewModel(

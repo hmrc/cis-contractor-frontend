@@ -24,6 +24,7 @@ import models.verify.UnmatchedBatchReadiness
 import play.api.i18n.Messages
 import viewmodels.verify.*
 
+import java.util.UUID
 import javax.inject.{Inject, Singleton}
 import scala.util.{Failure, Success, Try}
 
@@ -33,7 +34,8 @@ class ReviewUnmatchedSubcontractorsService @Inject() {
   private val noneProvidedKey = "verify.reviewUnmatched.noneProvided"
 
   def buildViewModel(
-    batch: GetCurrentVerificationBatchResponse
+    batch: GetCurrentVerificationBatchResponse,
+    flowId: Option[UUID] = None
   )(implicit messages: Messages): Try[ReviewUnmatchedViewModel] = {
     val subcontractorsById =
       batch.subcontractors.map(sub => sub.subcontractorId -> sub).toMap
@@ -68,7 +70,7 @@ class ReviewUnmatchedSubcontractorsService @Inject() {
         Success(
           ReviewUnmatchedViewModel(
             unmatched = unmatchedSubs.map { case (sub, verification) =>
-              toUnmatchedRow(sub, Some(verification))
+              toUnmatchedRow(sub, Some(verification), flowId)
             },
             ready = readySubs.map { case (sub, verification) =>
               toReadyRow(sub, Some(verification))
@@ -80,7 +82,8 @@ class ReviewUnmatchedSubcontractorsService @Inject() {
 
   private def toUnmatchedRow(
     sub: SubcontractorCurrentVerification,
-    verification: Option[VerificationCurrentVerification]
+    verification: Option[VerificationCurrentVerification],
+    flowId: Option[UUID]
   )(implicit messages: Messages): MissingSubcontractorRow = {
     val name = resolveName(sub, verification)
     MissingSubcontractorRow(
@@ -100,12 +103,23 @@ class ReviewUnmatchedSubcontractorsService @Inject() {
           .url
       ),
       editLink = LinkViewModel(
-        controllers.amend.routes.AmendSubcontractorController
-          .onPageLoad(
-            sub.subbieResourceRef.get,
-            AmendJourneyType.UnmatchedInfo.routeValue
-          )
-          .url
+        flowId.fold(
+          controllers.amend.routes.AmendSubcontractorController
+            .onPageLoad(
+              sub.subbieResourceRef.get,
+              AmendJourneyType.UnmatchedInfo.routeValue
+            )
+            .url
+        )(id =>
+          controllers.amend.routes.AmendSubcontractorController
+            .onPageLoadStart(
+              subbieResourceRef = sub.subbieResourceRef.get,
+              journeyType = AmendJourneyType.UnmatchedInfo.routeValue,
+              cisId = None,
+              parentFlowId = Some(id)
+            )
+            .url
+        )
       ),
       removeLink = LinkViewModel(
         controllers.unmatched.routes.RemoveSubcontractorVerifyRequestController

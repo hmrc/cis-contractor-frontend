@@ -17,7 +17,7 @@
 package controllers.verify
 
 import base.SpecBase
-import models.UserAnswers
+import models.{JourneyNamespace, UserAnswers}
 import models.contractordetails.{ContractorDetailsFinalValidation, ContractorDetailsValidationTarget}
 import models.response.GetLastSubmittedVerificationBatchResponse
 import models.VerificationLastVerification
