@@ -26,11 +26,12 @@ import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.contractordetails.{ContractorSchemePage, ContractorUtrPage, EnterContractorEmailAddressPage, SchemeNamePage}
-import queries.CisIdQuery
+import queries.{CisIdQuery, ContractorDetailsCisIdQuery}
+import pages.contractordetails.{AddEmailAddressYesNoPage, AddSchemeNameYesNoPage, ContractorSchemePage, ContractorUtrPage, EnterContractorEmailAddressPage, SchemeNamePage}
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
 
+import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}
 
 class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoSugar {
@@ -166,6 +167,56 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
       validation.utrComplete mustBe false
       validation.schemeNameComplete mustBe true
       validation.emailComplete mustBe true
+    }
+  }
+
+  "refreshAndValidateWithId" - {
+
+    "must load the scheme using the flow's cisId rather than the global CisIdQuery" in {
+      val mockContractorDetailsService = mock[ContractorDetailsService]
+      val mockSessionRepository        = mock[SessionRepository]
+      val flowId                       = UUID.randomUUID()
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(CisIdQuery, "otherClientCisId")
+          .success
+          .value
+          .set(ContractorDetailsCisIdQuery(flowId.toString), "cisId")
+          .success
+          .value
+
+      when(mockContractorDetailsService.getScheme(eqTo("cisId"))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(scheme))
+      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
+
+      val (updatedAnswers, validation) =
+        service(mockContractorDetailsService, mockSessionRepository)
+          .refreshAndValidateWithId(userAnswers, ContractorDetailsValidationTarget.FileMonthlyReturn, flowId)
+          .futureValue
+
+      verify(mockContractorDetailsService).getScheme(eqTo("cisId"))(any[HeaderCarrier])
+      updatedAnswers.get(ContractorSchemePage(flowId.toString)) mustBe Some(scheme)
+      validation.allComplete mustBe true
+    }
+
+    "must fail when the flow has no cisId, even if the global CisIdQuery is set" in {
+      val mockContractorDetailsService = mock[ContractorDetailsService]
+      val mockSessionRepository        = mock[SessionRepository]
+
+      val userAnswers = emptyUserAnswers.set(CisIdQuery, "cisId").success.value
+
+      val result =
+        service(mockContractorDetailsService, mockSessionRepository)
+          .refreshAndValidateWithId(
+            userAnswers,
+            ContractorDetailsValidationTarget.FileMonthlyReturn,
+            UUID.randomUUID()
+          )
+          .failed
+          .futureValue
+
+      result.getMessage must include("ContractorDetailsCisIdQuery not found")
     }
   }
 

@@ -80,45 +80,80 @@ class AddSchemeNameYesNoSummarySpec extends AnyFreeSpec with Matchers {
       changeAction.visuallyHiddenText.value shouldBe expectedHiddenText
     }
 
-    "must return a SummaryListRow with 'No' when the answer is false" in {
+    "must link Change to the flow-scoped add page when a flow id is supplied and no UTR exists" in {
+      val flowId  = java.util.UUID.randomUUID()
       val answers = UserAnswers("test-id")
-        .set(AddSchemeNameYesNoPage, false)
+        .set(pages.contractordetails.AddSchemeNameYesNoPage(flowId.toString), false)
         .success
         .value
 
-      val maybeRow: Option[SummaryListRow] = AddSchemeNameYesNoSummary.row(answers)
-      maybeRow shouldBe defined
-
-      val row           = maybeRow.value
-      val expectedValue = messages("site.no")
-      row.value.content.asHtml.toString should include(expectedValue)
+      val row = AddSchemeNameYesNoSummary.row(answers, subJourneyId = Some(flowId.toString)).value
+      row.actions.value.items.head.href shouldBe
+        controllers.contractordetails.routes.AddSchemeNameYesNoController.onPageLoadWithId(flowId, models.CheckMode).url
     }
 
-    "must return None when the answer does not exist" in {
+    "must link Change to the flow-scoped remove page when a flow id is supplied and a UTR exists" in {
+      val flowId  = java.util.UUID.randomUUID()
+      val scheme  = models.Scheme(
+        schemeId = 1,
+        instanceId = "cisId",
+        accountsOfficeReference = "123 PA 87654321",
+        taxOfficeNumber = "123",
+        taxOfficeReference = "45678",
+        utr = Some("1234567890")
+      )
       val answers = UserAnswers("test-id")
-      AddSchemeNameYesNoSummary.row(answers) shouldBe None
-    }
-
-    "must link Change to the remove scheme name page when a scheme UTR already exists and the answer is Yes" in {
-      val answers = answersWithExistingUtr
-        .set(AddSchemeNameYesNoPage, true)
+        .set(pages.contractordetails.ContractorSchemePage(flowId.toString), scheme)
+        .success
+        .value
+        .set(pages.contractordetails.AddSchemeNameYesNoPage(flowId.toString), true)
         .success
         .value
 
-      val row = AddSchemeNameYesNoSummary.row(answers).value
+      val row = AddSchemeNameYesNoSummary.row(answers, subJourneyId = Some(flowId.toString)).value
       row.actions.value.items.head.href shouldBe
-        controllers.contractordetails.routes.RemoveDetailYesNoController.onPageLoad("scheme-name").url
+        controllers.contractordetails.routes.RemoveDetailYesNoController.onPageLoadWithId(flowId, "scheme-name").url
     }
+  }
 
-    "must link Change to the add scheme name page when a scheme UTR already exists and the answer is No" in {
-      val answers = answersWithExistingUtr
-        .set(AddSchemeNameYesNoPage, false)
-        .success
-        .value
+  "must return a SummaryListRow with 'No' when the answer is false" in {
+    val answers = UserAnswers("test-id")
+      .set(AddSchemeNameYesNoPage, false)
+      .success
+      .value
 
-      val row = AddSchemeNameYesNoSummary.row(answers).value
-      row.actions.value.items.head.href shouldBe
-        controllers.contractordetails.routes.AddSchemeNameYesNoController.onPageLoad(CheckMode).url
-    }
+    val maybeRow: Option[SummaryListRow] = AddSchemeNameYesNoSummary.row(answers)
+    maybeRow shouldBe defined
+
+    val row           = maybeRow.value
+    val expectedValue = messages("site.no")
+    row.value.content.asHtml.toString should include(expectedValue)
+  }
+
+  "must return None when the answer does not exist" in {
+    val answers = UserAnswers("test-id")
+    AddSchemeNameYesNoSummary.row(answers) shouldBe None
+  }
+
+  "must link Change to the remove scheme name page when a scheme UTR already exists and the answer is Yes" in {
+    val answers = answersWithExistingUtr
+      .set(AddSchemeNameYesNoPage, true)
+      .success
+      .value
+
+    val row = AddSchemeNameYesNoSummary.row(answers).value
+    row.actions.value.items.head.href shouldBe
+      controllers.contractordetails.routes.RemoveDetailYesNoController.onPageLoad("scheme-name").url
+  }
+
+  "must link Change to the add scheme name page when a scheme UTR already exists and the answer is No" in {
+    val answers = answersWithExistingUtr
+      .set(AddSchemeNameYesNoPage, false)
+      .success
+      .value
+
+    val row = AddSchemeNameYesNoSummary.row(answers).value
+    row.actions.value.items.head.href shouldBe
+      controllers.contractordetails.routes.AddSchemeNameYesNoController.onPageLoad(CheckMode).url
   }
 }
