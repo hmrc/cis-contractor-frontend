@@ -200,7 +200,8 @@ class SubcontractorController @Inject() (
     populateUserAnswers(
       subcontractorType,
       userAnswers,
-      subcontractor
+      subcontractor,
+      subjourneyId
     ).fold(
       error => {
         logger.error(
@@ -238,12 +239,14 @@ class SubcontractorController @Inject() (
   private def populateUserAnswers(
     subcontractorType: TypeOfSubcontractor,
     userAnswers: UserAnswers,
-    subcontractor: SubcontractorResponse
+    subcontractor: SubcontractorResponse,
+    subjourneyId: Option[String]
   ): Try[UserAnswers] =
     SubcontractorPopulator.populate(
       userAnswers,
       subcontractorType,
-      subcontractor
+      subcontractor,
+      subjourneyId
     )
 
   private def onwardRoute(
