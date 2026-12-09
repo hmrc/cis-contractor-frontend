@@ -77,10 +77,10 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
   }
 
   private def toMissingRow(
-                            sub: SubcontractorCurrentVerification,
-                            verification: VerificationCurrentVerification,
-                            subjourneyId: Option[String]
-                          )(implicit messages: Messages): MissingSubcontractorRow = {
+    sub: SubcontractorCurrentVerification,
+    verification: VerificationCurrentVerification,
+    subjourneyId: Option[String]
+  )(implicit messages: Messages): MissingSubcontractorRow = {
 
     val flowId = subjourneyId.map(UUID.fromString)
 

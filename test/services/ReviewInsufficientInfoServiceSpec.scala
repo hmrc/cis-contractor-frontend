@@ -287,7 +287,7 @@ class ReviewInsufficientInfoServiceSpec extends SpecBase with BeforeAndAfterEach
             verificationBatch = None,
             verifications = Seq(mkVerification(sub.subcontractorId, Some(1111L)))
           ),
-          Some(flowId)
+          Some(flowId.toString)
         )
         .get
         .missing
