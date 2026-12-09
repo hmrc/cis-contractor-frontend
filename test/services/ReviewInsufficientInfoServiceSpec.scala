@@ -17,20 +17,17 @@
 package services
 
 import base.SpecBase
-import config.FrontendAppConfig
 import models.amend.AmendJourneyType
-import org.mockito.Mockito.when
 import models.response.GetCurrentVerificationBatchResponse
 import models.{SubcontractorCurrentVerification, VerificationCurrentVerification}
 import org.scalatest.BeforeAndAfterEach
-import org.scalatestplus.mockito.MockitoSugar
 import play.api.i18n.Messages
 import play.api.test.FakeRequest
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.ExecutionContext
 
-class ReviewInsufficientInfoServiceSpec extends SpecBase with MockitoSugar with BeforeAndAfterEach {
+class ReviewInsufficientInfoServiceSpec extends SpecBase with BeforeAndAfterEach {
 
   private implicit val messages: Messages =
     app.injector.instanceOf[play.api.i18n.MessagesApi].preferred(FakeRequest())
@@ -38,13 +35,7 @@ class ReviewInsufficientInfoServiceSpec extends SpecBase with MockitoSugar with 
   implicit val hc: HeaderCarrier    = HeaderCarrier()
   implicit val ec: ExecutionContext = ExecutionContext.global
 
-  private val service = new ReviewInsufficientInfoService(tabConfig(enabled = true))
-
-  private def tabConfig(enabled: Boolean): FrontendAppConfig = {
-    val config = mock[FrontendAppConfig]
-    when(config.multiTabEnabled).thenReturn(enabled)
-    config
-  }
+  private val service = new ReviewInsufficientInfoService()
 
   private def mkSub(
     id: Long,
@@ -310,25 +301,6 @@ class ReviewInsufficientInfoServiceSpec extends SpecBase with MockitoSugar with 
             cisId = None,
             parentFlowId = Some(flowId)
           )
-          .url
-
-      val flaggedOff = new ReviewInsufficientInfoService(tabConfig(enabled = false))
-      val rowFlagOff = flaggedOff
-        .buildViewModel(
-          GetCurrentVerificationBatchResponse(
-            subcontractors = Seq(sub),
-            verificationBatch = None,
-            verifications = Seq(mkVerification(sub.subcontractorId, Some(1111L)))
-          ),
-          Some(flowId)
-        )
-        .get
-        .missing
-        .head
-
-      rowFlagOff.editLink.url mustBe
-        controllers.amend.routes.AmendSubcontractorController
-          .onPageLoad(100L, AmendJourneyType.InsufficientInfo.routeValue)
           .url
 
       row.proceedLink.url mustBe

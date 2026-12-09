@@ -21,7 +21,9 @@ import generators.ModelGenerators
 import models.TypeOfSubcontractor.{Individualorsoletrader, Limitedcompany, Partnership, Trust}
 import models.UserAnswers
 import models.amend.AmendJourneyType
-import models.response.{GetSubcontractorResponse, SubcontractorResponse}
+import models.requests.IdentifierRequest
+import models.response.{CisTaxpayerResponse, GetSubcontractorResponse, SubcontractorResponse}
+import models.JourneyNamespace.AmendSubcontractor
 import org.mockito.ArgumentCaptor
 import utils.DefaultSubcontractorCleanupService
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
@@ -35,10 +37,11 @@ import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.SessionRepository
-import services.{CisManageService, SubcontractorService}
+import services.{CisManageService, CisTaxpayerService, SubcontractorService}
 import uk.gov.hmrc.http.HeaderCarrier
-import queries.CisIdQuery
+import queries.*
 
+import java.util.UUID
 import scala.jdk.CollectionConverters.*
 import scala.concurrent.Future
 import scala.util.{Failure, Success}
@@ -152,33 +155,10 @@ class AmendSubcontractorControllerSpec
 
     "onPageLoad" - {
 
-      "must open a new tab when the multi-tab flag is on" in {
-        val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
-
-        running(application) {
-          val result = route(application, FakeRequest(GET, amendSubcontractorRoute)).value
-
-          status(result) mustBe SEE_OTHER
-          val location = redirectLocation(result).value
-          location must include(
-            s"/subcontractor/amend/start/$subbieResourceRef/standard/"
-          )
-          location.split("/").lastOption.map(java.util.UUID.fromString) mustBe defined
-        }
-      }
-
-      "must open check your answers when the new tab has no saved session" in {
-        val flowId                = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
-        val mockService           = mock[SubcontractorService]
-        val mockSessionRepository = mock[SessionRepository]
-        val subcontractor         = baseSubcontractor.copy(subcontractorType = Some("soletrader"))
-
-        when(
-          mockService.getSubcontractor(eqTo(cisId), eqTo(subbieResourceRef))(any[HeaderCarrier])
-        ).thenReturn(Future.successful(responseWith(Some(subcontractor))))
-        when(mockSessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
-
-        val application = applicationWith(mockService, mockSessionRepository, userAnswers = None).build()
+      "must redirect to Journey Recovery when starting a standard amendment without a CIS ID" in {
+        val application = applicationBuilder(
+          userAnswers = Some(emptyUserAnswers)
+        ).build()
 
         running(application) {
           val result = route(
@@ -186,12 +166,131 @@ class AmendSubcontractorControllerSpec
             FakeRequest(
               GET,
               controllers.amend.routes.AmendSubcontractorController
-                .onPageLoadWithId(flowId, subbieResourceRef, "standard")
+                .onPageLoadStart(
+                  subbieResourceRef = subbieResourceRef,
+                  journeyType = AmendJourneyType.Standard.routeValue,
+                  cisId = None,
+                  parentFlowId = None
+                )
                 .url
             )
           ).value
 
           status(result) mustBe SEE_OTHER
+
+          redirectLocation(result).value mustBe
+            controllers.routes.JourneyRecoveryController.onPageLoad().url
+        }
+      }
+
+      "must start a new standard amendment when there is no saved session" in {
+        val mockService = mock[SubcontractorService]
+        val mockSessionRepository = mock[SessionRepository]
+        val mockTaxpayerService = mock[CisTaxpayerService]
+        val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+
+        val subcontractor = baseSubcontractor.copy(
+          subcontractorType = Some("soletrader"),
+          subbieResourceRef = Some(subbieResourceRef)
+        )
+
+        val taxpayer = CisTaxpayerResponse(
+          uniqueId = cisId,
+          taxOfficeNumber = "123",
+          taxOfficeRef = "AB456",
+          aoDistrict = None,
+          aoPayType = None,
+          aoCheckCode = None,
+          aoReference = None,
+          validBusinessAddr = None,
+          correlation = None,
+          ggAgentId = None,
+          employerName1 = None,
+          employerName2 = None,
+          agentOwnRef = None,
+          schemeName = None,
+          utr = None,
+          enrolledSig = None
+        )
+
+        when(
+          mockTaxpayerService.findForOrganisation(
+            using any[IdentifierRequest[?]]()
+          )
+        ).thenReturn(Future.successful(taxpayer))
+
+        when(
+          mockService.getSubcontractor(
+            eqTo(cisId),
+            eqTo(subbieResourceRef)
+          )(any[HeaderCarrier])
+        ).thenReturn(
+          Future.successful(responseWith(Some(subcontractor)))
+        )
+
+        when(mockSessionRepository.set(any[UserAnswers]))
+          .thenReturn(Future.successful(true))
+
+        val application =
+          applicationBuilder(userAnswers = None)
+            .configure("features.multi-tab-enabled" -> true)
+            .overrides(
+              bind[SubcontractorService].toInstance(mockService),
+              bind[SessionRepository].toInstance(mockSessionRepository),
+              bind[CisTaxpayerService].toInstance(mockTaxpayerService)
+            )
+            .build()
+
+        running(application) {
+          val result = route(
+            application,
+            FakeRequest(
+              GET,
+              controllers.amend.routes.AmendSubcontractorController
+                .onPageLoadStart(
+                  subbieResourceRef = subbieResourceRef,
+                  journeyType = AmendJourneyType.Standard.routeValue,
+                  cisId = Some(cisId),
+                  parentFlowId = None
+                )
+                .url
+            )
+          ).value
+
+          status(result) mustBe SEE_OTHER
+
+          verify(mockSessionRepository).set(captor.capture())
+
+          val savedAnswers = captor.getValue
+
+          val journeyIds =
+            (savedAnswers.data \ AmendSubcontractor.key)
+              .as[play.api.libs.json.JsObject]
+              .keys
+
+          journeyIds.size mustBe 1
+
+          val subJourneyId = journeyIds.head
+          val flowId = UUID.fromString(subJourneyId)
+
+          savedAnswers.get(
+            CisIdQuery(subJourneyId, AmendSubcontractor)
+          ) mustBe Some(cisId)
+
+          savedAnswers.get(
+            TypeOfSubcontractorPage(subJourneyId, AmendSubcontractor)
+          ) mustBe Some(Individualorsoletrader)
+
+          savedAnswers.get(
+            AmendJourneyTypePage(subJourneyId, AmendSubcontractor)
+          ) mustBe Some(AmendJourneyType.Standard)
+
+          savedAnswers.get(
+            AmendParentVerificationFlowIdQuery(subJourneyId)
+          ) mustBe None
+
+          savedAnswers.get(CisIdQuery) mustBe None
+
           redirectLocation(result).value mustBe
             controllers.amend.routes.AmendIndividualCheckYourAnswersController
               .onPageLoadWithId(flowId, subbieResourceRef)
