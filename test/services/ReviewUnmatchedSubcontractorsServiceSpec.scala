@@ -306,6 +306,9 @@ class ReviewUnmatchedSubcontractorsServiceSpec extends SpecBase {
       row.proceedLink.url mustBe controllers.unmatched.routes.ProceedSubcontractorVerifyRequestController
         .onPageLoadWithId(flowId, 1L)
         .url
+      row.nameLink.url mustBe controllers.info.routes.SubcontractorController
+        .onPageLoadWithId(999L, AmendJourneyType.UnmatchedInfo.routeValue, flowId)
+        .url
     }
 
     "must return empty lists for an empty batch" in {

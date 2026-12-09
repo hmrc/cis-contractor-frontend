@@ -123,7 +123,7 @@ class ContractorDetailsFinalValidationController @Inject() (
                 )
                 .map { case (_, validation) =>
                   if (validation.allComplete) {
-                    redirectToTarget(target)
+                    redirectToTarget(target, Some(flowId))
                   } else {
                     Redirect(
                       routes.ContractorDetailsFinalValidationController
@@ -149,20 +149,9 @@ class ContractorDetailsFinalValidationController @Inject() (
       load(request.userAnswers, None)
     }
 
-  def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) { implicit request =>
-      load(request.userAnswers, Some(flowId))
-    }
-
   def onContinue(): Action[AnyContent] =
     (identify andThen getData andThen requireData).async { implicit request =>
       continue(request.userAnswers, None)
-    }
-
-  def onContinueWithId(flowId: UUID): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
-      implicit request =>
-        continue(request.userAnswers, Some(flowId))
     }
 
   private def load(userAnswers: UserAnswers, flowId: Option[UUID])(implicit request: DataRequest[?]): Result =
@@ -315,7 +304,7 @@ class ContractorDetailsFinalValidationController @Inject() (
           case Some(target) if finalValidationService.validateWithId(request.userAnswers, flowId).allComplete =>
             finalValidationService
               .updateSchemeFromAnswersWithId(request.userAnswers, flowId)
-              .map(_ => redirectToTarget(target))
+              .map(_ => redirectToTarget(target, Some(flowId)))
               .recover { case t =>
                 logger.error(
                   "[ContractorDetailsFinalValidationController][onContinueWithId] Failed to update final contractor details",

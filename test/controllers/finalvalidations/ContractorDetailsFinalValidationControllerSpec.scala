@@ -28,7 +28,7 @@ import pages.contractordetails.{ContractorDetailsValidationTargetPage, Contracto
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.{CisIdQuery, ContractorDetailsCisIdQuery, VerifyCisIdQuery}
+import queries.{CisIdQuery, ContractorDetailsCisIdQuery}
 import repositories.SessionRepository
 import services.{CisManageService, ContractorDetailsFinalValidationService}
 import uk.gov.hmrc.http.HeaderCarrier
@@ -423,19 +423,19 @@ class ContractorDetailsFinalValidationControllerSpec extends SpecBase with WithF
       val userAnswers =
         emptyUserAnswers
           .set(
-            ContractorDetailsValidationTargetPage,
+            ContractorDetailsValidationTargetPage(flowId.toString),
             ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors
           )
           .success
           .value
-          .set(VerifyCisIdQuery(flowId.toString), "AB12")
+          .set(ContractorDetailsCisIdQuery(flowId.toString), "AB12")
           .success
           .value
 
       val mockFinalValidationService =
         mock[ContractorDetailsFinalValidationService]
 
-      when(mockFinalValidationService.validate(any[UserAnswers]))
+      when(mockFinalValidationService.validateWithId(any[UserAnswers], any[UUID]))
         .thenReturn(ContractorDetailsFinalValidation(true, true, true))
 
       val application = app(userAnswers, mockFinalValidationService)
@@ -456,33 +456,21 @@ class ContractorDetailsFinalValidationControllerSpec extends SpecBase with WithF
       val userAnswers =
         emptyUserAnswers
           .set(
-            ContractorDetailsValidationTargetPage,
+            ContractorDetailsValidationTargetPage(flowId.toString),
             ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors
           )
           .success
           .value
-          .set(VerifyCisIdQuery(flowId.toString), "AB12")
-          .success
-          .value
-          .set(ContractorSchemePage, scheme)
-          .success
-          .value
-          .set(ContractorUtrPage, "1234567890")
-          .success
-          .value
-          .set(SchemeNamePage, "Scheme")
-          .success
-          .value
-          .set(EnterContractorEmailAddressPage, "test@example.com")
+          .set(ContractorDetailsCisIdQuery(flowId.toString), "AB12")
           .success
           .value
 
       val mockFinalValidationService =
         mock[ContractorDetailsFinalValidationService]
 
-      when(mockFinalValidationService.validate(any[UserAnswers]))
+      when(mockFinalValidationService.validateWithId(any[UserAnswers], any[UUID]))
         .thenReturn(ContractorDetailsFinalValidation(true, true, true))
-      when(mockFinalValidationService.updateSchemeFromAnswers(any[UserAnswers])(any[HeaderCarrier]))
+      when(mockFinalValidationService.updateSchemeFromAnswersWithId(any[UserAnswers], any[UUID])(any[HeaderCarrier]))
         .thenReturn(Future.successful(()))
 
       val application = app(userAnswers, mockFinalValidationService)
@@ -499,7 +487,7 @@ class ContractorDetailsFinalValidationControllerSpec extends SpecBase with WithF
           controllers.verify.routes.ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId(flowId).url
       }
 
-      verify(mockFinalValidationService).updateSchemeFromAnswers(any[UserAnswers])(any[HeaderCarrier])
+      verify(mockFinalValidationService).updateSchemeFromAnswersWithId(any[UserAnswers], any[UUID])(any[HeaderCarrier])
     }
   }
 

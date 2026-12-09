@@ -16,7 +16,7 @@
 
 package controllers.info
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import models.TypeOfSubcontractor.Individualorsoletrader
 import models.add.{IndividualNamesOptions, SubcontractorName}
 import models.address.{Address, Country}
@@ -28,8 +28,11 @@ import play.api.i18n.MessagesApi
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.info.IndividualAnswersQuery
+import queries.VerifyCisIdQuery
 
-class IndividualCheckYourAnswersControllerSpec extends SpecBase with MockitoSugar {
+import java.util.UUID
+
+class IndividualCheckYourAnswersControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
 
   private val address =
     Address(
@@ -650,6 +653,46 @@ class IndividualCheckYourAnswersControllerSpec extends SpecBase with MockitoSuga
         link.text() mustBe msg("info.CheckYourAnswers.reviewUnmatchedSubcontractors")
         link.attr("href") mustBe controllers.verify.routes.ReviewUnmatchedSubcontractorsController
           .onPageLoad()
+          .url
+      }
+    }
+
+    "must show this subcontractor when another subcontractor on the same tab is also saved" in {
+      val flowId            = UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val subbieResourceRef = 1001L
+      val otherResourceRef  = 1002L
+      val userAnswers       = emptyUserAnswers
+        .set(VerifyCisIdQuery(flowId.toString), "AB12")
+        .success
+        .value
+        .set(IndividualAnswersQuery(flowId.toString, subbieResourceRef), answers)
+        .success
+        .value
+        .set(
+          IndividualAnswersQuery(flowId.toString, otherResourceRef),
+          answers.copy(subcontractorName = answers.subcontractorName.map(_.copy(lastName = "Bob")))
+        )
+        .success
+        .value
+
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+      running(application) {
+        val request = FakeRequest(
+          GET,
+          controllers.info.routes.IndividualCheckYourAnswersController
+            .onPageLoadWithId(flowId, subbieResourceRef, "unmatched")
+            .url
+        )
+        val result  = route(application, request).value
+        val html    = contentAsString(result)
+
+        status(result) mustBe OK
+        html must include("John Smith")
+        html must not include "Bob"
+        val link = Jsoup.parse(html).select("main a").first()
+        link.attr("href") mustBe controllers.verify.routes.ReviewUnmatchedSubcontractorsController
+          .onPageLoadWithId(flowId)
           .url
       }
     }

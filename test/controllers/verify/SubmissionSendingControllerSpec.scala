@@ -18,15 +18,15 @@ package controllers.verify
 
 import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.actions.FormpRdsReconcileAction
-import models.UserAnswers
+import models.{CheckMode, SubcontractorViewModel, UserAnswers}
 import models.requests.DataRequest
 import models.response.*
 import models.verify.GovTalkErrorStatus.{DepartmentalError, FatalError}
-import models.verify.{SubmissionStatus, VerificationSubmissionDetails}
+import models.verify.{SelectedSubcontractors, SubmissionStatus, VerificationSubmissionDetails}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.verify.VerificationSubmissionDetailsPage
+import pages.verify.{SelectSubcontractorPage, SelectSubcontractorsToReverifyPage, VerificationSubmissionDetailsPage}
 import play.api.i18n.Messages
 import play.api.inject.bind
 import play.api.mvc.Results.Redirect
@@ -34,7 +34,7 @@ import play.api.mvc.{AnyContent, Result}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.VerifyCisIdQuery
-import services.VerificationService
+import services.{MissingOpenVerificationBatchException, VerificationService}
 import uk.gov.hmrc.http.HeaderCarrier
 
 import java.time.LocalDateTime
@@ -545,6 +545,108 @@ class SubmissionSendingControllerSpec extends SpecBase with WithFakeCisTaxpayer 
           controllers.verify.routes.VerificationNotSubmittedWarningController
             .onPageLoad()
             .url
+      }
+    }
+
+    "must return to choose subcontractors to reverify when there is no open verification batch" in {
+      val mockService = mock[VerificationService]
+      val ua          = emptyUserAnswers
+        .set(SelectSubcontractorsToReverifyPage, Set(SelectedSubcontractors("31001", "One")))
+        .success
+        .value
+
+      when(
+        mockService.createSubmitAndPersistVerificationSubmission(
+          any[DataRequest[AnyContent]],
+          any[HeaderCarrier],
+          any[Messages]
+        )
+      ).thenReturn(Future.failed(new MissingOpenVerificationBatchException))
+
+      val application = applicationWith(mockService, ua)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.SelectSubcontractorsToReverifyController.onPageLoad(CheckMode).url
+      }
+    }
+
+    "must return to choose subcontractors to verify when only those selections exist" in {
+      val mockService = mock[VerificationService]
+      val ua          = emptyUserAnswers
+        .set(SelectSubcontractorPage, Set(SubcontractorViewModel("31001", "One")))
+        .success
+        .value
+
+      when(
+        mockService.createSubmitAndPersistVerificationSubmission(
+          any[DataRequest[AnyContent]],
+          any[HeaderCarrier],
+          any[Messages]
+        )
+      ).thenReturn(Future.failed(new MissingOpenVerificationBatchException))
+
+      val application = applicationWith(mockService, ua)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.SelectSubcontractorController.onPageLoad(CheckMode).url
+      }
+    }
+
+    "must return to this tab's reverify page when that tab has no open verification batch" in {
+      val mockService = mock[VerificationService]
+      val ua          = userAnswersWithVerifyCisId
+        .set(SelectSubcontractorsToReverifyPage(flowId.toString), Set(SelectedSubcontractors("31001", "One")))
+        .success
+        .value
+
+      when(
+        mockService.createSubmitAndPersistVerificationSubmission(any[Option[String]])(
+          any[DataRequest[AnyContent]],
+          any[HeaderCarrier],
+          any[Messages]
+        )
+      ).thenReturn(Future.failed(new MissingOpenVerificationBatchException))
+
+      val application = applicationWith(mockService, ua)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPageLoadWithIdRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.SelectSubcontractorsToReverifyController
+            .onPageLoadWithId(flowId, CheckMode)
+            .url
+      }
+    }
+
+    "must redirect to recovery when there is no open verification batch and nothing is selected" in {
+      val mockService = mock[VerificationService]
+
+      when(
+        mockService.createSubmitAndPersistVerificationSubmission(
+          any[DataRequest[AnyContent]],
+          any[HeaderCarrier],
+          any[Messages]
+        )
+      ).thenReturn(Future.failed(new MissingOpenVerificationBatchException))
+
+      val application = applicationWith(mockService)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.routes.JourneyRecoveryController.onPageLoad().url
       }
     }
 
