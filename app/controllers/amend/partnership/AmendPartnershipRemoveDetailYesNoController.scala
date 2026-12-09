@@ -341,9 +341,9 @@ class AmendPartnershipRemoveDetailYesNoController @Inject() (
   ): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
       implicit request =>
-        withDetailContext(subcontractorDetail) { (detailTitle, detailName) =>
-          val subJourneyId = flowId.toString
-          val formAction   = Some(
+        val subJourneyId = flowId.toString
+        withDetailContext(subcontractorDetail, Some(subJourneyId)) { (detailTitle, detailName) =>
+          val formAction = Some(
             controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
               .onSubmitWithId(flowId, subcontractorDetail)
           )
