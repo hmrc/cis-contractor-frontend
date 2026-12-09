@@ -22,9 +22,11 @@ import models.response.GetNewestVerificationBatchResponse
 import models.verify.{ContractorEmailConfirmationStored, SelectedSubcontractors}
 import models.{AmendMode, CheckMode, Mode, NormalMode, Subcontractor, SubcontractorViewModel, UserAnswers}
 import pages.Page
-import pages.insufficient.ProceedInsufficientSubcontractorNameYesNoPage
+import pages.insufficient.{ProceedInsufficientSubcontractorNameYesNoForFlowPage, ProceedInsufficientSubcontractorNameYesNoPage}
 import pages.unmatched.ProceedSubcontractorVerifyRequestPage
 import pages.verify.*
+
+import java.util.UUID
 
 class VerifyNavigatorSpec extends SpecBase {
 
@@ -41,6 +43,70 @@ class VerifyNavigatorSpec extends SpecBase {
 
   private lazy val noSubcontractorsSelectedWarningCheckMode =
     controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckMode()
+
+  // ---- scoped (flowId) helpers -------------------------------------------------------------
+  private val flowId   = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val scopedId = flowId.toString
+
+  private lazy val scopedCya =
+    controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoadWithId(flowId)
+
+  private lazy val scopedReviewInsufficient =
+    controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(flowId)
+
+  private def scopedCurrentVerificationBatch(mode: Mode) =
+    controllers.verify.routes.CurrentVerificationBatchController.onPageLoadWithId(flowId, mode)
+
+  private def scopedEmailAddress(mode: Mode) =
+    controllers.verify.routes.EmailAddressController.onPageLoadWithId(flowId, mode)
+
+  private def scopedSelectSubcontractorsToReverify(mode: Mode) =
+    controllers.verify.routes.SelectSubcontractorsToReverifyController.onPageLoadWithId(flowId, mode)
+
+  private def scopedReverifyExistingYesNo(mode: Mode) =
+    controllers.verify.routes.ReverifyExistingSubcontractorsYesNoController.onPageLoadWithId(flowId, mode)
+
+  private def scopedCheckReadiness(mode: Mode) =
+    controllers.verify.routes.CheckVerificationBatchReadinessController
+      .checkVerificationBatchReadinessWithId(flowId, mode)
+
+  private val someSelectedSubcontractors =
+    Set(SubcontractorViewModel("1", "Test Subcontractor"))
+
+  private val someReverifySubcontractors =
+    Set(SelectedSubcontractors("2", "Reverify Subcontractor"))
+
+  private def newestBatchWithVerified(verified: String): GetNewestVerificationBatchResponse =
+    GetNewestVerificationBatchResponse(
+      scheme = None,
+      subcontractors = Seq(
+        Subcontractor(
+          subcontractorId = 1L,
+          firstName = None,
+          secondName = None,
+          surname = None,
+          tradingName = None,
+          partnershipTradingName = None,
+          verified = Some(verified),
+          verificationNumber = None,
+          taxTreatment = None,
+          verificationDate = None,
+          lastMonthlyReturnDate = None,
+          createDate = None,
+          subcontractorType = None,
+          subbieResourceRef = None,
+          utr = None,
+          partnerUtr = None,
+          crn = None,
+          nino = None
+        )
+      ),
+      verificationBatch = None,
+      verifications = Seq.empty,
+      submission = None,
+      monthlyReturn = None,
+      monthlyReturnSubmission = None
+    )
 
   "VerifyNavigator" - {
 
@@ -765,6 +831,426 @@ class VerifyNavigatorSpec extends SpecBase {
             emptyUserAnswers
           ) mustBe
             noSubcontractorsSelectedWarningCheckMode
+        }
+      }
+    }
+
+    "with a flow id" - {
+
+      "in Normal mode" - {
+
+        "ContractorEmailConfirmationNotStoredPage" - {
+
+          "must go to the scoped EmailAddressController when answer is true" in {
+            val ua = emptyUserAnswers.setOrException(ContractorEmailConfirmationNotStoredPage(scopedId), true)
+
+            navigator.nextPage(ContractorEmailConfirmationNotStoredPage(scopedId), NormalMode, ua) mustBe
+              scopedEmailAddress(NormalMode)
+          }
+
+          "must go to the scoped VerifyCheckYourAnswersController when answer is false" in {
+            val ua = emptyUserAnswers.setOrException(ContractorEmailConfirmationNotStoredPage(scopedId), false)
+
+            navigator.nextPage(ContractorEmailConfirmationNotStoredPage(scopedId), NormalMode, ua) mustBe
+              scopedCya
+          }
+
+          "must go to JourneyRecovery when the scoped answer is not present" in {
+            navigator.nextPage(
+              ContractorEmailConfirmationNotStoredPage(scopedId),
+              NormalMode,
+              emptyUserAnswers
+            ) mustBe journeyRecovery
+          }
+
+          "must not use the legacy answer" in {
+            val ua = emptyUserAnswers.setOrException(ContractorEmailConfirmationNotStoredPage, true)
+
+            navigator.nextPage(ContractorEmailConfirmationNotStoredPage(scopedId), NormalMode, ua) mustBe
+              journeyRecovery
+          }
+        }
+
+        "SelectSubcontractorPage" - {
+
+          "must go to the scoped ReverifyExistingSubcontractorsYesNoController when there are verified subcontractors" in {
+            val ua = emptyUserAnswers.setOrException(
+              NewestVerificationBatchResponsePage(scopedId),
+              newestBatchWithVerified("Y")
+            )
+
+            navigator.nextPage(SelectSubcontractorPage(scopedId), NormalMode, ua) mustBe
+              scopedReverifyExistingYesNo(NormalMode)
+          }
+
+          "must go to the scoped CurrentVerificationBatchController when there are no verified subcontractors" in {
+            val ua = emptyUserAnswers.setOrException(
+              NewestVerificationBatchResponsePage(scopedId),
+              newestBatchWithVerified("N")
+            )
+
+            navigator.nextPage(SelectSubcontractorPage(scopedId), NormalMode, ua) mustBe
+              scopedCurrentVerificationBatch(NormalMode)
+          }
+
+          "must not use a legacy newest batch containing verified subcontractors" in {
+            val ua = emptyUserAnswers.setOrException(
+              NewestVerificationBatchResponsePage,
+              newestBatchWithVerified("Y")
+            )
+
+            navigator.nextPage(SelectSubcontractorPage(scopedId), NormalMode, ua) mustBe
+              scopedCurrentVerificationBatch(NormalMode)
+          }
+        }
+
+        "ReverifyExistingSubcontractorsYesNoPage" - {
+
+          "must go to the scoped SelectSubcontractorsToReverifyController when answer is true" in {
+            val ua = emptyUserAnswers.setOrException(ReverifyExistingSubcontractorsYesNoPage(scopedId), true)
+
+            navigator.nextPage(ReverifyExistingSubcontractorsYesNoPage(scopedId), NormalMode, ua) mustBe
+              scopedSelectSubcontractorsToReverify(NormalMode)
+          }
+
+          "must go to the scoped CurrentVerificationBatchController when answer is false and scoped selections exist" in {
+            val ua =
+              emptyUserAnswers
+                .setOrException(ReverifyExistingSubcontractorsYesNoPage(scopedId), false)
+                .setOrException(SelectSubcontractorPage(scopedId), someSelectedSubcontractors)
+
+            navigator.nextPage(ReverifyExistingSubcontractorsYesNoPage(scopedId), NormalMode, ua) mustBe
+              scopedCurrentVerificationBatch(NormalMode)
+          }
+
+          "must go to NoSubcontractorsSelectedWarningController when answer is false and no scoped selections exist" in {
+            val ua = emptyUserAnswers.setOrException(ReverifyExistingSubcontractorsYesNoPage(scopedId), false)
+
+            navigator.nextPage(ReverifyExistingSubcontractorsYesNoPage(scopedId), NormalMode, ua) mustBe
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadWithId(flowId)
+          }
+
+          "must not use legacy selections" in {
+            val ua =
+              emptyUserAnswers
+                .setOrException(ReverifyExistingSubcontractorsYesNoPage(scopedId), false)
+                .setOrException(SelectSubcontractorPage, someSelectedSubcontractors)
+
+            navigator.nextPage(ReverifyExistingSubcontractorsYesNoPage(scopedId), NormalMode, ua) mustBe
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadWithId(flowId)
+          }
+        }
+
+        "VerifyYourSubcontractorsYesNoPage" - {
+
+          "must go to the scoped SelectSubcontractorsToReverifyController when answer is true" in {
+            val ua = emptyUserAnswers.setOrException(VerifyYourSubcontractorsYesNoPage(scopedId), true)
+
+            navigator.nextPage(VerifyYourSubcontractorsYesNoPage(scopedId), NormalMode, ua) mustBe
+              scopedSelectSubcontractorsToReverify(NormalMode)
+          }
+
+          "must go to IndexController when answer is false" in {
+            val ua = emptyUserAnswers.setOrException(VerifyYourSubcontractorsYesNoPage(scopedId), false)
+
+            navigator.nextPage(VerifyYourSubcontractorsYesNoPage(scopedId), NormalMode, ua) mustBe
+              controllers.routes.IndexController.onPageLoad()
+          }
+        }
+
+        "ContractorEmailConfirmationStoredPage" - {
+
+          "must go to the scoped VerifyCheckYourAnswersController when answer is CurrentEmail" in {
+            val ua = emptyUserAnswers.setOrException(
+              ContractorEmailConfirmationStoredPage(scopedId),
+              ContractorEmailConfirmationStored.CurrentEmail
+            )
+
+            navigator.nextPage(ContractorEmailConfirmationStoredPage(scopedId), NormalMode, ua) mustBe scopedCya
+          }
+
+          "must go to the scoped EmailAddressController when answer is DifferentEmail" in {
+            val ua = emptyUserAnswers.setOrException(
+              ContractorEmailConfirmationStoredPage(scopedId),
+              ContractorEmailConfirmationStored.DifferentEmail
+            )
+
+            navigator.nextPage(ContractorEmailConfirmationStoredPage(scopedId), NormalMode, ua) mustBe
+              scopedEmailAddress(NormalMode)
+          }
+
+          "must go to the scoped VerifyCheckYourAnswersController when answer is DoNotSend" in {
+            val ua = emptyUserAnswers.setOrException(
+              ContractorEmailConfirmationStoredPage(scopedId),
+              ContractorEmailConfirmationStored.DoNotSend
+            )
+
+            navigator.nextPage(ContractorEmailConfirmationStoredPage(scopedId), NormalMode, ua) mustBe scopedCya
+          }
+
+          "must go to JourneyRecovery when the scoped answer is not present" in {
+            navigator.nextPage(
+              ContractorEmailConfirmationStoredPage(scopedId),
+              NormalMode,
+              emptyUserAnswers
+            ) mustBe journeyRecovery
+          }
+        }
+
+        "SelectSubcontractorsToReverifyPage" - {
+
+          "must go to the scoped CurrentVerificationBatchController when scoped selections exist in SelectSubcontractorPage" in {
+            val ua = emptyUserAnswers.setOrException(SelectSubcontractorPage(scopedId), someSelectedSubcontractors)
+
+            navigator.nextPage(SelectSubcontractorsToReverifyPage(scopedId), NormalMode, ua) mustBe
+              scopedCurrentVerificationBatch(NormalMode)
+          }
+
+          "must go to the scoped CurrentVerificationBatchController when scoped selections exist in SelectSubcontractorsToReverifyPage" in {
+            val ua =
+              emptyUserAnswers.setOrException(SelectSubcontractorsToReverifyPage(scopedId), someReverifySubcontractors)
+
+            navigator.nextPage(SelectSubcontractorsToReverifyPage(scopedId), NormalMode, ua) mustBe
+              scopedCurrentVerificationBatch(NormalMode)
+          }
+
+          "must go to NoSubcontractorsSelectedWarningController when no scoped selections exist" in {
+            navigator.nextPage(
+              SelectSubcontractorsToReverifyPage(scopedId),
+              NormalMode,
+              emptyUserAnswers
+            ) mustBe controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadWithId(flowId)
+          }
+
+          "must not use legacy selections" in {
+            val ua = emptyUserAnswers.setOrException(SelectSubcontractorPage, someSelectedSubcontractors)
+
+            navigator.nextPage(SelectSubcontractorsToReverifyPage(scopedId), NormalMode, ua) mustBe
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadWithId(flowId)
+          }
+        }
+
+        "must go to the scoped VerifyCheckYourAnswers from EmailAddressPage" in {
+          val ua = emptyUserAnswers.setOrException(EmailAddressPage(scopedId), "test@test.com")
+
+          navigator.nextPage(EmailAddressPage(scopedId), NormalMode, ua) mustBe scopedCya
+        }
+
+        "ProceedInsufficientSubcontractorNameYesNoForFlowPage" - {
+
+          "must go to the scoped ReviewInsufficientInfoSubcontractorsController when answer is true" in {
+            val page = ProceedInsufficientSubcontractorNameYesNoForFlowPage(scopedId, "10")
+            val ua   = emptyUserAnswers.setOrException(page, true)
+
+            navigator.nextPage(page, NormalMode, ua) mustBe scopedReviewInsufficient
+          }
+
+          "must go to the scoped ReviewInsufficientInfoSubcontractorsController when answer is false" in {
+            val page = ProceedInsufficientSubcontractorNameYesNoForFlowPage(scopedId, "10")
+            val ua   = emptyUserAnswers.setOrException(page, false)
+
+            navigator.nextPage(page, NormalMode, ua) mustBe scopedReviewInsufficient
+          }
+        }
+      }
+
+      "in Amend mode" - {
+
+        "must go from SelectSubcontractorPage to JourneyRecovery" in {
+          navigator.nextPage(SelectSubcontractorPage(scopedId), AmendMode, emptyUserAnswers) mustBe journeyRecovery
+        }
+      }
+
+      "in Check mode" - {
+
+        "ContractorEmailConfirmationNotStoredPage" - {
+
+          "must go to the scoped EmailAddressController in CheckMode when answer is true" in {
+            val ua = emptyUserAnswers.setOrException(ContractorEmailConfirmationNotStoredPage(scopedId), true)
+
+            navigator.nextPage(ContractorEmailConfirmationNotStoredPage(scopedId), CheckMode, ua) mustBe
+              scopedEmailAddress(CheckMode)
+          }
+
+          "must go to the scoped VerifyCheckYourAnswersController when answer is false" in {
+            val ua = emptyUserAnswers.setOrException(ContractorEmailConfirmationNotStoredPage(scopedId), false)
+
+            navigator.nextPage(ContractorEmailConfirmationNotStoredPage(scopedId), CheckMode, ua) mustBe scopedCya
+          }
+
+          "must go to JourneyRecovery when the scoped answer is not present" in {
+            navigator.nextPage(
+              ContractorEmailConfirmationNotStoredPage(scopedId),
+              CheckMode,
+              emptyUserAnswers
+            ) mustBe journeyRecovery
+          }
+        }
+
+        "SelectSubcontractorPage" - {
+
+          "must go to the scoped CurrentVerificationBatchController in CheckMode when scoped selections exist" in {
+            val ua = emptyUserAnswers.setOrException(SelectSubcontractorPage(scopedId), someSelectedSubcontractors)
+
+            navigator.nextPage(SelectSubcontractorPage(scopedId), CheckMode, ua) mustBe
+              scopedCurrentVerificationBatch(CheckMode)
+          }
+
+          "must go to the scoped CurrentVerificationBatchController in CheckMode when only scoped reverify selections exist" in {
+            val ua =
+              emptyUserAnswers.setOrException(SelectSubcontractorsToReverifyPage(scopedId), someReverifySubcontractors)
+
+            navigator.nextPage(SelectSubcontractorPage(scopedId), CheckMode, ua) mustBe
+              scopedCurrentVerificationBatch(CheckMode)
+          }
+
+          "must go to NoSubcontractorsSelectedWarningController in CheckMode when no scoped selections exist" in {
+            navigator.nextPage(SelectSubcontractorPage(scopedId), CheckMode, emptyUserAnswers) mustBe
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId)
+          }
+
+          "must go to the scoped ReverifyExistingSubcontractorsYesNoController in CheckMode when the scoped rebuild flag is true" in {
+            val ua = emptyUserAnswers.setOrException(RebuildVerificationFromWarningPage(scopedId), true)
+
+            navigator.nextPage(SelectSubcontractorPage(scopedId), CheckMode, ua) mustBe
+              scopedReverifyExistingYesNo(CheckMode)
+          }
+
+          "must not use a legacy rebuild flag" in {
+            val ua =
+              emptyUserAnswers
+                .setOrException(SelectSubcontractorPage(scopedId), someSelectedSubcontractors)
+                .setOrException(RebuildVerificationFromWarningPage, true)
+
+            navigator.nextPage(SelectSubcontractorPage(scopedId), CheckMode, ua) mustBe
+              scopedCurrentVerificationBatch(CheckMode)
+          }
+        }
+
+        "ReverifyExistingSubcontractorsYesNoPage" - {
+
+          "must go to the scoped CheckVerificationBatchReadinessController when answer is true and scoped reverify selections exist" in {
+            val ua =
+              emptyUserAnswers
+                .setOrException(ReverifyExistingSubcontractorsYesNoPage(scopedId), true)
+                .setOrException(SelectSubcontractorsToReverifyPage(scopedId), someReverifySubcontractors)
+
+            navigator.nextPage(ReverifyExistingSubcontractorsYesNoPage(scopedId), CheckMode, ua) mustBe
+              scopedCheckReadiness(CheckMode)
+          }
+
+          "must go to the scoped SelectSubcontractorsToReverifyController when answer is true and no scoped reverify selections exist" in {
+            val ua = emptyUserAnswers.setOrException(ReverifyExistingSubcontractorsYesNoPage(scopedId), true)
+
+            navigator.nextPage(ReverifyExistingSubcontractorsYesNoPage(scopedId), CheckMode, ua) mustBe
+              scopedSelectSubcontractorsToReverify(CheckMode)
+          }
+
+          "must go to NoSubcontractorsSelectedWarningController when answer is false and no scoped selections exist" in {
+            val ua = emptyUserAnswers.setOrException(ReverifyExistingSubcontractorsYesNoPage(scopedId), false)
+
+            navigator.nextPage(ReverifyExistingSubcontractorsYesNoPage(scopedId), CheckMode, ua) mustBe
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId)
+          }
+
+          "must go to the scoped CurrentVerificationBatchController when answer is false and scoped selections exist" in {
+            val ua =
+              emptyUserAnswers
+                .setOrException(ReverifyExistingSubcontractorsYesNoPage(scopedId), false)
+                .setOrException(SelectSubcontractorPage(scopedId), someSelectedSubcontractors)
+
+            navigator.nextPage(ReverifyExistingSubcontractorsYesNoPage(scopedId), CheckMode, ua) mustBe
+              scopedCurrentVerificationBatch(CheckMode)
+          }
+        }
+
+        "must go to the scoped VerifyCheckYourAnswers from EmailAddressPage in CheckMode" in {
+          val ua = emptyUserAnswers.setOrException(EmailAddressPage(scopedId), "test@test.com")
+
+          navigator.nextPage(EmailAddressPage(scopedId), CheckMode, ua) mustBe scopedCya
+        }
+
+        "VerifyYourSubcontractorsYesNoPage" - {
+
+          "must go to the scoped SelectSubcontractorsToReverifyController when answer is true in CheckMode" in {
+            val ua = emptyUserAnswers.setOrException(VerifyYourSubcontractorsYesNoPage(scopedId), true)
+
+            navigator.nextPage(VerifyYourSubcontractorsYesNoPage(scopedId), CheckMode, ua) mustBe
+              scopedSelectSubcontractorsToReverify(CheckMode)
+          }
+
+          "must go to NoSubcontractorsSelectedWarningController when answer is false in CheckMode" in {
+            val ua = emptyUserAnswers.setOrException(VerifyYourSubcontractorsYesNoPage(scopedId), false)
+
+            navigator.nextPage(VerifyYourSubcontractorsYesNoPage(scopedId), CheckMode, ua) mustBe
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId)
+          }
+        }
+
+        "ContractorEmailConfirmationStoredPage" - {
+
+          "must go to the scoped VerifyCheckYourAnswersController when answer is CurrentEmail" in {
+            val ua = emptyUserAnswers.setOrException(
+              ContractorEmailConfirmationStoredPage(scopedId),
+              ContractorEmailConfirmationStored.CurrentEmail
+            )
+
+            navigator.nextPage(ContractorEmailConfirmationStoredPage(scopedId), CheckMode, ua) mustBe scopedCya
+          }
+
+          "must go to the scoped EmailAddressController in CheckMode when answer is DifferentEmail" in {
+            val ua = emptyUserAnswers.setOrException(
+              ContractorEmailConfirmationStoredPage(scopedId),
+              ContractorEmailConfirmationStored.DifferentEmail
+            )
+
+            navigator.nextPage(ContractorEmailConfirmationStoredPage(scopedId), CheckMode, ua) mustBe
+              scopedEmailAddress(CheckMode)
+          }
+
+          "must go to the scoped VerifyCheckYourAnswersController when answer is DoNotSend" in {
+            val ua = emptyUserAnswers.setOrException(
+              ContractorEmailConfirmationStoredPage(scopedId),
+              ContractorEmailConfirmationStored.DoNotSend
+            )
+
+            navigator.nextPage(ContractorEmailConfirmationStoredPage(scopedId), CheckMode, ua) mustBe scopedCya
+          }
+
+          "must go to JourneyRecovery when the scoped answer is not present" in {
+            navigator.nextPage(
+              ContractorEmailConfirmationStoredPage(scopedId),
+              CheckMode,
+              emptyUserAnswers
+            ) mustBe journeyRecovery
+          }
+        }
+
+        "SelectSubcontractorsToReverifyPage" - {
+
+          "must go to the scoped CurrentVerificationBatchController when scoped selections exist in SelectSubcontractorsToReverifyPage" in {
+            val ua =
+              emptyUserAnswers.setOrException(SelectSubcontractorsToReverifyPage(scopedId), someReverifySubcontractors)
+
+            navigator.nextPage(SelectSubcontractorsToReverifyPage(scopedId), CheckMode, ua) mustBe
+              scopedCurrentVerificationBatch(CheckMode)
+          }
+
+          "must go to the scoped CurrentVerificationBatchController when scoped selections exist in SelectSubcontractorPage" in {
+            val ua = emptyUserAnswers.setOrException(SelectSubcontractorPage(scopedId), someSelectedSubcontractors)
+
+            navigator.nextPage(SelectSubcontractorsToReverifyPage(scopedId), CheckMode, ua) mustBe
+              scopedCurrentVerificationBatch(CheckMode)
+          }
+
+          "must go to NoSubcontractorsSelectedWarningController when no scoped selections exist in either page" in {
+            navigator.nextPage(
+              SelectSubcontractorsToReverifyPage(scopedId),
+              CheckMode,
+              emptyUserAnswers
+            ) mustBe controllers.verify.routes.NoSubcontractorsSelectedWarningController
+              .onPageLoadCheckModeWithId(flowId)
+          }
         }
       }
     }

@@ -28,7 +28,7 @@ import models.response.SubcontractorResponse
 import models.{TypeOfSubcontractor, UserAnswers}
 import queries.info.{CompanyAnswersQuery, IndividualAnswersQuery, PartnershipAnswersQuery, TrustAnswersQuery}
 
-import scala.util.Try
+import scala.util.{Failure, Try}
 
 object SubcontractorPopulator {
 
@@ -37,7 +37,8 @@ object SubcontractorPopulator {
     def populate(
       userAnswers: UserAnswers,
       subcontractorType: TypeOfSubcontractor,
-      subcontractor: SubcontractorResponse
+      subcontractor: SubcontractorResponse,
+      subjourneyId: Option[String]
     ): Try[UserAnswers] = {
 
       val address = SubcontractorPopulatorUtils.toAddress(subcontractor)
@@ -76,10 +77,23 @@ object SubcontractorPopulator {
           verificationNumber = subcontractor.verificationNumber
         )
 
-      userAnswers.set(
-        IndividualAnswersQuery,
-        answers
-      )
+      subjourneyId match {
+        case None =>
+          userAnswers.set(IndividualAnswersQuery, answers)
+
+        case Some(id) =>
+          subcontractor.subbieResourceRef match {
+            case Some(subbieRef) =>
+              userAnswers.set(IndividualAnswersQuery(id, subbieRef), answers)
+
+            case None =>
+              Failure(
+                new IllegalStateException(
+                  s"Missing subbieResourceRef for scoped sole trader answers, flowId=$id"
+                )
+              )
+          }
+      }
     }
   }
 
@@ -88,7 +102,8 @@ object SubcontractorPopulator {
     def populate(
       userAnswers: UserAnswers,
       subcontractorType: TypeOfSubcontractor,
-      subcontractor: SubcontractorResponse
+      subcontractor: SubcontractorResponse,
+      subjourneyId: Option[String]
     ): Try[UserAnswers] = {
 
       val address =
@@ -118,10 +133,23 @@ object SubcontractorPopulator {
           verificationNumber = subcontractor.verificationNumber
         )
 
-      userAnswers.set(
-        CompanyAnswersQuery,
-        answers
-      )
+      subjourneyId match {
+        case None =>
+          userAnswers.set(CompanyAnswersQuery, answers)
+
+        case Some(id) =>
+          subcontractor.subbieResourceRef match {
+            case Some(subbieRef) =>
+              userAnswers.set(CompanyAnswersQuery(id, subbieRef), answers)
+
+            case None =>
+              Failure(
+                new IllegalStateException(
+                  s"Missing subbieResourceRef for scoped company answers, flowId=$id"
+                )
+              )
+          }
+      }
     }
   }
 
@@ -130,7 +158,8 @@ object SubcontractorPopulator {
     def populate(
       userAnswers: UserAnswers,
       subcontractorType: TypeOfSubcontractor,
-      subcontractor: SubcontractorResponse
+      subcontractor: SubcontractorResponse,
+      subjourneyId: Option[String]
     ): Try[UserAnswers] = {
 
       val address =
@@ -171,10 +200,23 @@ object SubcontractorPopulator {
           verificationNumber = subcontractor.verificationNumber
         )
 
-      userAnswers.set(
-        PartnershipAnswersQuery,
-        answers
-      )
+      subjourneyId match {
+        case None =>
+          userAnswers.set(PartnershipAnswersQuery, answers)
+
+        case Some(id) =>
+          subcontractor.subbieResourceRef match {
+            case Some(subbieRef) =>
+              userAnswers.set(PartnershipAnswersQuery(id, subbieRef), answers)
+
+            case None =>
+              Failure(
+                new IllegalStateException(
+                  s"Missing subbieResourceRef for scoped partnership answers, flowId=$id"
+                )
+              )
+          }
+      }
     }
   }
 
@@ -183,7 +225,8 @@ object SubcontractorPopulator {
     def populate(
       userAnswers: UserAnswers,
       subcontractorType: TypeOfSubcontractor,
-      subcontractor: SubcontractorResponse
+      subcontractor: SubcontractorResponse,
+      subjourneyId: Option[String]
     ): Try[UserAnswers] = {
 
       val address =
@@ -215,10 +258,23 @@ object SubcontractorPopulator {
           verificationNumber = subcontractor.verificationNumber
         )
 
-      userAnswers.set(
-        TrustAnswersQuery,
-        answers
-      )
+      subjourneyId match {
+        case None =>
+          userAnswers.set(TrustAnswersQuery, answers)
+
+        case Some(id) =>
+          subcontractor.subbieResourceRef match {
+            case Some(subbieRef) =>
+              userAnswers.set(TrustAnswersQuery(id, subbieRef), answers)
+
+            case None =>
+              Failure(
+                new IllegalStateException(
+                  s"Missing subbieResourceRef for scoped trust answers, flowId=$id"
+                )
+              )
+          }
+      }
     }
   }
 
@@ -227,34 +283,46 @@ object SubcontractorPopulator {
     subcontractorType: TypeOfSubcontractor,
     subcontractor: SubcontractorResponse
   ): Try[UserAnswers] =
+    populate(userAnswers, subcontractorType, subcontractor, None)
+
+  def populate(
+    userAnswers: UserAnswers,
+    subcontractorType: TypeOfSubcontractor,
+    subcontractor: SubcontractorResponse,
+    subjourneyId: Option[String]
+  ): Try[UserAnswers] =
     subcontractorType match {
 
       case Individualorsoletrader =>
         IndividualPopulator.populate(
           userAnswers,
           subcontractorType,
-          subcontractor
+          subcontractor,
+          subjourneyId
         )
 
       case Limitedcompany =>
         CompanyPopulator.populate(
           userAnswers,
           subcontractorType,
-          subcontractor
+          subcontractor,
+          subjourneyId
         )
 
       case Partnership =>
         PartnershipPopulator.populate(
           userAnswers,
           subcontractorType,
-          subcontractor
+          subcontractor,
+          subjourneyId
         )
 
       case Trust =>
         TrustPopulator.populate(
           userAnswers,
           subcontractorType,
-          subcontractor
+          subcontractor,
+          subjourneyId
         )
     }
 }
