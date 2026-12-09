@@ -29,21 +29,21 @@ import services.{ContractorDetailsFinalValidationService, ReviewInsufficientInfo
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.verify.ReviewInsufficientInfoSubcontractorsView
 
+import java.util.UUID
 import scala.util.{Failure, Success}
 import javax.inject.Inject
-import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}
 
 class ReviewInsufficientInfoSubcontractorsController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
-  multiTabAction: MultiTabAction,
   reviewInsufficientInfoService: ReviewInsufficientInfoService,
   contractorDetailsFinalValidationService: ContractorDetailsFinalValidationService,
   val controllerComponents: MessagesControllerComponents,
   sessionRepository: SessionRepository,
-  view: ReviewInsufficientInfoSubcontractorsView
+  view: ReviewInsufficientInfoSubcontractorsView,
+  multiTabAction: MultiTabAction
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
     with I18nSupport
@@ -121,25 +121,47 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
         }
     }
 
+  def onSubmit(): Action[AnyContent] =
+    (identify andThen getData andThen requireData).async { implicit request =>
+      for {
+        withContext <- Future.fromTry(
+                         request.userAnswers.set(
+                           FinalValidationContextPage,
+                           FinalValidationContext.VerifySubcontractor
+                         )
+                       )
+        withSource  <- Future.fromTry(
+                         withContext.set(
+                           VerifyFinalValidationSourcePage,
+                           VerifyFinalValidationSource.ReviewInsufficientInfoSubcontractors
+                         )
+                       )
+        _           <- sessionRepository.set(withSource)
+      } yield Redirect(
+        controllers.verify.routes.ContinueVerificationSubmissionController.onSubmit()
+      )
+    }
+
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>
-        val subJourneyId = flowId.toString
-
+        val id = flowId.toString
         contractorDetailsFinalValidationService
-          .refreshAndValidate(request.userAnswers, ContractorDetailsValidationTarget.VerifySubcontractors)
+          .refreshAndValidate(
+            request.userAnswers,
+            ContractorDetailsValidationTarget.VerifySubcontractors,
+            Some(id)
+          )
           .flatMap { case (validatedAnswers, validation) =>
             if (!validation.allComplete) {
               Future.successful(
-                Redirect(
-                  controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
-                )
+                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
               )
             } else {
-              validatedAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId)) match {
+              validatedAnswers.get(CurrentVerificationBatchResponsePage(id)) match {
 
                 case Some(batch) =>
-                  reviewInsufficientInfoService.buildViewModel(batch, Some(flowId)) match {
+                  reviewInsufficientInfoService.buildViewModel(batch, Some(id)) match {
 
                     case Success(viewModel) =>
                       if (viewModel.hasMissing || viewModel.hasReady) {
@@ -147,12 +169,20 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
                           updatedAnswers <-
                             Future.fromTry(
                               validatedAnswers.set(
-                                VerificationBatchReadinessPage(subJourneyId),
+                                VerificationBatchReadinessPage(id),
                                 viewModel.allReady
                               )
                             )
                           _              <- sessionRepository.set(updatedAnswers)
-                        } yield Ok(view(viewModel))
+                        } yield Ok(
+                          view(
+                            viewModel,
+                            Some(
+                              controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController
+                                .onSubmitWithId(flowId)
+                            )
+                          )
+                        )
                       } else {
                         logger.error(
                           "[ReviewInsufficientInfoSubcontractorsController][onPageLoadWithId] - no missing or ready subcontractors in view model"
@@ -198,47 +228,27 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
           }
     }
 
-  def onSubmit(): Action[AnyContent] =
-    (identify andThen getData andThen requireData).async { implicit request =>
-      for {
-        withContext <- Future.fromTry(
-                         request.userAnswers.set(
-                           FinalValidationContextPage,
-                           FinalValidationContext.VerifySubcontractor
-                         )
-                       )
-        withSource  <- Future.fromTry(
-                         withContext.set(
-                           VerifyFinalValidationSourcePage,
-                           VerifyFinalValidationSource.ReviewInsufficientInfoSubcontractors
-                         )
-                       )
-        _           <- sessionRepository.set(withSource)
-      } yield Redirect(
-        controllers.verify.routes.ContinueVerificationSubmissionController.onSubmit()
-      )
-    }
-
   def onSubmitWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>
+        val id = flowId.toString
         for {
           withContext <- Future.fromTry(
                            request.userAnswers.set(
-                             FinalValidationContextPage,
+                             FinalValidationContextPage(id),
                              FinalValidationContext.VerifySubcontractor
                            )
                          )
           withSource  <- Future.fromTry(
                            withContext.set(
-                             VerifyFinalValidationSourcePage,
+                             VerifyFinalValidationSourcePage(id),
                              VerifyFinalValidationSource.ReviewInsufficientInfoSubcontractors
                            )
                          )
           _           <- sessionRepository.set(withSource)
         } yield Redirect(
-          controllers.verify.routes.ContinueVerificationSubmissionController
-            .onSubmit()
+          controllers.verify.routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId)
         )
     }
+
 }

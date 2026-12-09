@@ -16,13 +16,12 @@
 
 package viewmodels.checkAnswers.add.company
 
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
 import models.info.company.CompanyAnswers
-import models.JourneyNamespace
 import controllers.helpers.SubcontractorNameDisplayHelper
 
 object CompanyNameSummary {

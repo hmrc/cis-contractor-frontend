@@ -140,14 +140,19 @@ GET   /subcontractor/amend/start/:subbieResourceRef/:journeyType  controllers.am
 GET   /subcontractor/amend/multi-tab/start/:subbieResourceRef/:journeyType   controllers.amend.AmendSubcontractorController.onPageLoadStart(subbieResourceRef: Long, journeyType: String, cisId: Option[String] ?= None, parentFlowId: Option[java.util.UUID] ?= None)
 
 GET   /subcontractor/info/start/:subbieResourceRef/:journeyType  controllers.info.SubcontractorController.onPageLoad(subbieResourceRef: Long, journeyType: String)
+GET   /subcontractor/info/start/:subbieResourceRef/:journeyType/:flowId  controllers.info.SubcontractorController.onPageLoadWithId(subbieResourceRef: Long, journeyType: String, flowId: java.util.UUID)
 
 GET   /subcontractor/info/partnership/subcontractor-information-read-only/:journeyType  controllers.info.partnership.PartnershipCheckYourAnswersController.onPageLoad(journeyType: String)
+GET   /subcontractor/info/partnership/subcontractor-information-read-only/:subbieResourceRef/:journeyType/:flowId  controllers.info.partnership.PartnershipCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID, subbieResourceRef: Long, journeyType: String)
 
 GET   /subcontractor/info/company/subcontractor-information-read-only/:journeyType  controllers.info.company.CompanyCheckYourAnswersController.onPageLoad(journeyType: String)
+GET   /subcontractor/info/company/subcontractor-information-read-only/:subbieResourceRef/:journeyType/:flowId  controllers.info.company.CompanyCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID, subbieResourceRef: Long, journeyType: String)
 
 GET   /subcontractor/info/trust/subcontractor-information-read-only/:journeyType  controllers.info.trust.TrustCheckYourAnswersController.onPageLoad(journeyType: String)
+GET   /subcontractor/info/trust/subcontractor-information-read-only/:subbieResourceRef/:journeyType/:flowId  controllers.info.trust.TrustCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID, subbieResourceRef: Long, journeyType: String)
 
 GET   /subcontractor/info/subcontractor-information-read-only/:journeyType  controllers.info.IndividualCheckYourAnswersController.onPageLoad(journeyType: String)
+GET   /subcontractor/info/subcontractor-information-read-only/:subbieResourceRef/:journeyType/:flowId  controllers.info.IndividualCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID, subbieResourceRef: Long, journeyType: String)
 
 GET   /subcontractor/amend/subcontractor-information  controllers.amend.AmendIndividualCheckYourAnswersController.onPageLoad(subbieResourceRef: Long ?= -1)
 POST  /subcontractor/amend/subcontractor-information  controllers.amend.AmendIndividualCheckYourAnswersController.onSubmit(subbieResourceRef: Long ?= -1)
@@ -205,9 +210,13 @@ POST  /subcontractor/amend/partnership/remove/information/:subcontractorDetail/:
 
 GET   /subcontractor/proceed-verifying-subcontractor/:subcontractorId  controllers.insufficient.ProceedInsufficientSubcontractorNameYesNoController.onPageLoad(subcontractorId: Long, mode: Mode = NormalMode)
 POST  /subcontractor/proceed-verifying-subcontractor/:subcontractorId  controllers.insufficient.ProceedInsufficientSubcontractorNameYesNoController.onSubmit(subcontractorId: Long, mode: Mode = NormalMode)
+GET   /subcontractor/proceed-verifying-subcontractor/:flowId/:subcontractorId  controllers.insufficient.ProceedInsufficientSubcontractorNameYesNoController.onPageLoadWithId(flowId: java.util.UUID, subcontractorId: Long, mode: Mode = NormalMode)
+POST  /subcontractor/proceed-verifying-subcontractor/:flowId/:subcontractorId  controllers.insufficient.ProceedInsufficientSubcontractorNameYesNoController.onSubmitWithId(flowId: java.util.UUID, subcontractorId: Long, mode: Mode = NormalMode)
 
 GET   /subcontractor/remove-subcontractor-from-request  controllers.insufficient.RemoveInsufficientSubcontractorNameYesNoController.onPageLoad(verificationResourceRef: Long ?= -1, mode: Mode = NormalMode)
 POST  /subcontractor/remove-subcontractor-from-request  controllers.insufficient.RemoveInsufficientSubcontractorNameYesNoController.onSubmit(verificationResourceRef: Long ?= -1, mode: Mode = NormalMode)
+GET   /subcontractor/remove-subcontractor-from-request/:flowId  controllers.insufficient.RemoveInsufficientSubcontractorNameYesNoController.onPageLoadWithId(flowId:java.util.UUID, verificationResourceRef: Long ?= -1, mode: Mode = NormalMode)
+POST  /subcontractor/remove-subcontractor-from-request/:flowId  controllers.insufficient.RemoveInsufficientSubcontractorNameYesNoController.onSubmitWithId(flowId:java.util.UUID, verificationResourceRef: Long ?= -1, mode: Mode = NormalMode)
 
 GET   /subcontractor/amend/cancel  controllers.amend.AmendIndividualCheckYourAnswersController.onCancel()
 
@@ -471,7 +480,6 @@ POST  /subcontractor/add/names         controllers.add.IndividualNamesOptionsCon
 GET   /subcontractor/add/change-names  controllers.add.IndividualNamesOptionsController.onPageLoad(mode: Mode = CheckMode)
 POST  /subcontractor/add/change-names  controllers.add.IndividualNamesOptionsController.onSubmit(mode: Mode = CheckMode)
 
-# Individual multi-tab
 GET   /subcontractor/add/check-your-answers/:flowId  controllers.add.CheckYourAnswersController.onPageLoadWithId(flowId: UUID)
 POST  /subcontractor/add/check-your-answers/:flowId  controllers.add.CheckYourAnswersController.onSubmitWithId(flowId: UUID)
 
@@ -720,7 +728,6 @@ POST  /subcontractor/verify/review-unmatched-subcontractors/:flowId  controllers
 
 GET   /subcontractor/verify/subcontractors-have-missing-information  controllers.verify.ReviewInsufficientInfoSubcontractorsController.onPageLoad()
 POST  /subcontractor/verify/subcontractors-have-missing-information  controllers.verify.ReviewInsufficientInfoSubcontractorsController.onSubmit()
-
 GET   /subcontractor/verify/subcontractors-have-missing-information/:flowId  controllers.verify.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(flowId: java.util.UUID)
 POST  /subcontractor/verify/subcontractors-have-missing-information/:flowId  controllers.verify.ReviewInsufficientInfoSubcontractorsController.onSubmitWithId(flowId: java.util.UUID)
 
@@ -730,3 +737,4 @@ GET   /subcontractor/verify/unmatched-subcontractors-exist  controllers.Unmatche
 GET   /subcontractor/verify/no-unmatched-subcontractors  controllers.NoUnmatchedSubcontractorsController.onPageLoad()
 
 GET   /subcontractor/verify/continue-verification-submission  controllers.verify.ContinueVerificationSubmissionController.onSubmit()
+GET   /subcontractor/verify/continue-verification-submission/:flowId  controllers.verify.ContinueVerificationSubmissionController.onSubmitWithId(flowId: java.util.UUID)

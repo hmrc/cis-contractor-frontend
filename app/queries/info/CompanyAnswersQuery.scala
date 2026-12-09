@@ -20,6 +20,13 @@ import models.info.company.CompanyAnswers
 import play.api.libs.json.JsPath
 import queries.{Gettable, Settable}
 
+case class CompanyAnswersQuery(id: String, subbieRef: Long)
+    extends Gettable[CompanyAnswers]
+    with Settable[CompanyAnswers] {
+  override def path: JsPath =
+    JsPath \ "verify" \ id \ "subcontractors" \ subbieRef.toString \ "companyAnswers"
+}
+
 case object CompanyAnswersQuery extends Gettable[CompanyAnswers] with Settable[CompanyAnswers] {
 
   override def path: JsPath =

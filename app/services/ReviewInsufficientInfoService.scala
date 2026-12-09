@@ -33,8 +33,12 @@ import scala.util.{Failure, Success, Try}
 class ReviewInsufficientInfoService @Inject() extends Logging {
 
   def buildViewModel(
+    batch: GetCurrentVerificationBatchResponse
+  )(implicit messages: Messages): Try[ReviewInsufficientInfoViewModel] = buildViewModel(batch, None)
+
+  def buildViewModel(
     batch: GetCurrentVerificationBatchResponse,
-    flowId: Option[UUID] = None
+    subjourneyId: Option[String]
   )(implicit messages: Messages): Try[ReviewInsufficientInfoViewModel] = {
 
     val batchSubs =
@@ -62,10 +66,10 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
         Success(
           ReviewInsufficientInfoViewModel(
             missing = missingSubs.map { case (sub, verification) =>
-              toMissingRow(sub, verification, flowId)
+              toMissingRow(sub, verification, subjourneyId)
             },
             ready = readySubs.map { case (sub, _) =>
-              toReadyRow(sub)
+              toReadyRow(sub, subjourneyId)
             }
           )
         )
@@ -73,29 +77,65 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
   }
 
   private def toMissingRow(
-    sub: SubcontractorCurrentVerification,
-    verification: VerificationCurrentVerification,
-    flowId: Option[UUID]
-  )(implicit messages: Messages): MissingSubcontractorRow = {
+                            sub: SubcontractorCurrentVerification,
+                            verification: VerificationCurrentVerification,
+                            subjourneyId: Option[String]
+                          )(implicit messages: Messages): MissingSubcontractorRow = {
 
-    val name      = displayName(sub)
+    val flowId = subjourneyId.map(UUID.fromString)
+
+    val name = displayName(sub)
+
+    val nameUrl =
+      flowId
+        .map(id =>
+          controllers.info.routes.SubcontractorController
+            .onPageLoadWithId(
+              sub.subbieResourceRef.get,
+              AmendJourneyType.InsufficientInfo.routeValue,
+              id
+            )
+        )
+        .getOrElse(
+          controllers.info.routes.SubcontractorController
+            .onPageLoad(
+              sub.subbieResourceRef.get,
+              AmendJourneyType.InsufficientInfo.routeValue
+            )
+        )
+        .url
+
     val removeUrl =
       verification.verificationResourceRef
         .map { ref =>
-          controllers.insufficient.routes.RemoveInsufficientSubcontractorNameYesNoController.onPageLoad(ref).url
+          flowId
+            .map(id =>
+              controllers.insufficient.routes.RemoveInsufficientSubcontractorNameYesNoController
+                .onPageLoadWithId(id, ref)
+            )
+            .getOrElse(
+              controllers.insufficient.routes.RemoveInsufficientSubcontractorNameYesNoController
+                .onPageLoad(ref)
+            )
+            .url
         }
         .getOrElse("#")
 
+    val proceedUrl =
+      flowId
+        .map(id =>
+          controllers.insufficient.routes.ProceedInsufficientSubcontractorNameYesNoController
+            .onPageLoadWithId(id, sub.subcontractorId)
+        )
+        .getOrElse(
+          controllers.insufficient.routes.ProceedInsufficientSubcontractorNameYesNoController
+            .onPageLoad(sub.subcontractorId)
+        )
+        .url
+
     MissingSubcontractorRow(
       name = name,
-      nameLink = LinkViewModel(
-        controllers.info.routes.SubcontractorController
-          .onPageLoad(
-            sub.subbieResourceRef.get,
-            AmendJourneyType.InsufficientInfo.routeValue
-          )
-          .url
-      ),
+      nameLink = LinkViewModel(nameUrl),
       utr = utrDisplay(sub),
       editLink = LinkViewModel(
         flowId.fold(
@@ -116,27 +156,31 @@ class ReviewInsufficientInfoService @Inject() extends Logging {
             .url
         )
       ),
-      proceedLink = LinkViewModel(
-        controllers.insufficient.routes.ProceedInsufficientSubcontractorNameYesNoController
-          .onPageLoad(sub.subcontractorId)
-          .url
-      ),
+      proceedLink = LinkViewModel(proceedUrl),
       removeLink = LinkViewModel(removeUrl)
     )
   }
 
-  private def toReadyRow(sub: SubcontractorCurrentVerification)(implicit messages: Messages): ReadySubcontractorRow = {
-    val name = displayName(sub)
+  private def toReadyRow(sub: SubcontractorCurrentVerification, subjourneyId: Option[String])(implicit
+    messages: Messages
+  ): ReadySubcontractorRow = {
+    val flowId  = subjourneyId.map(UUID.fromString)
+    val name    = displayName(sub)
+    val nameUrl =
+      flowId
+        .map(id =>
+          controllers.info.routes.SubcontractorController
+            .onPageLoadWithId(sub.subbieResourceRef.get, AmendJourneyType.InsufficientInfo.routeValue, id)
+        )
+        .getOrElse(
+          controllers.info.routes.SubcontractorController
+            .onPageLoad(sub.subbieResourceRef.get, AmendJourneyType.InsufficientInfo.routeValue)
+        )
+        .url
+
     ReadySubcontractorRow(
       name = name,
-      nameLink = LinkViewModel(
-        controllers.info.routes.SubcontractorController
-          .onPageLoad(
-            sub.subbieResourceRef.get,
-            AmendJourneyType.InsufficientInfo.routeValue
-          )
-          .url
-      ),
+      nameLink = LinkViewModel(nameUrl),
       utr = utrDisplay(sub)
     )
   }
