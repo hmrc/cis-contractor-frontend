@@ -18,6 +18,7 @@ package controllers.verify
 
 import config.FrontendAppConfig
 import controllers.actions.*
+import models.CheckMode
 import models.verify.SubmissionStatus
 import models.verify.SubmissionStatus.*
 import models.response.{ChrisPollResponse, ChrisSubmissionResponse}
@@ -26,7 +27,7 @@ import pages.verify.VerificationSubmissionDetailsPage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Request, Result}
-import services.VerificationService
+import services.{MissingOpenVerificationBatchException, VerificationService}
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import uk.gov.hmrc.play.http.HeaderCarrierConverter
@@ -86,12 +87,15 @@ class SubmissionSendingController @Inject() (
           verificationService.createSubmitAndPersistVerificationSubmission(Some(nestedId))
         )
         .flatMap(redirectForInitialSubmissionResponse(_, flowId))
-        .recover { case ex =>
-          logger.error(
-            "[SubmissionSendingController.onPageLoad] Failed to create submission",
-            ex
-          )
-          recovery
+        .recover {
+          case _: MissingOpenVerificationBatchException =>
+            redirectWhenVerificationBatchMissing(request.userAnswers, flowId)
+          case ex                                       =>
+            logger.error(
+              "[SubmissionSendingController.onPageLoad] Failed to create submission",
+              ex
+            )
+            recovery
         }
     }
   }
@@ -197,6 +201,21 @@ class SubmissionSendingController @Inject() (
     flowId
       .map(id => controllers.verify.routes.VerifySendErrorController.onPageLoadWithId(id))
       .getOrElse(controllers.verify.routes.VerifySendErrorController.onPageLoad())
+
+  private def redirectWhenVerificationBatchMissing(
+    userAnswers: models.UserAnswers,
+    flowId: Option[UUID]
+  ): Result =
+    ChooseSubcontractors.call(userAnswers, flowId, CheckMode) match {
+      case Some(choose) =>
+        logger.warn(
+          "[SubmissionSendingController.onPageLoad] Verification batch not found; returning to choose subcontractors"
+        )
+        Redirect(choose)
+      case None         =>
+        logger.error("[SubmissionSendingController.onPageLoad] Verification batch not found")
+        recovery
+    }
 
   private def redirectToPoll(flowId: Option[UUID]): Result =
     Redirect(

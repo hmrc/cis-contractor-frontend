@@ -20,7 +20,7 @@ import controllers.AgentClientChecks
 import controllers.actions.*
 import controllers.helpers.ContractorDetailsPopulator
 import models.{NormalMode, Scheme, UserAnswers}
-import pages.contractordetails.{ContractorDetailsCheckAnswersTargetPage, ContractorDetailsValidationTargetPage, ContractorSchemePage}
+import pages.contractordetails.{ContractorDetailsCheckAnswersTargetPage, ContractorDetailsValidationFlowIdPage, ContractorDetailsValidationTargetPage, ContractorSchemePage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -67,7 +67,9 @@ class ManageContractorDetailsController @Inject() (
           Future.successful(redirect)
 
         case Right(checkedAnswers) =>
-          checkedAnswers.remove(ContractorDetailsValidationTargetPage) match {
+          checkedAnswers
+            .remove(ContractorDetailsValidationTargetPage)
+            .flatMap(_.remove(ContractorDetailsValidationFlowIdPage)) match {
 
             case Failure(error) =>
               Future.failed(error)
