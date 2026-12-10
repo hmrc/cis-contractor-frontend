@@ -22,7 +22,7 @@ import models.UserAnswers
 import models.contractordetails.{ContractorDetailsFinalValidation, ContractorDetailsValidationTarget}
 import org.jsoup.Jsoup
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.{verify, when}
+import org.mockito.Mockito.{never, verify, when}
 import org.mockito.ArgumentCaptor
 import org.scalatestplus.mockito.MockitoSugar
 import pages.contractordetails.{ContractorDetailsValidationTargetPage, ContractorSchemePage, ContractorUtrPage, EnterContractorEmailAddressPage, SchemeNamePage}
@@ -438,17 +438,17 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
         (
           "monthly return",
           ContractorDetailsValidationTarget.FileMonthlyReturn,
-          routes.ContractorDetailsFinalValidationController.startFileMonthlyReturnWithId(cisId)
+          () => routes.ContractorDetailsFinalValidationController.startFileMonthlyReturnWithId(cisId)
         ),
         (
           "nil return",
           ContractorDetailsValidationTarget.FileNilReturn,
-          routes.ContractorDetailsFinalValidationController.startFileNilReturnWithId(cisId)
+          () => routes.ContractorDetailsFinalValidationController.startFileNilReturnWithId(cisId)
         ),
         (
           "verify subcontractors",
           ContractorDetailsValidationTarget.VerifySubcontractors,
-          routes.ContractorDetailsFinalValidationController.startVerifySubcontractorsWithId(cisId)
+          () => routes.ContractorDetailsFinalValidationController.startVerifySubcontractorsWithId(cisId)
         )
       ).foreach { case (journey, target, startRoute) =>
         s"must initialise a scoped $journey journey and redirect to review contractor details when validations fail" in {
@@ -473,7 +473,7 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
             val result =
               route(
                 application,
-                FakeRequest(GET, startRoute.url)
+                FakeRequest(GET, startRoute().url)
               ).value
 
             status(result) mustBe SEE_OTHER
@@ -505,6 +505,115 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
                 .onPageLoadWithId(generatedFlowId)
                 .url
           }
+        }
+      }
+
+      "onPageLoadWithId must redirect to journey recovery when the flow has no cisId" in {
+        val userAnswers =
+          emptyUserAnswers
+            .setOrException(
+              ContractorDetailsValidationTargetPage(id),
+              ContractorDetailsValidationTarget.FileMonthlyReturn
+            )
+
+        val mockFinalValidationService =
+          mock[ContractorDetailsFinalValidationService]
+
+        val application = app(userAnswers, mockFinalValidationService)
+
+        running(application) {
+          val result = route(
+            application,
+            FakeRequest(
+              GET,
+              routes.ContractorDetailsFinalValidationController
+                .onPageLoadWithId(flowId)
+                .url
+            )
+          ).value
+
+          status(result) mustBe SEE_OTHER
+
+          redirectLocation(result).value mustBe
+            controllers.routes.JourneyRecoveryController.onPageLoad().url
+
+          verify(mockFinalValidationService, never())
+            .validateWithId(any[UserAnswers], any[UUID])
+        }
+      }
+
+      "onPageLoadWithId must redirect to journey recovery when the flow's cisId is not authorised" in {
+        val userAnswers =
+          scopedAnswers(ContractorDetailsValidationTarget.FileMonthlyReturn)
+            .set(ContractorDetailsCisIdQuery(id), "otherClient")
+            .success
+            .value
+
+        val mockFinalValidationService =
+          mock[ContractorDetailsFinalValidationService]
+
+        val application = app(userAnswers, mockFinalValidationService)
+
+        running(application) {
+          val result = route(
+            application,
+            FakeRequest(
+              GET,
+              routes.ContractorDetailsFinalValidationController
+                .onPageLoadWithId(flowId)
+                .url
+            )
+          ).value
+
+          status(result) mustBe SEE_OTHER
+
+          redirectLocation(result).value mustBe
+            controllers.routes.JourneyRecoveryController.onPageLoad().url
+
+          verify(mockFinalValidationService, never())
+            .validateWithId(any[UserAnswers], any[UUID])
+        }
+      }
+
+      "onContinueWithId must not update the scheme when the flow's cisId is not authorised" in {
+        val userAnswers =
+          scopedAnswers(ContractorDetailsValidationTarget.FileMonthlyReturn)
+            .set(ContractorDetailsCisIdQuery(id), "otherClient")
+            .success
+            .value
+
+        val mockFinalValidationService =
+          mock[ContractorDetailsFinalValidationService]
+
+        when(mockFinalValidationService.validateWithId(any[UserAnswers], any[UUID]))
+          .thenReturn(ContractorDetailsFinalValidation(true, true, true))
+
+        val application = app(userAnswers, mockFinalValidationService)
+
+        running(application) {
+          val result = route(
+            application,
+            FakeRequest(
+              GET,
+              routes.ContractorDetailsFinalValidationController
+                .onContinueWithId(flowId)
+                .url
+            )
+          ).value
+
+          status(result) mustBe SEE_OTHER
+
+          redirectLocation(result).value mustBe
+            controllers.routes.JourneyRecoveryController.onPageLoad().url
+
+          verify(mockFinalValidationService, never())
+            .validateWithId(any[UserAnswers], any[UUID])
+
+          verify(mockFinalValidationService, never())
+            .updateSchemeFromAnswersWithId(
+              any[UserAnswers],
+              any[UUID]
+            )(any[HeaderCarrier])
         }
       }
 

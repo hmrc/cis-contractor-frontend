@@ -302,8 +302,8 @@ class ContractorDetailsNavigatorSpec extends SpecBase {
             )
 
         navigator.nextPage(ContractorUtrPage(id), NormalMode, userAnswers) mustBe
-          contractorDetailsRoutes.ManageContractorDetailsController
-            .onPageLoadWithId(flowId)
+          contractorDetailsRoutes.AddSchemeNameYesNoController
+            .onPageLoadWithId(flowId, NormalMode)
       }
     }
 

@@ -29,6 +29,7 @@ import uk.gov.hmrc.http.HeaderCarrier
 import java.util.UUID
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 @Singleton
 class ContractorDetailsFinalValidationService @Inject() (
@@ -50,15 +51,25 @@ class ContractorDetailsFinalValidationService @Inject() (
     target: ContractorDetailsValidationTarget,
     subJourneyId: Option[String]
   )(implicit hc: HeaderCarrier): Future[(UserAnswers, ContractorDetailsFinalValidation)] =
-    val cisId =
-      subJourneyId.map(id => userAnswers.get(VerifyCisIdQuery(id))).getOrElse(userAnswers.get(CisIdQuery))
-
-    for {
-      instanceId <- required(cisId, "CisIdQuery not found in session data")
-      scheme     <- contractorDetailsService.getScheme(instanceId)
-      updated    <- Future.fromTry(populate(userAnswers, target, scheme))
-      _          <- sessionRepository.set(updated)
-    } yield (updated, validate(updated))
+    subJourneyId match {
+      case Some(id) =>
+        for {
+          flowId        <- Future.fromTry(Try(UUID.fromString(id)))
+          instanceId    <- required(
+                             userAnswers.get(VerifyCisIdQuery(id)),
+                             "VerifyCisIdQuery not found in session data for flow"
+                           )
+          scopedAnswers <- Future.fromTry(userAnswers.set(ContractorDetailsCisIdQuery(flowId.toString), instanceId))
+          result        <- refreshAndValidateWithId(scopedAnswers, target, flowId)
+        } yield result
+      case None =>
+        for {
+          instanceId <- required(userAnswers.get(CisIdQuery), "CisIdQuery not found in session data")
+          scheme     <- contractorDetailsService.getScheme(instanceId)
+          updated    <- Future.fromTry(populate(userAnswers, target, scheme))
+          _          <- sessionRepository.set(updated)
+        } yield (updated, validate(updated))
+    }
 
   def refreshAndValidateWithId(
     userAnswers: UserAnswers,

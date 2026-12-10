@@ -24,10 +24,10 @@ import models.requests.{UpdateSchemeRequest, UpdateSchemeVersionRequest}
 import models.response.UpdateSchemeVersionResponse
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
-import org.mockito.Mockito.{verify, when}
+import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import queries.{CisIdQuery, ContractorDetailsCisIdQuery}
-import pages.contractordetails.{AddEmailAddressYesNoPage, AddSchemeNameYesNoPage, ContractorSchemePage, ContractorUtrPage, EnterContractorEmailAddressPage, SchemeNamePage}
+import queries.*
+import pages.contractordetails.*
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -167,6 +167,151 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
       validation.utrComplete mustBe false
       validation.schemeNameComplete mustBe true
       validation.emailComplete mustBe true
+    }
+  }
+
+  "refreshAndValidate for a scoped verification journey" - {
+
+    "must populate scoped contractor details using the verify cisId without changing other journeys" in {
+      val mockContractorDetailsService = mock[ContractorDetailsService]
+      val mockSessionRepository = mock[SessionRepository]
+      val flowId = UUID.randomUUID().toString
+      val otherFlowId = UUID.randomUUID().toString
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(CisIdQuery, "legacyClientCisId")
+          .success
+          .value
+          .set(VerifyCisIdQuery(flowId), "cisId")
+          .success
+          .value
+          .set(SchemeNamePage, "Legacy Scheme")
+          .success
+          .value
+          .set(ContractorDetailsCisIdQuery(otherFlowId), "otherClientCisId")
+          .success
+          .value
+          .set(SchemeNamePage(otherFlowId), "Other Scheme")
+          .success
+          .value
+
+      when(mockContractorDetailsService.getScheme(eqTo("cisId"))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(scheme))
+
+      when(mockSessionRepository.set(any()))
+        .thenReturn(Future.successful(true))
+
+      val (updatedAnswers, validation) =
+        service(mockContractorDetailsService, mockSessionRepository)
+          .refreshAndValidate(
+            userAnswers,
+            ContractorDetailsValidationTarget.VerifySubcontractors,
+            Some(flowId)
+          )
+          .futureValue
+
+      updatedAnswers.get(VerifyCisIdQuery(flowId)) mustBe Some("cisId")
+      updatedAnswers.get(ContractorDetailsCisIdQuery(flowId)) mustBe Some("cisId")
+      updatedAnswers.get(ContractorSchemePage(flowId)) mustBe Some(scheme)
+      updatedAnswers.get(ContractorDetailsValidationTargetPage(flowId)) mustBe
+        Some(ContractorDetailsValidationTarget.VerifySubcontractors)
+
+      updatedAnswers.get(ContractorUtrPage(flowId)) mustBe Some("5860920998")
+      updatedAnswers.get(SchemeNamePage(flowId)) mustBe Some("Test Scheme")
+      updatedAnswers.get(AddSchemeNameYesNoPage(flowId)) mustBe Some(true)
+      updatedAnswers.get(EnterContractorEmailAddressPage(flowId)) mustBe Some("test@example.com")
+      updatedAnswers.get(AddEmailAddressYesNoPage(flowId)) mustBe Some(true)
+
+      updatedAnswers.get(CisIdQuery) mustBe Some("legacyClientCisId")
+      updatedAnswers.get(SchemeNamePage) mustBe Some("Legacy Scheme")
+      updatedAnswers.get(ContractorSchemePage) mustBe None
+      updatedAnswers.get(ContractorUtrPage) mustBe None
+      updatedAnswers.get(ContractorDetailsValidationTargetPage) mustBe None
+
+      updatedAnswers.get(ContractorDetailsCisIdQuery(otherFlowId)) mustBe
+        Some("otherClientCisId")
+      updatedAnswers.get(SchemeNamePage(otherFlowId)) mustBe Some("Other Scheme")
+
+      validation.allComplete mustBe true
+
+      verify(mockContractorDetailsService).getScheme(eqTo("cisId"))(any[HeaderCarrier])
+      verify(mockSessionRepository).set(updatedAnswers)
+    }
+
+    "must return incomplete validation when scoped contractor details are invalid" in {
+      val mockContractorDetailsService = mock[ContractorDetailsService]
+      val mockSessionRepository = mock[SessionRepository]
+      val flowId = UUID.randomUUID().toString
+
+      val invalidScheme =
+        scheme.copy(
+          utr = None,
+          name = Some("Invalid<>Scheme"),
+          emailAddress = Some("not-an-email")
+        )
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(VerifyCisIdQuery(flowId), "cisId")
+          .success
+          .value
+          .set(ContractorUtrPage, "5860920998")
+          .success
+          .value
+          .set(ContractorUtrPage(flowId), "5860920998")
+          .success
+          .value
+
+      when(mockContractorDetailsService.getScheme(eqTo("cisId"))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(invalidScheme))
+
+      when(mockSessionRepository.set(any()))
+        .thenReturn(Future.successful(true))
+
+      val (updatedAnswers, validation) =
+        service(mockContractorDetailsService, mockSessionRepository)
+          .refreshAndValidate(
+            userAnswers,
+            ContractorDetailsValidationTarget.VerifySubcontractors,
+            Some(flowId)
+          )
+          .futureValue
+
+      updatedAnswers.get(ContractorUtrPage(flowId)) mustBe None
+      updatedAnswers.get(ContractorUtrPage) mustBe Some("5860920998")
+
+      validation.utrComplete mustBe false
+      validation.schemeNameComplete mustBe false
+      validation.emailComplete mustBe false
+      validation.allComplete mustBe false
+    }
+
+    "must fail when the scoped verify cisId is missing even if the legacy cisId exists" in {
+      val mockContractorDetailsService = mock[ContractorDetailsService]
+      val mockSessionRepository = mock[SessionRepository]
+      val flowId = UUID.randomUUID().toString
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(CisIdQuery, "legacyClientCisId")
+          .success
+          .value
+
+      val result =
+        service(mockContractorDetailsService, mockSessionRepository)
+          .refreshAndValidate(
+            userAnswers,
+            ContractorDetailsValidationTarget.VerifySubcontractors,
+            Some(flowId)
+          )
+          .failed
+          .futureValue
+
+      result.getMessage must include("VerifyCisIdQuery not found")
+
+      verify(mockContractorDetailsService, never()).getScheme(any[String])(any[HeaderCarrier])
+      verify(mockSessionRepository, never()).set(any())
     }
   }
 
