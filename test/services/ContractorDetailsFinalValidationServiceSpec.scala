@@ -94,6 +94,31 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
       validation.allComplete mustBe true
     }
 
+    "must clear a flow id left by an earlier tab when a new validation starts" in {
+      val mockContractorDetailsService = mock[ContractorDetailsService]
+      val mockSessionRepository        = mock[SessionRepository]
+
+      when(mockContractorDetailsService.getScheme(eqTo("cisId"))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(scheme))
+      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(CisIdQuery, "cisId")
+          .success
+          .value
+          .set(ContractorDetailsValidationFlowIdPage, "11111111-1111-1111-1111-111111111111")
+          .success
+          .value
+
+      val (updatedAnswers, _) =
+        service(mockContractorDetailsService, mockSessionRepository)
+          .refreshAndValidate(userAnswers, ContractorDetailsValidationTarget.FileMonthlyReturn)
+          .futureValue
+
+      updatedAnswers.get(ContractorDetailsValidationFlowIdPage) mustBe None
+    }
+
     "must mark missing UTR and invalid optional details as incomplete" in {
       val mockContractorDetailsService = mock[ContractorDetailsService]
       val mockSessionRepository        = mock[SessionRepository]
@@ -171,6 +196,43 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
   }
 
   "refreshAndValidate for a scoped verification journey" - {
+
+    "must get the scheme using this tab's client when CisIdQuery is missing" in {
+      val mockContractorDetailsService = mock[ContractorDetailsService]
+      val mockSessionRepository        = mock[SessionRepository]
+
+      when(mockContractorDetailsService.getScheme(eqTo("cisId"))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(scheme))
+      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
+
+      val flowId      = "11111111-1111-1111-1111-111111111111"
+      val userAnswers = emptyUserAnswers.set(VerifyCisIdQuery(flowId), "cisId").success.value
+
+      val (updatedAnswers, validation) =
+        service(mockContractorDetailsService, mockSessionRepository)
+          .refreshAndValidate(
+            userAnswers,
+            ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors,
+            Some(flowId)
+          )
+          .futureValue
+
+      updatedAnswers.get(VerifyCisIdQuery(flowId)) mustBe Some("cisId")
+      updatedAnswers.get(ContractorDetailsCisIdQuery(flowId)) mustBe Some("cisId")
+      updatedAnswers.get(ContractorSchemePage(flowId)) mustBe Some(scheme)
+      updatedAnswers.get(ContractorDetailsValidationTargetPage(flowId)) mustBe
+        Some(ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors)
+
+      updatedAnswers.get(CisIdQuery) mustBe None
+      updatedAnswers.get(ContractorSchemePage) mustBe None
+      updatedAnswers.get(ContractorDetailsValidationTargetPage) mustBe None
+      updatedAnswers.get(ContractorDetailsValidationFlowIdPage) mustBe None
+
+      validation.allComplete mustBe true
+
+      verify(mockContractorDetailsService).getScheme(eqTo("cisId"))(any[HeaderCarrier])
+      verify(mockSessionRepository).set(updatedAnswers)
+    }
 
     "must populate scoped contractor details using the verify cisId without changing other journeys" in {
       val mockContractorDetailsService = mock[ContractorDetailsService]

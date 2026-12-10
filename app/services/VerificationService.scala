@@ -342,7 +342,6 @@ class VerificationService @Inject() (
   )(implicit hc: HeaderCarrier): Future[DeleteVerificationResponse] =
     deleteVerification(userAnswers, verificationResourceRef, None)
 
-  // DTR-9569 deleteVerification ID overload
   def deleteVerification(
     userAnswers: UserAnswers,
     verificationResourceRef: Long,
@@ -372,7 +371,6 @@ class VerificationService @Inject() (
       subJourneyId.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
     val readinessPage =
       subJourneyId.map(VerificationBatchReadinessPage.apply).getOrElse(VerificationBatchReadinessPage)
-
     userAnswers
       .get(currentPage)
       .map { batch =>
@@ -411,6 +409,7 @@ class VerificationService @Inject() (
       subJourneyId.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
     for {
       latestUa          <- getCurrentVerificationBatch(request.userAnswers, subJourneyId)
+      _                 <- requireOpenVerificationBatch(latestUa, subJourneyId)
       chrisRequest      <- buildChrisVerificationRequest(latestUa, subJourneyId)
       existingSubmission = latestUa.get(currentPage).flatMap(_.submission)
       isResubmission     = existingSubmission.isDefined
@@ -499,6 +498,20 @@ class VerificationService @Inject() (
     request: CreateSubmissionForVerificationRequest
   )(implicit hc: HeaderCarrier): Future[CreateSubmissionForVerificationResponse] =
     cisConnector.createSubmissionForVerification(request)
+
+  private def requireOpenVerificationBatch(
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
+  ): Future[Unit] = {
+    val currentPage =
+      subJourneyId.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
+    userAnswers.get(currentPage) match {
+      case Some(response) if response.verificationBatch.isEmpty =>
+        Future.failed(new MissingOpenVerificationBatchException)
+      case _                                                    =>
+        Future.successful(())
+    }
+  }
 
   private def buildChrisVerificationRequest(
     ua: UserAnswers,
@@ -882,3 +895,5 @@ class VerificationService @Inject() (
       _            <- sessionRepository.set(afterNewest)
     } yield afterNewest
 }
+
+final class MissingOpenVerificationBatchException extends RuntimeException("Verification batch not found")

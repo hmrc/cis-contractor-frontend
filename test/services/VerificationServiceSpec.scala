@@ -728,6 +728,38 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
       verify(mockRepo, never()).set(any[UserAnswers])
       verifyNoMoreInteractions(mockConnector)
     }
+
+    "must store the last submitted verification batch under the nested page when a sub journey id is provided" in {
+      val mockConnector = mock[ConstructionIndustrySchemeConnector]
+      val mockRepo      = mock[SessionRepository]
+      val service       = buildService(mockConnector, mockRepo)
+      val subJourneyId  = "11111111-1111-1111-1111-111111111111"
+
+      val ua =
+        emptyUserAnswers
+          .set(VerifyCisIdQuery(subJourneyId), instanceId)
+          .success
+          .value
+
+      when(mockConnector.getLastSubmittedVerificationBatch(eqTo(instanceId))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(response))
+
+      when(mockRepo.set(any[UserAnswers]))
+        .thenReturn(Future.successful(true))
+
+      val result = service.getLastSubmittedVerificationBatch(ua, Some(subJourneyId)).futureValue
+
+      result.get(LastSubmittedVerificationBatchResponsePage(subJourneyId)) mustBe Some(response)
+      result.get(LastSubmittedVerificationBatchResponsePage) mustBe None
+
+      verify(mockConnector).getLastSubmittedVerificationBatch(eqTo(instanceId))(any[HeaderCarrier])
+      verify(mockRepo).set(
+        org.mockito.ArgumentMatchers.argThat { (saved: UserAnswers) =>
+          saved.get(LastSubmittedVerificationBatchResponsePage(subJourneyId)).contains(response)
+        }
+      )
+      verifyNoMoreInteractions(mockConnector)
+    }
   }
 
   "VerificationService.createVerificationBatchAndVerifications" - {
@@ -1444,6 +1476,108 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
       verify(mockConnector, never()).submitVerificationToChris(any[Long], any[ChrisVerificationRequest])(
         any[HeaderCarrier]
       )
+    }
+
+    "must fail before building the CHRIS request when the current batch has no verification batch" in {
+      val mockConnector      = mock[ConstructionIndustrySchemeConnector]
+      val mockRepo           = mock[SessionRepository]
+      val mockRequestBuilder = mock[ChrisVerificationRequestBuilder]
+      val service            = buildService(mockConnector, mockRepo, requestBuilder = mockRequestBuilder)
+
+      val currentBatch =
+        GetCurrentVerificationBatchResponse(
+          subcontractors = Seq(currentSubcontractor(10L, Some(1L))),
+          verificationBatch = None,
+          verifications = Seq.empty,
+          submission = None
+        )
+
+      val ua =
+        emptyUserAnswers
+          .set(CisIdQuery, instanceId)
+          .success
+          .value
+          .set(CurrentVerificationBatchResponsePage, currentBatch)
+          .success
+          .value
+
+      implicit val request: DataRequest[AnyContent] =
+        DataRequest(
+          request = FakeRequest(),
+          userId = "user-id",
+          userAnswers = ua,
+          employerReference = Some(EmployerReference("123", "AB456"))
+        )
+
+      when(mockConnector.getCurrentVerificationBatch(eqTo(instanceId))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(currentBatch))
+      when(mockRepo.set(any[UserAnswers])).thenReturn(Future.successful(true))
+
+      val failure = recoverToExceptionIf[MissingOpenVerificationBatchException] {
+        service.createSubmitAndPersistVerificationSubmission
+      }.futureValue
+
+      failure.getMessage mustBe "Verification batch not found"
+      verify(mockRequestBuilder, never()).build(
+        any[UserAnswers],
+        any[Boolean],
+        any[EmployerReference],
+        any[Option[String]]
+      )(any[HeaderCarrier], any[Messages])
+      verify(mockConnector, never()).createSubmissionForVerification(any[CreateSubmissionForVerificationRequest])(
+        any[HeaderCarrier]
+      )
+      verify(mockConnector, never()).submitVerificationToChris(any[Long], any[ChrisVerificationRequest])(
+        any[HeaderCarrier]
+      )
+    }
+
+    "must fail before building the CHRIS request when this tab's current batch has no verification batch" in {
+      val mockConnector      = mock[ConstructionIndustrySchemeConnector]
+      val mockRepo           = mock[SessionRepository]
+      val mockRequestBuilder = mock[ChrisVerificationRequestBuilder]
+      val service            = buildService(mockConnector, mockRepo, requestBuilder = mockRequestBuilder)
+      val subJourneyId       = "11111111-1111-1111-1111-111111111111"
+
+      val currentBatch =
+        GetCurrentVerificationBatchResponse(
+          subcontractors = Seq(currentSubcontractor(10L, Some(1L))),
+          verificationBatch = None,
+          verifications = Seq.empty,
+          submission = None
+        )
+
+      val ua =
+        emptyUserAnswers
+          .set(VerifyCisIdQuery(subJourneyId), instanceId)
+          .success
+          .value
+          .set(CurrentVerificationBatchResponsePage(subJourneyId), currentBatch)
+          .success
+          .value
+
+      implicit val request: DataRequest[AnyContent] =
+        DataRequest(
+          request = FakeRequest(),
+          userId = "user-id",
+          userAnswers = ua,
+          employerReference = Some(EmployerReference("123", "AB456"))
+        )
+
+      when(mockConnector.getCurrentVerificationBatch(eqTo(instanceId))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(currentBatch))
+      when(mockRepo.set(any[UserAnswers])).thenReturn(Future.successful(true))
+
+      recoverToExceptionIf[MissingOpenVerificationBatchException] {
+        service.createSubmitAndPersistVerificationSubmission(Some(subJourneyId))
+      }.futureValue.getMessage mustBe "Verification batch not found"
+
+      verify(mockRequestBuilder, never()).build(
+        any[UserAnswers],
+        any[Boolean],
+        any[EmployerReference],
+        any[Option[String]]
+      )(any[HeaderCarrier], any[Messages])
     }
 
     "must set agentId to the agent reference when the user is an agent" in {

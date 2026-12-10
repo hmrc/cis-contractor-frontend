@@ -56,9 +56,9 @@ class ContractorDetailsFinalValidationService @Inject() (
         for {
           flowId        <- Future.fromTry(Try(UUID.fromString(id)))
           instanceId    <- required(
-                             userAnswers.get(VerifyCisIdQuery(id)),
-                             "VerifyCisIdQuery not found in session data for flow"
-                           )
+            userAnswers.get(VerifyCisIdQuery(id)),
+            "VerifyCisIdQuery not found in session data for flow"
+          )
           scopedAnswers <- Future.fromTry(userAnswers.set(ContractorDetailsCisIdQuery(flowId.toString), instanceId))
           result        <- refreshAndValidateWithId(scopedAnswers, target, flowId)
         } yield result
@@ -78,15 +78,15 @@ class ContractorDetailsFinalValidationService @Inject() (
   )(implicit hc: HeaderCarrier): Future[(UserAnswers, ContractorDetailsFinalValidation)] =
     for {
       instanceId <- required(
-                      userAnswers.get(ContractorDetailsCisIdQuery(flowId.toString)),
-                      "ContractorDetailsCisIdQuery not found in session data for flow"
-                    )
+        userAnswers.get(ContractorDetailsCisIdQuery(flowId.toString)),
+        "ContractorDetailsCisIdQuery not found in session data for flow"
+      )
 
       scheme <- contractorDetailsService.getScheme(instanceId)
 
       updated <- Future.fromTry(
-                   populateWithId(userAnswers, target, scheme, flowId)
-                 )
+        populateWithId(userAnswers, target, scheme, flowId)
+      )
 
       _ <- sessionRepository.set(updated)
 
@@ -104,37 +104,37 @@ class ContractorDetailsFinalValidationService @Inject() (
       ua1 <- userAnswers.set(ContractorSchemePage(id), scheme)
 
       ua2 <- ua1.set(
-               ContractorDetailsValidationTargetPage(id),
-               target
-             )
+        ContractorDetailsValidationTargetPage(id),
+        target
+      )
 
       ua3 <- setOptionalString(
-               ua2,
-               ContractorUtrPage(id),
-               scheme.utr
-             )
+        ua2,
+        ContractorUtrPage(id),
+        scheme.utr
+      )
 
       ua4 <- setOptionalString(
-               ua3,
-               SchemeNamePage(id),
-               scheme.name
-             )
+        ua3,
+        SchemeNamePage(id),
+        scheme.name
+      )
 
       ua5 <- ua4.set(
-               AddSchemeNameYesNoPage(id),
-               hasValue(scheme.name)
-             )
+        AddSchemeNameYesNoPage(id),
+        hasValue(scheme.name)
+      )
 
       ua6 <- setOptionalString(
-               ua5,
-               EnterContractorEmailAddressPage(id),
-               scheme.emailAddress
-             )
+        ua5,
+        EnterContractorEmailAddressPage(id),
+        scheme.emailAddress
+      )
 
       ua7 <- ua6.set(
-               AddEmailAddressYesNoPage(id),
-               hasValue(scheme.emailAddress)
-             )
+        AddEmailAddressYesNoPage(id),
+        hasValue(scheme.emailAddress)
+      )
 
     } yield ua7
   }
@@ -206,39 +206,38 @@ class ContractorDetailsFinalValidationService @Inject() (
   )(implicit hc: HeaderCarrier): Future[Unit] =
     for {
       scheme <- required(
-                  userAnswers.get(contractorSchemePage),
-                  "ContractorSchemePage not found in session data"
-                )
+        userAnswers.get(contractorSchemePage),
+        "ContractorSchemePage not found in session data"
+      )
       _      <- if (validateAnswers(userAnswers, utrPage, schemeNamePage, emailPage).allComplete)
-                  Future.successful(())
-                else
-                  Future.failed(new RuntimeException("Contractor details final validations are incomplete"))
+        Future.successful(())
+      else
+        Future.failed(new RuntimeException("Contractor details final validations are incomplete"))
 
       versionResponse <- contractorDetailsService.updateSchemeVersion(
-                           UpdateSchemeVersionRequest(
-                             currentVersion = scheme.version.getOrElse(0),
-                             instanceId = scheme.instanceId
-                           )
-                         )
+        UpdateSchemeVersionRequest(
+          currentVersion = scheme.version.getOrElse(0),
+          instanceId = scheme.instanceId
+        )
+      )
 
       _ <- contractorDetailsService.updateScheme(
-             UpdateSchemeRequest(
-               schemeId = scheme.schemeId,
-               instanceId = scheme.instanceId,
-               taxOfficeNumber = scheme.taxOfficeNumber,
-               taxOfficeReference = scheme.taxOfficeReference,
-               accountsOfficeReference = scheme.accountsOfficeReference,
-               prePopCount = scheme.prePopCount.getOrElse(0),
-               prePopSuccessful = scheme.prePopSuccessful.getOrElse(""),
-               utr = userAnswers.get(utrPage).getOrElse(""),
-               name = userAnswers.get(schemeNamePage).getOrElse(""),
-               emailAddress = userAnswers.get(emailPage).getOrElse(""),
-               version = versionResponse.newVersion
-             )
-           )
+        UpdateSchemeRequest(
+          schemeId = scheme.schemeId,
+          instanceId = scheme.instanceId,
+          taxOfficeNumber = scheme.taxOfficeNumber,
+          taxOfficeReference = scheme.taxOfficeReference,
+          accountsOfficeReference = scheme.accountsOfficeReference,
+          prePopCount = scheme.prePopCount.getOrElse(0),
+          prePopSuccessful = scheme.prePopSuccessful.getOrElse(""),
+          utr = userAnswers.get(utrPage).getOrElse(""),
+          name = userAnswers.get(schemeNamePage).getOrElse(""),
+          emailAddress = userAnswers.get(emailPage).getOrElse(""),
+          version = versionResponse.newVersion
+        )
+      )
     } yield ()
 
-  // TODO: Migrate Contractor Final Validation to ID-scoped pages when that journey is delivered.
   private def populate(
     userAnswers: UserAnswers,
     target: ContractorDetailsValidationTarget,
@@ -252,7 +251,8 @@ class ContractorDetailsFinalValidationService @Inject() (
       ua5 <- ua4.set(AddSchemeNameYesNoPage, hasValue(scheme.name))
       ua6 <- setOptionalString(ua5, EnterContractorEmailAddressPage, scheme.emailAddress)
       ua7 <- ua6.set(AddEmailAddressYesNoPage, hasValue(scheme.emailAddress))
-    } yield ua7
+      ua8 <- ua7.remove(ContractorDetailsValidationFlowIdPage)
+    } yield ua8
 
   private def setOptionalString(
     userAnswers: UserAnswers,

@@ -305,6 +305,22 @@ class ContractorDetailsNavigatorSpec extends SpecBase {
           contractorDetailsRoutes.AddSchemeNameYesNoController
             .onPageLoadWithId(flowId, NormalMode)
       }
+
+      "must go to review contractor details with id from ContractorUtrPage for unmatched final validation" in {
+        val flowId =
+          java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val id     = flowId.toString
+
+        val userAnswers =
+          emptyUserAnswers.setOrException(
+            ContractorDetailsValidationTargetPage(id),
+            ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors
+          )
+
+        navigator.nextPage(ContractorUtrPage(id), NormalMode, userAnswers) mustBe
+          controllers.finalvalidations.routes.ContractorDetailsFinalValidationController
+            .onPageLoadWithId(flowId)
+      }
     }
 
     "in CheckMode" - {

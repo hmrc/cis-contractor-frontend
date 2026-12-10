@@ -29,7 +29,7 @@ import pages.contractordetails.{ContractorDetailsValidationTargetPage, Contracto
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.*
+import queries.{CisIdQuery, ContractorDetailsCisIdQuery}
 import repositories.SessionRepository
 import services.{CisManageService, ContractorDetailsFinalValidationService}
 import uk.gov.hmrc.http.HeaderCarrier
@@ -432,6 +432,78 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
       verify(mockFinalValidationService).updateSchemeFromAnswers(any[UserAnswers])(any[HeaderCarrier])
     }
 
+    "must render review contractor details for a GET with id" in {
+      val flowId      = UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val userAnswers =
+        emptyUserAnswers
+          .set(
+            ContractorDetailsValidationTargetPage(flowId.toString),
+            ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors
+          )
+          .success
+          .value
+          .set(ContractorDetailsCisIdQuery(flowId.toString), "AB12")
+          .success
+          .value
+
+      val mockFinalValidationService =
+        mock[ContractorDetailsFinalValidationService]
+
+      when(mockFinalValidationService.validateWithId(any[UserAnswers], any[UUID]))
+        .thenReturn(ContractorDetailsFinalValidation(true, true, true))
+
+      val application = app(userAnswers, mockFinalValidationService)
+
+      running(application) {
+        val result =
+          route(
+            application,
+            FakeRequest(GET, routes.ContractorDetailsFinalValidationController.onPageLoadWithId(flowId).url)
+          ).value
+
+        status(result) mustBe OK
+      }
+    }
+
+    "must update scheme and redirect to unmatched routing with id when final action is clicked" in {
+      val flowId      = UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val userAnswers =
+        emptyUserAnswers
+          .set(
+            ContractorDetailsValidationTargetPage(flowId.toString),
+            ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors
+          )
+          .success
+          .value
+          .set(ContractorDetailsCisIdQuery(flowId.toString), "AB12")
+          .success
+          .value
+
+      val mockFinalValidationService =
+        mock[ContractorDetailsFinalValidationService]
+
+      when(mockFinalValidationService.validateWithId(any[UserAnswers], any[UUID]))
+        .thenReturn(ContractorDetailsFinalValidation(true, true, true))
+      when(mockFinalValidationService.updateSchemeFromAnswersWithId(any[UserAnswers], any[UUID])(any[HeaderCarrier]))
+        .thenReturn(Future.successful(()))
+
+      val application = app(userAnswers, mockFinalValidationService)
+
+      running(application) {
+        val result =
+          route(
+            application,
+            FakeRequest(GET, routes.ContractorDetailsFinalValidationController.onContinueWithId(flowId).url)
+          ).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId(flowId).url
+      }
+
+      verify(mockFinalValidationService).updateSchemeFromAnswersWithId(any[UserAnswers], any[UUID])(any[HeaderCarrier])
+    }
+
     "ContractorDetailsFinalValidationController with id" - {
 
       Seq(
@@ -614,6 +686,27 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
               any[UserAnswers],
               any[UUID]
             )(any[HeaderCarrier])
+        }
+      }
+
+      "onPageLoadWithId must return OK when the flow's cisId is authorised" in {
+        val service = mock[ContractorDetailsFinalValidationService]
+        when(service.validateWithId(any[UserAnswers], any[UUID]))
+          .thenReturn(ContractorDetailsFinalValidation(true, true, true))
+
+        val application = app(
+          scopedAnswers(ContractorDetailsValidationTarget.FileMonthlyReturn),
+          service
+        )
+
+        running(application) {
+          val result =
+            route(
+              application,
+              FakeRequest(GET, routes.ContractorDetailsFinalValidationController.onPageLoadWithId(flowId).url)
+            ).value
+
+          status(result) mustBe OK
         }
       }
 
