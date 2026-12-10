@@ -1181,5 +1181,37 @@ class SubmissionSendingControllerSpec extends SpecBase with WithFakeCisTaxpayer 
             .url
       }
     }
+
+    "must redirect to this tab's departmental error page when poll returns DEPARTMENTAL_ERROR" in {
+      val mockService = mock[VerificationService]
+      mockPollResponseWithId(mockService, pollResponse(SubmissionStatus.DEPARTMENTAL_ERROR))
+
+      val application =
+        applicationWith(mockService, userAnswersWithNestedSubmissionDetails)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPollWithIdRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.VerifyDepartmentalErrorController.onPageLoadWithId(flowId).url
+      }
+    }
+
+    "must redirect to this tab's send error page when poll returns SEND_ERROR" in {
+      val mockService = mock[VerificationService]
+      mockPollResponseWithId(mockService, pollResponse(SubmissionStatus.SEND_ERROR))
+
+      val application =
+        applicationWith(mockService, userAnswersWithNestedSubmissionDetails)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPollWithIdRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.VerifySendErrorController.onPageLoadWithId(flowId).url
+      }
+    }
   }
 }

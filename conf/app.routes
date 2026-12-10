@@ -678,13 +678,16 @@ POST  /subcontractor/verify/no-new-subcontractors-to-verify/:flowId  controllers
 GET   /subcontractor/verify/no-new-subcontractors-to-verify  controllers.verify.VerifyYourSubcontractorsYesNoController.onPageLoad
 POST  /subcontractor/verify/no-new-subcontractors-to-verify  controllers.verify.VerifyYourSubcontractorsYesNoController.onSubmit
 
+GET   /subcontractor/verify/problem-with-verification-warning/:flowId  controllers.verify.VerifyDepartmentalErrorController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/problem-with-verification-warning  controllers.verify.VerifyDepartmentalErrorController.onPageLoad()
 
+GET   /subcontractor/verify/problem-with-verification-warning-submit-again/:flowId  controllers.verify.VerifyDepartmentalErrorSubmitAgainController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/problem-with-verification-warning-submit-again  controllers.verify.VerifyDepartmentalErrorSubmitAgainController.onPageLoad()
 
 GET   /subcontractor/verify/inactive-scheme-warning/:flowId  controllers.verify.InactiveSchemeWarningController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/inactive-scheme-warning  controllers.verify.InactiveSchemeWarningController.onPageLoad()
 
+GET   /subcontractor/verify/verification-not-submitted-warning/:flowId  controllers.verify.VerificationNotSubmittedWarningController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/verification-not-submitted-warning  controllers.verify.VerificationNotSubmittedWarningController.onPageLoad()
 
 GET   /subcontractor/verify/no-subcontractors-selected-warning/check-mode/:flowId  controllers.verify.NoSubcontractorsSelectedWarningController.onPageLoadCheckModeWithId(flowId: java.util.UUID)
@@ -697,6 +700,7 @@ GET   /subcontractor/verify/no-subcontractors-selected-warning             contr
 GET   /subcontractor/verify/verification-request-submitted/:flowId  controllers.verify.VerificationRequestSubmittedController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/verification-request-submitted  controllers.verify.VerificationRequestSubmittedController.onPageLoad()
 
+GET   /subcontractor/verify/verification-sent-not-received-warning/:flowId  controllers.verify.VerifySendErrorController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/verification-sent-not-received-warning  controllers.verify.VerifySendErrorController.onPageLoad()
 
 GET   /subcontractor/verify/check-your-answers/:flowId  controllers.verify.VerifyCheckYourAnswersController.onPageLoadWithId(flowId: java.util.UUID)
