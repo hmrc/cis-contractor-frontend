@@ -137,9 +137,17 @@ class CompanyCrnController @Inject() (
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
-      val id = flowId.toString
-      if (!request.userAnswers.get(CompanyCrnYesNoPage(id, namespace)).contains(true)) {
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      val id                = flowId.toString
+      val yesOrNoPage       = CompanyCrnYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      if (!yesOrNoPageOption.contains(true)) {
+        yesOrNoPageGuardService.yesOrNoPageRoute(
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()),
+          yesOrNoPageOption,
+          yesOrNoPage,
+          mode
+        )
       } else {
         SubcontractorNameDisplayHelper
           .getCompanyDisplayName(request.userAnswers, mode, id, namespace)
@@ -166,10 +174,20 @@ class CompanyCrnController @Inject() (
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.CompanyCrnController.onSubmitWithId(flowId, mode)
-      if (!request.userAnswers.get(CompanyCrnYesNoPage(id, namespace)).contains(true)) {
-        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+      val id                = flowId.toString
+      val submitAction      = routes.CompanyCrnController.onSubmitWithId(flowId, mode)
+      val yesOrNoPage       = CompanyCrnYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      if (!yesOrNoPageOption.contains(true)) {
+        Future.successful(
+          yesOrNoPageGuardService.yesOrNoPageRoute(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()),
+            yesOrNoPageOption,
+            yesOrNoPage,
+            mode
+          )
+        )
       } else {
         SubcontractorNameDisplayHelper
           .getCompanyDisplayName(request.userAnswers, mode, id, namespace)

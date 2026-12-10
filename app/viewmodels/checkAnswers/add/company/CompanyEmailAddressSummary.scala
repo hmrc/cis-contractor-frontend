@@ -18,7 +18,7 @@ package viewmodels.checkAnswers.add.company
 
 import models.info.company.CompanyAnswers
 import models.{CheckMode, Mode, UserAnswers}
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace
 import pages.add.company.CompanyEmailAddressPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -34,7 +34,7 @@ object CompanyEmailAddressSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(CompanyEmailAddressPage(id, AddSubcontractor)))
+      .map(id => answers.get(CompanyEmailAddressPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(CompanyEmailAddressPage))
       .map { answer =>
         SummaryListRowViewModel(

@@ -16,6 +16,7 @@
 
 package controllers.amend
 
+import models.JourneyNamespace.AmendSubcontractor
 import models.UserAnswers
 import models.amend.AmendJourneyType
 import models.response.SubcontractorResponse
@@ -63,5 +64,24 @@ object AmendControllerUtils {
 
       case None =>
         userAnswers.get(ShowVerificationDetailsPage).contains(true)
+    }
+
+  def isVerifiedForAmendJourney(
+    userAnswers: UserAnswers,
+    subJourneyId: String
+  ): Boolean =
+    userAnswers.get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor)) match {
+
+      case Some(AmendJourneyType.Standard) =>
+        userAnswers.get(ShowVerificationDetailsPage(subJourneyId, AmendSubcontractor)).contains(true)
+
+      case Some(AmendJourneyType.InsufficientInfo) =>
+        false
+
+      case Some(AmendJourneyType.UnmatchedInfo) =>
+        false
+
+      case None =>
+        userAnswers.get(ShowVerificationDetailsPage(subJourneyId, AmendSubcontractor)).contains(true)
     }
 }

@@ -16,7 +16,7 @@
 
 package controllers.verify
 
-import base.WithFakeCisTaxpayer
+import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import models.UserAnswers
 import models.contractordetails.{ContractorDetailsFinalValidation, ContractorDetailsValidationTarget}
@@ -24,25 +24,24 @@ import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSour
 import models.response.GetCurrentVerificationBatchResponse
 import models.*
 import org.mockito.ArgumentCaptor
-import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.{never, verify as mockVerify, when}
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
+import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar.mock
-import org.jsoup.Jsoup
 import pages.finalvalidation.{FinalValidationContextPage, VerifyFinalValidationSourcePage}
-import pages.verify.*
-import queries.VerifyCisIdQuery
+import pages.verify.{CurrentVerificationBatchResponsePage, VerificationBatchReadinessPage}
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.{ContractorDetailsFinalValidationService, ReviewInsufficientInfoService}
 import uk.gov.hmrc.http.HeaderCarrier
 import views.html.verify.ReviewInsufficientInfoSubcontractorsView
 
-import scala.concurrent.Future
 import java.util.UUID
+import scala.concurrent.Future
 
-class ReviewInsufficientInfoSubcontractorsControllerSpec extends WithFakeCisTaxpayer {
+class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with WithFakeCisTaxpayer {
 
   private lazy val endpointUrl =
     controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoad().url
@@ -145,46 +144,44 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends WithFakeCisTaxp
       .overrides(bind[ContractorDetailsFinalValidationService].toInstance(mockFinalValidationService))
   }
 
-  // Multi-tab
-  private val flowId  = UUID.fromString("11111111-1111-1111-1111-111111111111")
-  private val id      = flowId.toString
-  private val otherId = "22222222-2222-2222-2222-222222222222"
+  // ---- scoped (flowId) helpers -------------------------------------------------------------
 
-  // TODO DTR-9569: Restore when the scoped GET tests are enabled.
-  // private lazy val scopedEndpointUrl =
-  //   controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(flowId).url
+  private val flowId   = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val scopedId = flowId.toString
+  private val cisId    = "AB12"
 
-  private lazy val scopedSubmitAction =
-    controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onSubmitWithId(flowId)
+  private lazy val scopedPageUrl =
+    controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(flowId).url
 
-  private def scopedUserAnswers: UserAnswers =
-    emptyUserAnswers
-      .set(VerifyCisIdQuery(id), "AB12")
-      .success
-      .value
+  private lazy val scopedSubmitUrl =
+    controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onSubmitWithId(flowId).url
 
-  // TODO DTR-9569: Restore when the scoped contractor final validation service is available.
-  /*
+  private def answersWithVerifyCisId: UserAnswers =
+    emptyUserAnswers.set(VerifyCisIdQuery(scopedId), cisId).success.value
+
+  private def scopedAnswers(batch: GetCurrentVerificationBatchResponse): UserAnswers =
+    answersWithVerifyCisId.set(CurrentVerificationBatchResponsePage(scopedId), batch).success.value
+
   private def applicationWithScopedFinalValidation(
-    userAnswers: UserAnswers,
-    validation: ContractorDetailsFinalValidation = ContractorDetailsFinalValidation(true, true, true)
+    userAnswers: Option[UserAnswers],
+    validation: ContractorDetailsFinalValidation = ContractorDetailsFinalValidation(true, true, true),
+    mockFinalValidationService: ContractorDetailsFinalValidationService = mock[ContractorDetailsFinalValidationService]
   ) = {
-    val mockFinalValidationService = mock[ContractorDetailsFinalValidationService]
+    userAnswers.foreach { answers =>
+      when(
+        mockFinalValidationService.refreshAndValidate(
+          any[UserAnswers],
+          any[ContractorDetailsValidationTarget],
+          any[Option[String]]
+        )(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful((answers, validation))
+      )
+    }
 
-    when(
-      mockFinalValidationService.refreshAndValidate(
-        any[UserAnswers],
-        any[ContractorDetailsValidationTarget],
-        any[Option[String]]
-      )(any[HeaderCarrier])
-    ).thenReturn(
-      Future.successful((userAnswers, validation))
-    )
-
-    applicationBuilder(userAnswers = Some(userAnswers))
+    applicationBuilder(userAnswers = userAnswers)
       .overrides(bind[ContractorDetailsFinalValidationService].toInstance(mockFinalValidationService))
   }
-   */
 
   "ReviewInsufficientInfoSubcontractorsController" - {
 
@@ -373,219 +370,292 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends WithFakeCisTaxp
         savedAnswers.get(FinalValidationContextPage).value mustEqual FinalValidationContext.VerifySubcontractor
       }
     }
+  }
 
-    // Multi-tab
+  "ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId" - {
 
-    "must render the scoped ready batch and save readiness without modifying other journeys" in {
-      // TODO DTR-9569: Restore scoped GET and readiness isolation tests.
-      pending
+    "must return OK and the correct view for a GET" in {
 
-      /*
-      val userAnswers = scopedUserAnswers
-        .setOrException(CurrentVerificationBatchResponsePage(id), batchOf(readySub))
-        .setOrException(CurrentVerificationBatchResponsePage, batchOf(missingSub))
-        .setOrException(CurrentVerificationBatchResponsePage(otherId), batchOf(missingSub))
-        .setOrException(VerificationBatchReadinessPage, false)
-        .setOrException(VerificationBatchReadinessPage(otherId), false)
-
-      val mockSessionRepository = mock[SessionRepository]
-      val savedAnswersCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
-
-      when(mockSessionRepository.set(savedAnswersCaptor.capture())).thenReturn(Future.successful(true))
-
-      val application = applicationWithScopedFinalValidation(userAnswers)
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
-        .build()
+      val application =
+        applicationWithScopedFinalValidation(Some(scopedAnswers(batchOf(missingSub, readySub)))).build()
 
       running(application) {
-        val result = route(application, FakeRequest(GET, scopedEndpointUrl)).value
+        val request = FakeRequest(GET, scopedPageUrl)
+
+        val result = route(application, request).value
+
+        val service   = application.injector.instanceOf[ReviewInsufficientInfoService]
+        val view      = application.injector.instanceOf[ReviewInsufficientInfoSubcontractorsView]
+        val viewModel = service.buildViewModel(batchOf(missingSub, readySub), Some(scopedId))(messages(application)).get
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual
+          view(viewModel)(request, messages(application)).toString
+      }
+    }
+
+    "must show the missing subcontractor, the ready subcontractor and 'None provided'" in {
+
+      val application =
+        applicationWithScopedFinalValidation(Some(scopedAnswers(batchOf(missingSub, readySub)))).build()
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, scopedPageUrl)).value
 
         status(result) mustEqual OK
 
-        val document = Jsoup.parse(contentAsString(result))
-
-        document.getElementById("ready-table").text() must include("Acme Ltd")
-        document.getElementById("missing-information-table") mustBe null
-
-        document.select("form[method=POST]").attr("action") mustBe scopedSubmitAction.url
-
-        val savedAnswers = savedAnswersCaptor.getValue
-
-        savedAnswers.get(VerificationBatchReadinessPage(id)) mustBe Some(true)
-        savedAnswers.get(VerificationBatchReadinessPage) mustBe Some(false)
-        savedAnswers.get(VerificationBatchReadinessPage(otherId)) mustBe Some(false)
+        val body = contentAsString(result)
+        body must include("Brody, Martin")
+        body must include("Acme Ltd")
+        body must include("1234567890")
+        body must include(messages(application)("verify.reviewInsufficientInfo.noneProvided"))
       }
-       */
     }
 
-    "must save scoped readiness as false when the scoped batch contains missing information" in {
-      // TODO DTR-9569: Restore scoped GET and missing-information readiness tests.
-      pending
+    "must pass the flow id to refreshAndValidate" in {
 
-      /*
-      val userAnswers = scopedUserAnswers
-        .setOrException(CurrentVerificationBatchResponsePage(id), batchOf(missingSub, readySub))
-        .setOrException(CurrentVerificationBatchResponsePage, batchOf(readySub))
-        .setOrException(VerificationBatchReadinessPage, true)
-        .setOrException(VerificationBatchReadinessPage(otherId), true)
+      val mockFinalValidationService = mock[ContractorDetailsFinalValidationService]
 
-      val mockSessionRepository = mock[SessionRepository]
-      val savedAnswersCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
-
-      when(mockSessionRepository.set(savedAnswersCaptor.capture())).thenReturn(Future.successful(true))
-
-      val application = applicationWithScopedFinalValidation(userAnswers)
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
-        .build()
+      val application =
+        applicationWithScopedFinalValidation(
+          Some(scopedAnswers(batchOf(missingSub, readySub))),
+          mockFinalValidationService = mockFinalValidationService
+        ).build()
 
       running(application) {
-        val result = route(application, FakeRequest(GET, scopedEndpointUrl)).value
+        val result = route(application, FakeRequest(GET, scopedPageUrl)).value
 
         status(result) mustEqual OK
 
-        val document = Jsoup.parse(contentAsString(result))
-
-        document.getElementById("missing-information-table").text() must include("Brody, Martin")
-        document.getElementById("ready-table").text() must include("Acme Ltd")
-
-        document.select(s"form[action='${scopedSubmitAction.url}']").size() mustBe 0
-
-        val savedAnswers = savedAnswersCaptor.getValue
-
-        savedAnswers.get(VerificationBatchReadinessPage(id)) mustBe Some(false)
-        savedAnswers.get(VerificationBatchReadinessPage) mustBe Some(true)
-        savedAnswers.get(VerificationBatchReadinessPage(otherId)) mustBe Some(true)
+        verify(mockFinalValidationService).refreshAndValidate(
+          any[UserAnswers],
+          eqTo(ContractorDetailsValidationTarget.VerifySubcontractors),
+          eqTo(Some(scopedId))
+        )(any[HeaderCarrier])
       }
-       */
     }
 
-    "must redirect to scoped review contractor details when final contractor validations fail" in {
-      // TODO DTR-9569: Restore scoped Contractor Final Validation navigation and service integration.
-      pending
-
-      /*
-      val userAnswers = scopedUserAnswers
-        .setOrException(CurrentVerificationBatchResponsePage(id), batchOf(readySub))
-
-      val application = applicationWithScopedFinalValidation(
-        userAnswers,
-        ContractorDetailsFinalValidation(
-          utrComplete = false,
-          schemeNameComplete = true,
-          emailComplete = true
-        )
-      ).build()
-
-      running(application) {
-        val result = route(application, FakeRequest(GET, scopedEndpointUrl)).value
-
-        status(result) mustEqual SEE_OTHER
-
-        redirectLocation(result).value mustEqual
-          controllers.finalvalidations.routes.ContractorDetailsFinalValidationController
-            .onPageLoadWithId(flowId).url
-      }
-       */
-    }
-
-    "must redirect to Journey Recovery when the scoped current batch is missing but a legacy batch exists" in {
-      // TODO DTR-9569: Restore the scoped missing-batch test when the real scoped GET is available.
-      pending
-
-      /*
-      val userAnswers = scopedUserAnswers
-        .setOrException(CurrentVerificationBatchResponsePage, batchOf(readySub))
-        .setOrException(CurrentVerificationBatchResponsePage(otherId), batchOf(readySub))
-
-      val mockSessionRepository = mock[SessionRepository]
-
-      val application = applicationWithScopedFinalValidation(userAnswers)
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
-        .build()
-
-      running(application) {
-        val result = route(application, FakeRequest(GET, scopedEndpointUrl)).value
-
-        status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-
-        mockVerify(mockSessionRepository, never()).set(any[UserAnswers])
-      }
-       */
-    }
-
-    "must save scoped final validation metadata and continue without modifying other journeys" in {
-      val userAnswers = scopedUserAnswers
-        .setOrException(CurrentVerificationBatchResponsePage(id), batchOf(readySub))
-        .setOrException(FinalValidationContextPage, FinalValidationContext.MonthlyReturn)
-        .setOrException(
-          VerifyFinalValidationSourcePage,
-          VerifyFinalValidationSource.SelectSubcontractor
-        )
-        .setOrException(FinalValidationContextPage(otherId), FinalValidationContext.VerifySubcontractor)
-        .setOrException(
-          VerifyFinalValidationSourcePage(otherId),
-          VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
-        )
+    "must save batch readiness against the scoped page only" in {
 
       val mockSessionRepository = mock[SessionRepository]
       val savedAnswersCaptor    = ArgumentCaptor.forClass(classOf[UserAnswers])
-
       when(mockSessionRepository.set(savedAnswersCaptor.capture())).thenReturn(Future.successful(true))
 
-      val application = applicationBuilder(userAnswers = Some(userAnswers))
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
-        .build()
+      val application =
+        applicationWithScopedFinalValidation(Some(scopedAnswers(batchOf(readySub))))
+          .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+          .build()
 
       running(application) {
-        val result = route(application, FakeRequest(POST, scopedSubmitAction.url)).value
+        val result = route(application, FakeRequest(GET, scopedPageUrl)).value
 
-        status(result) mustEqual SEE_OTHER
+        status(result) mustEqual OK
 
-        redirectLocation(result).value mustEqual
-          controllers.verify.routes.ContinueVerificationSubmissionController
-            .onSubmitWithId(flowId)
-            .url
+        val service   = application.injector.instanceOf[ReviewInsufficientInfoService]
+        val viewModel = service.buildViewModel(batchOf(readySub))(messages(application)).get
 
         val savedAnswers = savedAnswersCaptor.getValue
-
-        savedAnswers.get(FinalValidationContextPage(id)) mustBe
-          Some(FinalValidationContext.VerifySubcontractor)
-
-        savedAnswers.get(VerifyFinalValidationSourcePage(id)) mustBe
-          Some(VerifyFinalValidationSource.ReviewInsufficientInfoSubcontractors)
-
-        savedAnswers.get(FinalValidationContextPage) mustBe
-          Some(FinalValidationContext.MonthlyReturn)
-
-        savedAnswers.get(VerifyFinalValidationSourcePage) mustBe
-          Some(VerifyFinalValidationSource.SelectSubcontractor)
-
-        savedAnswers.get(FinalValidationContextPage(otherId)) mustBe
-          Some(FinalValidationContext.VerifySubcontractor)
-
-        savedAnswers.get(VerifyFinalValidationSourcePage(otherId)) mustBe
-          Some(VerifyFinalValidationSource.ReviewUnmatchedSubcontractors)
+        savedAnswers.get(VerificationBatchReadinessPage(scopedId)).value mustEqual viewModel.allReady
+        savedAnswers.get(VerificationBatchReadinessPage) mustBe None
       }
     }
 
-    "must redirect to Journey Recovery without saving final validation metadata when the scoped CIS ID is missing" in {
-      val userAnswers = emptyUserAnswers
-        .setOrException(CurrentVerificationBatchResponsePage(id), batchOf(readySub))
+    "must redirect to Journey Recovery when only the legacy CurrentVerificationBatchResponsePage is present" in {
 
-      val mockSessionRepository = mock[SessionRepository]
+      val userAnswers =
+        answersWithVerifyCisId
+          .set(CurrentVerificationBatchResponsePage, batchOf(missingSub, readySub))
+          .success
+          .value
 
-      val application = applicationBuilder(userAnswers = Some(userAnswers))
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
-        .build()
+      val application = applicationWithScopedFinalValidation(Some(userAnswers)).build()
 
       running(application) {
-        val result = route(application, FakeRequest(POST, scopedSubmitAction.url)).value
+        val result = route(application, FakeRequest(GET, scopedPageUrl)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+
+    "must redirect to Journey Recovery when the scoped batch has no missing or ready subcontractors" in {
+
+      val application = applicationWithScopedFinalValidation(Some(scopedAnswers(batchOf()))).build()
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, scopedPageUrl)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+
+    "must redirect to Journey Recovery when no user answers are found" in {
+
+      val application = applicationWithScopedFinalValidation(None).build()
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, scopedPageUrl)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+
+    "must redirect to scoped ContractorDetailsFinalValidations when final contractor validations fail" in {
+
+      val application = applicationWithScopedFinalValidation(
+        Some(scopedAnswers(batchOf(missingSub, readySub))),
+        ContractorDetailsFinalValidation(utrComplete = false, schemeNameComplete = true, emailComplete = true)
+      ).build()
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, scopedPageUrl)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+        // TODO: replace with the final target assertion once ContractorDetailsFinalValidationController has an ID overload
+      }
+    }
+
+    "must redirect to Journey Recovery and not call refreshAndValidate when the verify cisId is missing for the flow id" in {
+
+      val mockFinalValidationService = mock[ContractorDetailsFinalValidationService]
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(CurrentVerificationBatchResponsePage(scopedId), batchOf(missingSub, readySub))
+          .success
+          .value
+
+      val application =
+        applicationWithScopedFinalValidation(
+          Some(userAnswers),
+          mockFinalValidationService = mockFinalValidationService
+        ).build()
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, scopedPageUrl)).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
 
-        mockVerify(mockSessionRepository, never()).set(any[UserAnswers])
+        verify(mockFinalValidationService, never()).refreshAndValidate(
+          any[UserAnswers],
+          any[ContractorDetailsValidationTarget],
+          any[Option[String]]
+        )(any[HeaderCarrier])
+      }
+    }
+
+    "must redirect to Journey Recovery and not call refreshAndValidate when only the add journey cisId is present for the flow id" in {
+
+      val mockFinalValidationService = mock[ContractorDetailsFinalValidationService]
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(CisIdQuery(scopedId, JourneyNamespace.AddSubcontractor), cisId)
+          .success
+          .value
+          .set(CurrentVerificationBatchResponsePage(scopedId), batchOf(missingSub, readySub))
+          .success
+          .value
+
+      val application =
+        applicationWithScopedFinalValidation(
+          Some(userAnswers),
+          mockFinalValidationService = mockFinalValidationService
+        ).build()
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, scopedPageUrl)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+
+        verify(mockFinalValidationService, never()).refreshAndValidate(
+          any[UserAnswers],
+          any[ContractorDetailsValidationTarget],
+          any[Option[String]]
+        )(any[HeaderCarrier])
+      }
+    }
+  }
+
+  "ReviewInsufficientInfoSubcontractorsController.onSubmitWithId" - {
+
+    "must set the scoped final validation source and context in session and redirect" in {
+
+      val mockSessionRepository = mock[SessionRepository]
+      val savedAnswersCaptor    = ArgumentCaptor.forClass(classOf[UserAnswers])
+      when(mockSessionRepository.set(savedAnswersCaptor.capture())).thenReturn(Future.successful(true))
+
+      val application =
+        applicationBuilder(userAnswers = Some(answersWithVerifyCisId))
+          .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+          .build()
+
+      running(application) {
+        val result = route(application, FakeRequest(POST, scopedSubmitUrl)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId).url
+
+        val savedAnswers = savedAnswersCaptor.getValue
+
+        savedAnswers
+          .get(VerifyFinalValidationSourcePage(scopedId))
+          .value mustEqual VerifyFinalValidationSource.ReviewInsufficientInfoSubcontractors
+        savedAnswers
+          .get(FinalValidationContextPage(scopedId))
+          .value mustEqual FinalValidationContext.VerifySubcontractor
+
+        savedAnswers.get(VerifyFinalValidationSourcePage) mustBe None
+        savedAnswers.get(FinalValidationContextPage) mustBe None
+      }
+    }
+
+    "must redirect to Journey Recovery and not save when the verify cisId is missing for the flow id" in {
+
+      val mockSessionRepository = mock[SessionRepository]
+      when(mockSessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
+
+      val application =
+        applicationBuilder(userAnswers = Some(emptyUserAnswers))
+          .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+          .build()
+
+      running(application) {
+        val result = route(application, FakeRequest(POST, scopedSubmitUrl)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe routes.JourneyRecoveryController.onPageLoad().url
+
+        verify(mockSessionRepository, never()).set(any[UserAnswers])
+      }
+    }
+
+    "must redirect to Journey Recovery and not save when only the add journey cisId is present for the flow id" in {
+
+      val mockSessionRepository = mock[SessionRepository]
+      when(mockSessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
+
+      val userAnswers =
+        emptyUserAnswers.set(CisIdQuery(scopedId, JourneyNamespace.AddSubcontractor), cisId).success.value
+
+      val application =
+        applicationBuilder(userAnswers = Some(userAnswers))
+          .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+          .build()
+
+      running(application) {
+        val result = route(application, FakeRequest(POST, scopedSubmitUrl)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe routes.JourneyRecoveryController.onPageLoad().url
+
+        verify(mockSessionRepository, never()).set(any[UserAnswers])
       }
     }
   }

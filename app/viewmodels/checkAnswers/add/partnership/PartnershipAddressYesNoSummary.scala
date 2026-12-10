@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers.add.partnership
 
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace
 import models.amend.partnership.AmendPartnershipRemoveDetail
 import models.info.partnership.PartnershipAnswers
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
@@ -25,6 +25,7 @@ import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 
 object PartnershipAddressYesNoSummary {
 
@@ -35,7 +36,7 @@ object PartnershipAddressYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(PartnershipAddressYesNoPage(id, AddSubcontractor)))
+      .map(id => answers.get(PartnershipAddressYesNoPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(PartnershipAddressYesNoPage))
       .map { answer =>
 
@@ -47,12 +48,20 @@ object PartnershipAddressYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
                   controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
                     .onPageLoad(AmendPartnershipRemoveDetail.Address.key)
-                    .url
-                else controllers.add.partnership.routes.PartnershipAddressYesNoController.onPageLoad(mode).url
+                else controllers.add.partnership.routes.PartnershipAddressYesNoController.onPageLoad(mode),
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.Address.key)
+                  else
+                    controllers.add.partnership.routes.PartnershipAddressYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("partnershipAddressYesNo.change.hidden"))

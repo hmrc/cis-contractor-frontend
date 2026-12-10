@@ -49,7 +49,6 @@ class ContinueVerificationSubmissionController @Inject() (
       continue(request.userAnswers, None)
     }
 
-  // Multi-tab
   def onSubmitWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>

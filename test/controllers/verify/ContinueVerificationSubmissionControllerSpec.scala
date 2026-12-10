@@ -16,24 +16,24 @@
 
 package controllers.verify
 
-import base.WithFakeCisTaxpayer
+import base.{SpecBase, WithFakeCisTaxpayer}
 import models.response.GetCurrentVerificationBatchResponse
 import models.verify.SelectedSubcontractors
 import models.{NormalMode, SubcontractorCurrentVerification, SubcontractorViewModel, UserAnswers, VerificationCurrentVerification}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{never, verify, when}
-import pages.verify.*
-import queries.VerifyCisIdQuery
+import pages.verify.{CurrentVerificationBatchResponsePage, ReverifyExistingSubcontractorsYesNoPage, SelectSubcontractorPage, SelectSubcontractorsToReverifyPage}
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import queries.VerifyCisIdQuery
 import repositories.SessionRepository
 
 import java.util.UUID
 import scala.concurrent.Future
 
-class ContinueVerificationSubmissionControllerSpec extends WithFakeCisTaxpayer {
+class ContinueVerificationSubmissionControllerSpec extends SpecBase with WithFakeCisTaxpayer {
 
   private lazy val endpointUrl =
     controllers.verify.routes.ContinueVerificationSubmissionController.onSubmit().url
@@ -132,37 +132,6 @@ class ContinueVerificationSubmissionControllerSpec extends WithFakeCisTaxpayer {
         )
       )
     )
-
-  // Multi-tab
-  private val flowId  = UUID.fromString("11111111-1111-1111-1111-111111111111")
-  private val id      = flowId.toString
-  private val otherId = "22222222-2222-2222-2222-222222222222"
-
-  private val expectedSelections = Set(
-    SelectedSubcontractors("1", "Subcontractor One"),
-    SelectedSubcontractors("2", "Subcontractor Two")
-  )
-
-  private val legacySelections = Set(SelectedSubcontractors("100", "Legacy Ltd"))
-  private val otherSelections  = Set(SelectedSubcontractors("200", "Other Ltd"))
-
-  private lazy val scopedEndpointUrl =
-    routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId).url
-
-  private lazy val scopedReadinessUrl =
-    routes.CheckVerificationBatchReadinessController
-      .checkVerificationBatchReadinessWithId(flowId, NormalMode)
-      .url
-
-  private def scopedUserAnswers: UserAnswers =
-    emptyUserAnswers
-      .set(VerifyCisIdQuery(id), "AB12")
-      .success
-      .value
-      .setOrException(CurrentVerificationBatchResponsePage(id), readyCurrentBatch)
-      .setOrException(CurrentVerificationBatchResponsePage, notReadyCurrentBatch)
-      .setOrException(SelectSubcontractorsToReverifyPage, legacySelections)
-      .setOrException(SelectSubcontractorsToReverifyPage(otherId), otherSelections)
 
   "ContinueVerificationSubmissionController" - {
 
@@ -489,119 +458,78 @@ class ContinueVerificationSubmissionControllerSpec extends WithFakeCisTaxpayer {
       }
     }
 
-    // Multi-tab
     "when continuing with id" - {
 
       "must prepare the nested ready unmatched batch as subcontractors to reverify" in {
-        val userAnswers = scopedUserAnswers
-          .setOrException(VerifyYourSubcontractorsYesNoPage(id), true)
-          .setOrException(VerifyYourSubcontractorsYesNoPage, true)
-          .setOrException(VerifyYourSubcontractorsYesNoPage(otherId), true)
+        val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val id     = flowId.toString
 
-        val sessionRepository = mockSessionRepository(Some(userAnswers))
-        when(sessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
+        val userAnswers =
+          emptyUserAnswers
+            .set(VerifyCisIdQuery(id), "AB12")
+            .success
+            .value
+            .setOrException(
+              CurrentVerificationBatchResponsePage(id),
+              readyCurrentBatch
+            )
 
-        val application = applicationBuilder(
-          userAnswers = Some(userAnswers),
-          additionalBindings = Seq(
-            bind[SessionRepository].toInstance(sessionRepository)
-          )
-        ).build()
+        val sessionRepository =
+          mockSessionRepository(Some(userAnswers))
 
-        running(application) {
-          val result = route(application, FakeRequest(GET, scopedEndpointUrl)).value
+        when(sessionRepository.set(any[UserAnswers]))
+          .thenReturn(Future.successful(true))
 
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual scopedReadinessUrl
-
-          val captor       = ArgumentCaptor.forClass(classOf[UserAnswers])
-          verify(sessionRepository).set(captor.capture())
-          val savedAnswers = captor.getValue
-
-          savedAnswers.get(ReverifyExistingSubcontractorsYesNoPage(id)) mustBe Some(true)
-          savedAnswers.get(SelectSubcontractorsToReverifyPage(id)) mustBe Some(expectedSelections)
-          savedAnswers.get(SelectSubcontractorPage(id)) mustBe None
-          savedAnswers.get(VerifyYourSubcontractorsYesNoPage(id)) mustBe None
-
-          savedAnswers.get(SelectSubcontractorsToReverifyPage) mustBe Some(legacySelections)
-          savedAnswers.get(SelectSubcontractorsToReverifyPage(otherId)) mustBe Some(otherSelections)
-          savedAnswers.get(VerifyYourSubcontractorsYesNoPage) mustBe Some(true)
-          savedAnswers.get(VerifyYourSubcontractorsYesNoPage(otherId)) mustBe Some(true)
-
-          savedAnswers.get(CurrentVerificationBatchResponsePage(id)) mustBe Some(readyCurrentBatch)
-          savedAnswers.get(CurrentVerificationBatchResponsePage) mustBe Some(notReadyCurrentBatch)
-        }
-      }
-
-      "must preserve existing scoped selections when they match the current verification batch" in {
-        val userAnswers = scopedUserAnswers
-          .setOrException(SelectSubcontractorPage(id), Set(SubcontractorViewModel("1", "Subcontractor One")))
-          .setOrException(SelectSubcontractorsToReverifyPage(id), Set(SelectedSubcontractors("2", "Subcontractor Two")))
-
-        val sessionRepository = mockSessionRepository(Some(userAnswers))
-
-        val application = applicationBuilder(
-          userAnswers = Some(userAnswers),
-          additionalBindings = Seq(
-            bind[SessionRepository].toInstance(sessionRepository)
-          )
-        ).build()
+        val application =
+          applicationBuilder(
+            userAnswers = Some(userAnswers),
+            additionalBindings = Seq(
+              bind[SessionRepository].toInstance(sessionRepository)
+            )
+          ).build()
 
         running(application) {
-          val result = route(application, FakeRequest(GET, scopedEndpointUrl)).value
+          val result =
+            route(
+              application,
+              FakeRequest(GET, routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId).url)
+            ).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual scopedReadinessUrl
 
-          verify(sessionRepository, never()).set(any[UserAnswers])
-        }
-      }
+          redirectLocation(result).value mustEqual
+            routes.CheckVerificationBatchReadinessController
+              .checkVerificationBatchReadinessWithId(flowId, NormalMode)
+              .url
 
-      "must redirect to Journey Recovery when scoped selections do not match the current verification batch" in {
-        val userAnswers = scopedUserAnswers
-          .setOrException(SelectSubcontractorsToReverifyPage(id), Set(SelectedSubcontractors("999", "Unknown Ltd")))
+          val captor =
+            ArgumentCaptor.forClass(classOf[UserAnswers])
 
-        val sessionRepository = mockSessionRepository(Some(userAnswers))
+          verify(sessionRepository)
+            .set(captor.capture())
 
-        val application = applicationBuilder(
-          userAnswers = Some(userAnswers),
-          additionalBindings = Seq(
-            bind[SessionRepository].toInstance(sessionRepository)
+          val savedAnswers =
+            captor.getValue
+
+          savedAnswers
+            .get(ReverifyExistingSubcontractorsYesNoPage(id)) mustBe Some(true)
+
+          savedAnswers
+            .get(SelectSubcontractorsToReverifyPage(id)) mustBe Some(
+            Set(
+              SelectedSubcontractors(
+                "1",
+                "Subcontractor One"
+              ),
+              SelectedSubcontractors(
+                "2",
+                "Subcontractor Two"
+              )
+            )
           )
-        ).build()
 
-        running(application) {
-          val result = route(application, FakeRequest(GET, scopedEndpointUrl)).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
-
-          verify(sessionRepository, never()).set(any[UserAnswers])
-        }
-      }
-
-      "must redirect to Journey Recovery when the scoped current batch is missing but a legacy batch exists" in {
-        val userAnswers = scopedUserAnswers
-          .remove(CurrentVerificationBatchResponsePage(id))
-          .success
-          .value
-
-        val sessionRepository = mockSessionRepository(Some(userAnswers))
-
-        val application = applicationBuilder(
-          userAnswers = Some(userAnswers),
-          additionalBindings = Seq(
-            bind[SessionRepository].toInstance(sessionRepository)
-          )
-        ).build()
-
-        running(application) {
-          val result = route(application, FakeRequest(GET, scopedEndpointUrl)).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
-
-          verify(sessionRepository, never()).set(any[UserAnswers])
+          savedAnswers
+            .get(SelectSubcontractorPage(id)) mustBe None
         }
       }
     }

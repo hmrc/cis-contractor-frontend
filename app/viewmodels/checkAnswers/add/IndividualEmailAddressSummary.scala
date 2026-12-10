@@ -16,8 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
-import models.JourneyNamespace.AddSubcontractor
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.IndividualEmailAddressPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -31,25 +30,34 @@ object IndividualEmailAddressSummary {
     answers: UserAnswers,
     mode: Mode = CheckMode,
     changeUrl: Option[String] = None,
-    subJourneyId: Option[String] = None
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
-    subJourneyId
-      .map(id => answers.get(IndividualEmailAddressPage(id, AddSubcontractor)))
-      .getOrElse(answers.get(IndividualEmailAddressPage))
-      .map { answer =>
-        SummaryListRowViewModel(
-          key = "individualEmailAddress.checkYourAnswersLabel",
-          value = ValueViewModel(answer),
-          actions = Seq(
-            ActionItemViewModel(
-              "site.change",
-              changeUrl.getOrElse(controllers.add.routes.IndividualEmailAddressController.onPageLoad(mode).url)
+
+    val individualEmailAddressPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(IndividualEmailAddressPage(id, namespace))
+      case _                           => answers.get(IndividualEmailAddressPage)
+    }
+
+    individualEmailAddressPage.map { answer =>
+      SummaryListRowViewModel(
+        key = "individualEmailAddress.checkYourAnswersLabel",
+        value = ValueViewModel(answer),
+        actions = Seq(
+          ActionItemViewModel(
+            "site.change",
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              controllers.add.routes.IndividualEmailAddressController.onPageLoad(mode),
+              flowId => controllers.add.routes.IndividualEmailAddressController.onPageLoadWithId(flowId, mode)
             )
-              .withVisuallyHiddenText(messages("individualEmailAddress.change.hidden"))
-              .withAttribute("id" -> "individual-email-address")
           )
+            .withVisuallyHiddenText(messages("individualEmailAddress.change.hidden"))
+            .withAttribute("id" -> "individual-email-address")
         )
-      }
+      )
+    }
 
   def row(
     answers: IndividualAnswers

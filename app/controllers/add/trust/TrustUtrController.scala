@@ -146,9 +146,17 @@ class TrustUtrController @Inject() (
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
-      val id = flowId.toString
-      if (!request.userAnswers.get(TrustUtrYesNoPage(id, namespace)).contains(true)) {
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      val id                = flowId.toString
+      val yesOrNoPage       = TrustUtrYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      if (!yesOrNoPageOption.contains(true)) {
+        yesOrNoPageGuardService.yesOrNoPageRoute(
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()),
+          yesOrNoPageOption,
+          yesOrNoPage,
+          mode
+        )
       } else {
         SubcontractorNameDisplayHelper
           .getTrustDisplayName(request.userAnswers, mode, id, namespace)
@@ -175,10 +183,20 @@ class TrustUtrController @Inject() (
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.TrustUtrController.onSubmitWithId(flowId, mode)
-      if (!request.userAnswers.get(TrustUtrYesNoPage(id, namespace)).contains(true)) {
-        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+      val id                = flowId.toString
+      val submitAction      = routes.TrustUtrController.onSubmitWithId(flowId, mode)
+      val yesOrNoPage       = TrustUtrYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      if (!yesOrNoPageOption.contains(true)) {
+        Future.successful(
+          yesOrNoPageGuardService.yesOrNoPageRoute(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()),
+            yesOrNoPageOption,
+            yesOrNoPage,
+            mode
+          )
+        )
       } else {
         SubcontractorNameDisplayHelper
           .getTrustDisplayName(request.userAnswers, mode, id, namespace)

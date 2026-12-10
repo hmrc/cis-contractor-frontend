@@ -18,12 +18,13 @@ package viewmodels.checkAnswers.add.trust
 
 import models.info.trust.TrustAnswers
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace
 import pages.add.trust.TrustUtrYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 
 object TrustUtrYesNoSummary {
 
@@ -34,7 +35,7 @@ object TrustUtrYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(TrustUtrYesNoPage(id, AddSubcontractor)))
+      .map(id => answers.get(TrustUtrYesNoPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(TrustUtrYesNoPage))
       .map { answer =>
 
@@ -46,10 +47,19 @@ object TrustUtrYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
-                  controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController.onPageLoad("utr").url
-                else controllers.add.trust.routes.TrustUtrYesNoController.onPageLoad(mode).url
+                  controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController.onPageLoad("utr")
+                else controllers.add.trust.routes.TrustUtrYesNoController.onPageLoad(mode),
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, "utr")
+                  else
+                    controllers.add.trust.routes.TrustUtrYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("trustUtrYesNo.change.hidden"))

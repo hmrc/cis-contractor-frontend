@@ -16,6 +16,7 @@
 
 package controllers.helpers
 
+import models.JourneyNamespace.AmendSubcontractor
 import models.{AmendMode, FinalValidationMode, JourneyNamespace, Mode, UserAnswers}
 import pages.QuestionPage
 import pages.add.company.CompanyNamePage
@@ -40,6 +41,17 @@ object SubcontractorNameDisplayHelper {
   def trustDisplayName(userAnswers: UserAnswers, mode: Mode)(implicit messages: Messages): String =
     userAnswers
       .get(TrustNamePage)
+      .map(_.trim)
+      .filter(_.nonEmpty)
+      .getOrElse {
+        if (mode == AmendMode || mode == FinalValidationMode) messages("verify.noName") else ""
+      }
+
+  def trustDisplayName(userAnswers: UserAnswers, mode: Mode, subJourneyId: String)(implicit
+    messages: Messages
+  ): String =
+    userAnswers
+      .get(TrustNamePage(subJourneyId, AmendSubcontractor))
       .map(_.trim)
       .filter(_.nonEmpty)
       .getOrElse {
@@ -81,15 +93,31 @@ object SubcontractorNameDisplayHelper {
   )(implicit messages: Messages): Option[String] =
     getDisplayName(userAnswers, mode, PartnershipNominatedPartnerNamePage(id, namespace))
 
-  def partnershipDisplayName(userAnswers: UserAnswers, mode: Mode)(implicit messages: Messages): String =
-    userAnswers
-      .get(PartnershipNamePage)
-      .map(_.trim)
-      .filter(_.nonEmpty)
-      .orElse(userAnswers.get(PartnershipNominatedPartnerNamePage).map(_.trim).filter(_.nonEmpty))
-      .getOrElse {
-        if (mode == AmendMode || mode == FinalValidationMode) messages("verify.noName") else ""
-      }
+  def partnershipDisplayName(userAnswers: UserAnswers, mode: Mode, subJourneyId: Option[String] = None)(implicit
+    messages: Messages
+  ): String =
+    subJourneyId match {
+      case Some(id) =>
+        userAnswers
+          .get(PartnershipNamePage(id, AmendSubcontractor))
+          .map(_.trim)
+          .filter(_.nonEmpty)
+          .orElse(
+            userAnswers.get(PartnershipNominatedPartnerNamePage(id, AmendSubcontractor)).map(_.trim).filter(_.nonEmpty)
+          )
+          .getOrElse {
+            if (mode == AmendMode || mode == FinalValidationMode) messages("verify.noName") else ""
+          }
+      case None     =>
+        userAnswers
+          .get(PartnershipNamePage)
+          .map(_.trim)
+          .filter(_.nonEmpty)
+          .orElse(userAnswers.get(PartnershipNominatedPartnerNamePage).map(_.trim).filter(_.nonEmpty))
+          .getOrElse {
+            if (mode == AmendMode || mode == FinalValidationMode) messages("verify.noName") else ""
+          }
+    }
 
   def getCompanyDisplayName(userAnswers: UserAnswers, mode: Mode)(implicit messages: Messages): Option[String] =
     getDisplayName(userAnswers, mode, CompanyNamePage)

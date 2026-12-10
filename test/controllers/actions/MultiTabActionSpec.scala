@@ -17,7 +17,7 @@
 package controllers.actions
 
 import base.SpecBase
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace.{AddSubcontractor, AmendSubcontractor}
 import models.{EmployerReference, UserAnswers}
 import models.requests.{DataRequest, IdentifierRequest}
 import models.response.CisTaxpayerResponse
@@ -27,7 +27,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import play.api.mvc.Results
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.{CisIdQuery, VerifyCisIdQuery}
+import queries.*
 import services.CisTaxpayerService
 
 import java.util.UUID
@@ -184,6 +184,44 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
     }
   }
 
+  "MultiTabAction.forContractorDetailsJourney" - {
+
+    "allows the request when cisId under the contractor details flowId is authorised" in {
+      val service = mock[CisTaxpayerService]
+      when(service.findForOrganisation(using any[IdentifierRequest[?]]()))
+        .thenReturn(Future.successful(taxpayer))
+
+      val answers =
+        emptyUserAnswers
+          .set(ContractorDetailsCisIdQuery(flowId.toString), cisId)
+          .success
+          .value
+
+      val result = new MultiTabAction(service)
+        .forContractorDetailsJourney(flowId)
+        .invokeBlock(
+          journeyRequest(answers),
+          _ => Future.successful(Results.Ok)
+        )
+
+      status(result) mustBe OK
+    }
+
+    "sends the user to Journey Recovery when cisId is missing under the contractor details flowId" in {
+      val service = mock[CisTaxpayerService]
+
+      val result = new MultiTabAction(service)
+        .forContractorDetailsJourney(flowId)
+        .invokeBlock(
+          journeyRequest(emptyUserAnswers),
+          _ => Future.successful(Results.Ok)
+        )
+
+      status(result) mustBe SEE_OTHER
+      redirectLocation(result) mustBe Some(controllers.routes.JourneyRecoveryController.onPageLoad().url)
+    }
+  }
+
   "MultiTabAction.forVerifyJourney" - {
 
     "allows the request when cisId under verify uuid is authorised" in {
@@ -191,7 +229,11 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
       when(service.findForOrganisation(using any[IdentifierRequest[?]]()))
         .thenReturn(Future.successful(taxpayer))
 
-      val answers = emptyUserAnswers.set(VerifyCisIdQuery(flowId.toString), cisId).success.value
+      val answers =
+        emptyUserAnswers
+          .set(VerifyCisIdQuery(flowId.toString), cisId)
+          .success
+          .value
 
       val result = new MultiTabAction(service)
         .forVerifyJourney(flowId)
@@ -205,7 +247,12 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
 
     "sends the user to Journey Recovery when add cisId is present but verify cisId is missing" in {
       val service = mock[CisTaxpayerService]
-      val answers = emptyUserAnswers.set(CisIdQuery(flowId.toString, AddSubcontractor), cisId).success.value
+
+      val answers =
+        emptyUserAnswers
+          .set(CisIdQuery(flowId.toString, AddSubcontractor), cisId)
+          .success
+          .value
 
       val result = new MultiTabAction(service)
         .forVerifyJourney(flowId)
@@ -217,5 +264,41 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
       status(result) mustBe SEE_OTHER
       redirectLocation(result) mustBe Some(controllers.routes.JourneyRecoveryController.onPageLoad().url)
     }
+  }
+
+  "MultiTabAction.forAmendJourney" - {
+
+    "allows the request when cisId under amend uuid is authorised" in {
+      val service = mock[CisTaxpayerService]
+      when(service.findForOrganisation(using any[IdentifierRequest[?]]()))
+        .thenReturn(Future.successful(taxpayer))
+
+      val answers = emptyUserAnswers.set(AmendCisIdQuery(flowId.toString), cisId).success.value
+
+      val result = new MultiTabAction(service)
+        .forJourney(flowId, AmendSubcontractor)
+        .invokeBlock(
+          journeyRequest(answers),
+          _ => Future.successful(Results.Ok)
+        )
+
+      status(result) mustBe OK
+    }
+
+    "sends the user to Journey Recovery when add cisId is present but amend cisId is missing" in {
+      val service = mock[CisTaxpayerService]
+      val answers = emptyUserAnswers.set(CisIdQuery(flowId.toString, AddSubcontractor), cisId).success.value
+
+      val result = new MultiTabAction(service)
+        .forJourney(flowId, AmendSubcontractor)
+        .invokeBlock(
+          journeyRequest(answers),
+          _ => Future.successful(Results.Ok)
+        )
+
+      status(result) mustBe SEE_OTHER
+      redirectLocation(result) mustBe Some(controllers.routes.JourneyRecoveryController.onPageLoad().url)
+    }
+
   }
 }

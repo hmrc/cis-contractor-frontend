@@ -17,6 +17,7 @@
 package controllers.add
 
 import controllers.actions.*
+import models.JourneyNamespace.AmendSubcontractor
 import models.address.Address
 import models.address.AddressLookupJourneyIdentifier.individualQuestionsAddress
 import models.{AmendMode, CheckMode, FinalValidationMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
@@ -40,6 +41,7 @@ class AddressOfSubcontractorController @Inject() (
   override protected val requireData: DataRequiredAction,
   override protected val sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   override protected val addressLookupService: AddressLookupService,
+  multiTabAction: MultiTabAction,
   subcontractorNameExtractor: SubcontractorNameExtractor,
   val controllerComponents: MessagesControllerComponents
 )(implicit override protected val executionContext: ExecutionContext)
@@ -87,6 +89,25 @@ class AddressOfSubcontractorController @Inject() (
         }
     }
 
+  def redirectToAmendAddressLookupWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val id = flowId.toString
+        (for {
+          ua <- Future.fromTry(request.userAnswers.set(AddressLookupAmendReturnQuery(id, AmendSubcontractor), true))
+          _  <- sessionRepository.set(ua)
+        } yield Redirect(
+          routes.AddressOfSubcontractorController.redirectToAddressLookupWithId(flowId, AmendMode, Some("change"))
+        ))
+          .recover { case ex =>
+            logger.error(
+              "[AddressOfSubcontractorController][redirectToAmendAddressLookupWithId] - failed to set amend flag",
+              ex
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+    }
+
   // Multi-tab
   override protected def addressPage(id: String, namespace: JourneyNamespace): Settable[Address] =
     AddressOfSubcontractorPage(id, namespace)
@@ -115,6 +136,8 @@ class AddressOfSubcontractorController @Inject() (
         routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode)
       case CheckMode           =>
         routes.CheckYourAnswersController.onPageLoadWithId(flowId)
+      case AmendMode           =>
+        controllers.amend.routes.AmendIndividualCheckYourAnswersController.onPageLoadWithId(flowId)
       case _                   =>
         controllers.routes.JourneyRecoveryController.onPageLoad()
     }
@@ -123,6 +146,8 @@ class AddressOfSubcontractorController @Inject() (
     mode match {
       case FinalValidationMode    =>
         controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case AmendMode              =>
+        controllers.amend.routes.AmendIndividualCheckYourAnswersController.onPageLoadWithId(flowId)
       case NormalMode | CheckMode =>
         routes.CheckYourAnswersController.onPageLoadWithId(flowId)
       case _                      =>

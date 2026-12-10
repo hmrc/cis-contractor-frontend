@@ -22,6 +22,7 @@ import controllers.helpers.SubcontractorNameDisplayHelper
 import models.address.Address
 import models.address.AddressLookupJourneyIdentifier.trustQuestionsAddress
 import models.*
+import models.JourneyNamespace.AmendSubcontractor
 import pages.add.trust.TrustAddressPage
 import play.api.Logging
 import play.api.i18n.{Messages, MessagesApi}
@@ -42,6 +43,7 @@ class TrustAddressController @Inject() (
   override protected val requireData: DataRequiredAction,
   override protected val sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   override protected val addressLookupService: AddressLookupService,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents
 )(implicit override protected val executionContext: ExecutionContext)
     extends AddressLookupJourneyController
@@ -92,6 +94,27 @@ class TrustAddressController @Inject() (
         }
     }
 
+  def redirectToAmendAddressLookupWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
+        (for {
+          ua <- Future.fromTry(
+                  request.userAnswers.set(AddressLookupAmendReturnQuery(subJourneyId, AmendSubcontractor), true)
+                )
+          _  <- sessionRepository.set(ua)
+        } yield Redirect(
+          routes.TrustAddressController.redirectToAddressLookupWithId(flowId, AmendMode, Some("change"))
+        ))
+          .recover { case ex =>
+            logger.error(
+              "[TrustAddressController][redirectToAmendAddressLookupWithId] - failed to set session data for amend",
+              ex
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+    }
+
   // Multi-tab
   override protected def addressPage(id: String, namespace: JourneyNamespace): Settable[Address] =
     TrustAddressPage(id, namespace)
@@ -118,6 +141,8 @@ class TrustAddressController @Inject() (
         routes.AddTrustContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode)
       case CheckMode           =>
         routes.TrustCheckYourAnswersController.onPageLoadWithId(flowId)
+      case AmendMode           =>
+        controllers.amend.trust.routes.AmendTrustCheckYourAnswersController.onPageLoadWithId(flowId)
       case _                   =>
         controllers.routes.JourneyRecoveryController.onPageLoad()
     }
@@ -126,6 +151,8 @@ class TrustAddressController @Inject() (
     mode match {
       case FinalValidationMode    =>
         controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case AmendMode              =>
+        controllers.amend.trust.routes.AmendTrustCheckYourAnswersController.onPageLoadWithId(flowId)
       case NormalMode | CheckMode =>
         routes.TrustCheckYourAnswersController.onPageLoadWithId(flowId)
       case _                      =>

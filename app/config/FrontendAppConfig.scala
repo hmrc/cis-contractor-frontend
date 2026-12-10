@@ -23,6 +23,7 @@ import play.api.mvc.RequestHeader
 
 import scala.io.Source
 import play.api.libs.json.Json
+import play.utils.UriEncoding
 
 import java.net.URLEncoder
 import java.util.UUID
@@ -78,6 +79,9 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   def manageSubcontractorsLandingUrl(cisId: String): String =
     s"$manageSubcontractorsLandingBaseUrl$cisId"
 
+  def retrieveSubcontractorListUrlForInstance(cisId: String): String =
+    s"$manageFrontendBaseUrl/subcontractors/$cisId/get-subcontractor-list"
+
   lazy val loginUrl: String                                  = configuration.get[String]("urls.login")
   lazy val loginContinueUrl: String                          = configuration.get[String]("urls.loginContinue")
   lazy val signOutUrl: String                                = configuration.get[String]("urls.signOut")
@@ -93,6 +97,9 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   lazy val findUtr: String                                   = configuration.get[String]("urls.findUtr")
   lazy val manageFrontendBaseUrl: String                     = configuration.get[String]("urls.manageFrontendBaseUrl")
   lazy val verificationHistoryUrl: String                    = s"$manageFrontendBaseUrl/verify/history/select-tax-year"
+  lazy val verificationHistoryBaseUrl: String                = s"$manageFrontendBaseUrl/verify/history/select-tax-year"
+  def verificationHistoryUrl(cisId: String): String          =
+    s"$verificationHistoryBaseUrl/${UriEncoding.encodePathSegment(cisId, "UTF-8")}"
   lazy val retrieveSubcontractorListUrl: String              = s"$manageFrontendBaseUrl/subcontractors/retrieve"
   lazy val subcontractorVerificationGuideUrl: String         = configuration.get[String]("urls.subcontractorVerificationGuide")
   lazy val contactHMRCUrl: String                            = configuration.get[String]("urls.contactHMRC")

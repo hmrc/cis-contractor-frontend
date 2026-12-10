@@ -18,6 +18,7 @@ package controllers.add.company
 
 import controllers.actions.*
 import controllers.add.AddressLookupJourneyController
+import models.JourneyNamespace.AmendSubcontractor
 import models.{AmendMode, CheckMode, FinalValidationMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
 import models.address.Address
 import models.address.AddressLookupJourneyIdentifier.companyQuestionsAddress
@@ -42,6 +43,7 @@ class CompanyAddressController @Inject() (
   override protected val requireData: DataRequiredAction,
   override protected val sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   override protected val addressLookupService: AddressLookupService,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents
 )(implicit override protected val executionContext: ExecutionContext)
     extends AddressLookupJourneyController
@@ -118,6 +120,8 @@ class CompanyAddressController @Inject() (
         routes.AddCompanyContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode)
       case CheckMode           =>
         routes.CompanyCheckYourAnswersController.onPageLoadWithId(flowId)
+      case AmendMode           =>
+        controllers.amend.company.routes.AmendCompanyCheckYourAnswersController.onPageLoadWithId(flowId)
       case _                   =>
         controllers.routes.JourneyRecoveryController.onPageLoad()
     }
@@ -126,9 +130,30 @@ class CompanyAddressController @Inject() (
     mode match {
       case FinalValidationMode    =>
         controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case AmendMode              =>
+        controllers.amend.company.routes.AmendCompanyCheckYourAnswersController.onPageLoadWithId(flowId)
       case NormalMode | CheckMode =>
         routes.CompanyCheckYourAnswersController.onPageLoadWithId(flowId)
       case _                      =>
         controllers.routes.JourneyRecoveryController.onPageLoad()
+    }
+
+  def redirectToAmendAddressLookupWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val id = flowId.toString
+        (for {
+          ua <- Future.fromTry(request.userAnswers.set(AddressLookupAmendReturnQuery(id, AmendSubcontractor), true))
+          _  <- sessionRepository.set(ua)
+        } yield Redirect(
+          routes.CompanyAddressController.redirectToAddressLookupWithId(flowId, AmendMode, Some("change"))
+        ))
+          .recover { case ex =>
+            logger.error(
+              "[CompanyAddressController][redirectToAmendAddressLookupWithId] - failed to set amend flag",
+              ex
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
     }
 }

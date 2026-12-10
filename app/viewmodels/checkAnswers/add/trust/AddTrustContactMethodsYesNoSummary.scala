@@ -18,12 +18,13 @@ package viewmodels.checkAnswers.add.trust
 
 import models.info.trust.TrustAnswers
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace
 import pages.add.trust.AddTrustContactMethodsYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 
 object AddTrustContactMethodsYesNoSummary {
 
@@ -34,7 +35,7 @@ object AddTrustContactMethodsYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(AddTrustContactMethodsYesNoPage(id, AddSubcontractor)))
+      .map(id => answers.get(AddTrustContactMethodsYesNoPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(AddTrustContactMethodsYesNoPage))
       .map { answer =>
 
@@ -46,10 +47,19 @@ object AddTrustContactMethodsYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
-                  controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController.onPageLoad("contact-details").url
-                else controllers.add.trust.routes.AddTrustContactMethodsYesNoController.onPageLoad(mode).url
+                  controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController.onPageLoad("contact-details")
+                else controllers.add.trust.routes.AddTrustContactMethodsYesNoController.onPageLoad(mode),
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.trust.routes.AmendTrustRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, "contact-details")
+                  else
+                    controllers.add.trust.routes.AddTrustContactMethodsYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("addTrustContactMethodsYesNo.change.hidden"))

@@ -20,6 +20,7 @@ import base.SpecBase
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.must.Matchers
 import play.api.libs.json.{JsPath, Json}
+import models.JourneyNamespace.AmendSubcontractor
 
 class AddressLookupAmendReturnQuerySpec extends AnyFreeSpec with Matchers with SpecBase {
 
@@ -91,6 +92,90 @@ class AddressLookupAmendReturnQuerySpec extends AnyFreeSpec with Matchers with S
         .value
 
       ua.get(AddressLookupAmendReturnQuery) mustBe None
+    }
+  }
+
+  "AddressLookupAmendReturnQuery with id" - {
+    val id        = "testId"
+    val namespace = AmendSubcontractor
+
+    "must have the correct JSON path" in {
+      AddressLookupAmendReturnQuery(
+        id,
+        namespace
+      ).path mustEqual (JsPath \ AmendSubcontractor.key \ id \ "addressLookupAmendReturn")
+    }
+
+    "must set the flag to true" in {
+      val ua = emptyUserAnswers
+        .set(AddressLookupAmendReturnQuery(id, AmendSubcontractor), true)
+        .success
+        .value
+
+      ua.data mustBe Json.obj(
+        AmendSubcontractor.key -> Json.obj(
+          id -> Json.obj("addressLookupAmendReturn" -> true)
+        )
+      )
+    }
+
+    "must set the flag to false" in {
+      val ua = emptyUserAnswers
+        .set(AddressLookupAmendReturnQuery(id, AmendSubcontractor), false)
+        .success
+        .value
+
+      ua.data mustBe Json.obj(
+        AmendSubcontractor.key -> Json.obj(
+          id -> Json.obj("addressLookupAmendReturn" -> false)
+        )
+      )
+    }
+
+    "must get the flag when set to true" in {
+      val ua = emptyUserAnswers
+        .set(AddressLookupAmendReturnQuery(id, AmendSubcontractor), true)
+        .success
+        .value
+
+      ua.get(AddressLookupAmendReturnQuery(id, AmendSubcontractor)) mustBe Some(true)
+    }
+
+    "must get the flag when set to false" in {
+      val ua = emptyUserAnswers
+        .set(AddressLookupAmendReturnQuery(id, AmendSubcontractor), false)
+        .success
+        .value
+
+      ua.get(AddressLookupAmendReturnQuery(id, AmendSubcontractor)) mustBe Some(false)
+    }
+
+    "must return None when the flag has not been set" in {
+      emptyUserAnswers.get(AddressLookupAmendReturnQuery(id, AmendSubcontractor)) mustBe None
+    }
+
+    "must overwrite an existing value" in {
+      val ua = emptyUserAnswers
+        .set(AddressLookupAmendReturnQuery(id, AmendSubcontractor), true)
+        .success
+        .value
+        .set(AddressLookupAmendReturnQuery(id, AmendSubcontractor), false)
+        .success
+        .value
+
+      ua.get(AddressLookupAmendReturnQuery(id, AmendSubcontractor)) mustBe Some(false)
+    }
+
+    "must remove the flag" in {
+      val ua = emptyUserAnswers
+        .set(AddressLookupAmendReturnQuery(id, AmendSubcontractor), true)
+        .success
+        .value
+        .remove(AddressLookupAmendReturnQuery(id, AmendSubcontractor))
+        .success
+        .value
+
+      ua.get(AddressLookupAmendReturnQuery(id, AmendSubcontractor)) mustBe None
     }
   }
 }

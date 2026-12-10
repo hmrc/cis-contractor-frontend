@@ -43,8 +43,9 @@ object CreateSubmissionForVerificationRequestBuilder {
     subJourneyId: Option[String]
   )(implicit messages: Messages): Either[String, CreateSubmissionForVerificationRequest] = {
     val cisId       = subJourneyId.map(id => ua.get(VerifyCisIdQuery(id))).getOrElse(ua.get(CisIdQuery))
-    val currentPage =
-      subJourneyId.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
+    val currentPage = subJourneyId
+      .map(CurrentVerificationBatchResponsePage.apply)
+      .getOrElse(CurrentVerificationBatchResponsePage)
 
     for {
       instanceId <- cisId.toRight("CisIdQuery not found")
