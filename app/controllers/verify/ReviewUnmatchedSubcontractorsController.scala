@@ -131,13 +131,13 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
               FinalValidationContext.VerifySubcontractor
             )
           )
-          withSource  <- Future.fromTry(
+          withSource <- Future.fromTry(
             withContext.set(
               VerifyFinalValidationSourcePage(id),
               VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
             )
           )
-          _           <- sessionRepository.set(withSource)
+          _ <- sessionRepository.set(withSource)
         } yield Redirect(
           controllers.verify.routes.ContinueVerificationSubmissionController
             .onSubmitWithId(flowId)

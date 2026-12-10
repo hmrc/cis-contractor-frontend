@@ -292,7 +292,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result  = route(application, request).value
+        val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
@@ -387,7 +387,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
         val view = application.injector.instanceOf[SelectSubcontractorView]
 
-        val allItems         = SubcontractorViewModel.checkboxItems(allSubs)
+        val allItems = SubcontractorViewModel.checkboxItems(allSubs)
         val paginationResult = paginationService.paginateCheckboxItems(allItems, 1)
 
         val result = route(application, request).value
@@ -1321,8 +1321,8 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
         running(application) {
           val request = FakeRequest(GET, scopedUrl())
-          val result  = route(application, request).value
-          val view    = application.injector.instanceOf[SelectSubcontractorView]
+          val result = route(application, request).value
+          val view = application.injector.instanceOf[SelectSubcontractorView]
 
           val paginationResult =
             paginationService.paginateCheckboxItems(

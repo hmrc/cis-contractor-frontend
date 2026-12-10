@@ -343,9 +343,6 @@ class SelectSubcontractorsToReverifyController @Inject() (
         val contextPage    = id.map(FinalValidationContextPage.apply).getOrElse(FinalValidationContextPage)
         val sourcePage     = id.map(VerifyFinalValidationSourcePage.apply).getOrElse(VerifyFinalValidationSourcePage)
 
-        val contextPage = id.map(FinalValidationContextPage.apply).getOrElse(FinalValidationContextPage)
-        val sourcePage  = id.map(VerifyFinalValidationSourcePage.apply).getOrElse(VerifyFinalValidationSourcePage)
-
         val allRows: Seq[SubcontractorReverifyRow] =
           request.userAnswers
             .get(rowsPage)

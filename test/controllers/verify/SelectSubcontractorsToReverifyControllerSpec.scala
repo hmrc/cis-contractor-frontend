@@ -205,7 +205,7 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
 
   private val scopedRow = reverifyRow("100", "ABC Ltd", "1234567890", "11 May 2020")
   private val legacyRow = scopedRow.copy(id = "200", name = "Legacy Ltd")
-  private val otherRow  = scopedRow.copy(id = "300", name = "Other Ltd")
+  private val otherRow = scopedRow.copy(id = "300", name = "Other Ltd")
 
   private def scopedUaWithFinalValidationMetadata: UserAnswers =
     answersWithVerifyCisId
@@ -2006,7 +2006,7 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
 
           val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
           verify(mockRepo).set(captor.capture())
-          val saved  = captor.getValue
+          val saved = captor.getValue
 
           saved.get(SubcontractorReverifyRowsPage(scopedId)).value.map(_.id) mustBe Seq("100")
           saved.get(SubcontractorReverifyRowsPage) mustBe Some(Seq(legacyRow))
@@ -2268,7 +2268,7 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
       Seq(NormalMode, CheckMode).foreach { mode =>
         s"must save the scoped Final Validation context and source in $mode" in {
           val mockRepo = repoReturningTrue
-          val app      = scopedApp(Some(scopedUaWithFinalValidationMetadata), mockRepo, useFakeNavigator = true)
+          val app = scopedApp(Some(scopedUaWithFinalValidationMetadata), mockRepo, useFakeNavigator = true)
 
           running(app) {
             val request = FakeRequest(POST, scopedSubmitUrl(mode = mode))
@@ -2281,7 +2281,7 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
 
             val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
             verify(mockRepo).set(captor.capture())
-            val saved  = captor.getValue
+            val saved = captor.getValue
 
             saved.get(SelectSubcontractorsToReverifyPage(scopedId)) mustBe Some(Set(SelectedSubcontractors("100", "ABC Ltd")))
             saved.get(FinalValidationContextPage(scopedId)) mustBe Some(FinalValidationContext.VerifySubcontractor)
@@ -2305,11 +2305,11 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
 
       "must return BadRequest when scoped selection is required even if legacy selections exist" in {
         val mockRepo = repoReturningTrue
-        val app      = scopedApp(Some(scopedUaWithFinalValidationMetadata), mockRepo)
+        val app = scopedApp(Some(scopedUaWithFinalValidationMetadata), mockRepo)
 
         running(app) {
           val request = FakeRequest(POST, scopedSubmitUrl()).withFormUrlEncodedBody()
-          val result  = route(app, request).value
+          val result = route(app, request).value
 
           status(result) mustBe BAD_REQUEST
           contentAsString(result) must include(messages("verify.selectSubcontractorsToReverify.error.required"))
