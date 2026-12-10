@@ -23,7 +23,7 @@ import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{atLeastOnce, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.contractordetails.{ContractorDetailsCheckAnswersTargetPage, ContractorDetailsValidationTargetPage, ContractorSchemePage}
+import pages.contractordetails.{ContractorDetailsCheckAnswersTargetPage, ContractorDetailsValidationFlowIdPage, ContractorDetailsValidationTargetPage, ContractorSchemePage}
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.FakeRequest
@@ -373,6 +373,9 @@ class ManageContractorDetailsControllerSpec extends SpecBase with WithFakeCisTax
           )
           .success
           .value
+          .set(ContractorDetailsValidationFlowIdPage, "11111111-1111-1111-1111-111111111111")
+          .success
+          .value
 
       when(
         mockContractorDetailsService.getScheme(eqTo("cisId"))(any())
@@ -425,6 +428,7 @@ class ManageContractorDetailsControllerSpec extends SpecBase with WithFakeCisTax
           userAnswersCaptor.getAllValues.asScala.last
 
         savedAnswers.get(ContractorDetailsValidationTargetPage) mustBe None
+        savedAnswers.get(ContractorDetailsValidationFlowIdPage) mustBe None
 
         savedAnswers.get(ContractorSchemePage) mustBe Some(schemeWithUtr)
       }

@@ -19,7 +19,6 @@ package controllers.verify
 import controllers.actions.*
 import models.UserAnswers
 import models.contractordetails.ContractorDetailsValidationTarget
-import pages.contractordetails.ContractorDetailsValidationFlowIdPage
 import pages.verify.LastSubmittedVerificationBatchResponsePage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
@@ -78,15 +77,9 @@ class ReviewUnmatchedSubcontractorsRoutingController @Inject() (
         .map(id => LastSubmittedVerificationBatchResponsePage(id.toString))
         .getOrElse(LastSubmittedVerificationBatchResponsePage)
 
-    val answersWithFlowId =
-      flowId
-        .map(id => userAnswers.set(ContractorDetailsValidationFlowIdPage, id.toString))
-        .getOrElse(userAnswers.remove(ContractorDetailsValidationFlowIdPage))
-        .getOrElse(userAnswers)
-
     contractorDetailsFinalValidationService
       .refreshAndValidate(
-        answersWithFlowId,
+        userAnswers,
         ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors,
         flowId.map(_.toString)
       )

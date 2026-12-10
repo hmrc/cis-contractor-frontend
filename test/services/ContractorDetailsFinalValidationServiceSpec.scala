@@ -27,7 +27,7 @@ import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import queries.{CisIdQuery, ContractorDetailsCisIdQuery, VerifyCisIdQuery}
-import pages.contractordetails.{AddEmailAddressYesNoPage, AddSchemeNameYesNoPage, ContractorSchemePage, ContractorUtrPage, EnterContractorEmailAddressPage, SchemeNamePage}
+import pages.contractordetails.{ContractorDetailsValidationFlowIdPage, ContractorSchemePage, ContractorUtrPage, EnterContractorEmailAddressPage, SchemeNamePage}
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -115,7 +115,33 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
           .futureValue
 
       updatedAnswers.get(ContractorSchemePage) mustBe Some(scheme)
+      updatedAnswers.get(ContractorDetailsValidationFlowIdPage) mustBe Some(flowId)
       validation.allComplete mustBe true
+    }
+
+    "must clear a flow id left by an earlier tab when a new validation starts" in {
+      val mockContractorDetailsService = mock[ContractorDetailsService]
+      val mockSessionRepository        = mock[SessionRepository]
+
+      when(mockContractorDetailsService.getScheme(eqTo("cisId"))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(scheme))
+      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(CisIdQuery, "cisId")
+          .success
+          .value
+          .set(ContractorDetailsValidationFlowIdPage, "11111111-1111-1111-1111-111111111111")
+          .success
+          .value
+
+      val (updatedAnswers, _) =
+        service(mockContractorDetailsService, mockSessionRepository)
+          .refreshAndValidate(userAnswers, ContractorDetailsValidationTarget.FileMonthlyReturn)
+          .futureValue
+
+      updatedAnswers.get(ContractorDetailsValidationFlowIdPage) mustBe None
     }
 
     "must mark missing UTR and invalid optional details as incomplete" in {
