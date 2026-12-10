@@ -236,9 +236,9 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
 
     "must populate scoped contractor details using the verify cisId without changing other journeys" in {
       val mockContractorDetailsService = mock[ContractorDetailsService]
-      val mockSessionRepository = mock[SessionRepository]
-      val flowId = UUID.randomUUID().toString
-      val otherFlowId = UUID.randomUUID().toString
+      val mockSessionRepository        = mock[SessionRepository]
+      val flowId                       = UUID.randomUUID().toString
+      val otherFlowId                  = UUID.randomUUID().toString
 
       val userAnswers =
         emptyUserAnswers
@@ -303,8 +303,8 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
 
     "must return incomplete validation when scoped contractor details are invalid" in {
       val mockContractorDetailsService = mock[ContractorDetailsService]
-      val mockSessionRepository = mock[SessionRepository]
-      val flowId = UUID.randomUUID().toString
+      val mockSessionRepository        = mock[SessionRepository]
+      val flowId                       = UUID.randomUUID().toString
 
       val invalidScheme =
         scheme.copy(
@@ -351,8 +351,8 @@ class ContractorDetailsFinalValidationServiceSpec extends SpecBase with MockitoS
 
     "must fail when the scoped verify cisId is missing even if the legacy cisId exists" in {
       val mockContractorDetailsService = mock[ContractorDetailsService]
-      val mockSessionRepository = mock[SessionRepository]
-      val flowId = UUID.randomUUID().toString
+      val mockSessionRepository        = mock[SessionRepository]
+      val flowId                       = UUID.randomUUID().toString
 
       val userAnswers =
         emptyUserAnswers

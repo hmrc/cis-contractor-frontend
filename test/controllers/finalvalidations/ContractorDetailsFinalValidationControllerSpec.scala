@@ -737,14 +737,16 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
             FakeRequest(
               GET,
               routes.ContractorDetailsFinalValidationController
-                .startVerifySubcontractorsWithId(cisId).url
+                .startVerifySubcontractorsWithId(cisId)
+                .url
             )
           ).value
 
           status(result) mustBe SEE_OTHER
           redirectLocation(result).value mustBe
             controllers.verify.routes.NewestVerificationBatchController
-              .onPageLoadStart(cisId).url
+              .onPageLoadStart(cisId)
+              .url
         }
       }
 
@@ -773,14 +775,16 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
             FakeRequest(
               GET,
               routes.ContractorDetailsFinalValidationController
-                .onContinueWithId(flowId).url
+                .onContinueWithId(flowId)
+                .url
             )
           ).value
 
           status(result) mustBe SEE_OTHER
           redirectLocation(result).value mustBe
             controllers.verify.routes.NewestVerificationBatchController
-              .onPageLoadStart(cisId).url
+              .onPageLoadStart(cisId)
+              .url
         }
 
         verify(mockFinalValidationService).updateSchemeFromAnswersWithId(

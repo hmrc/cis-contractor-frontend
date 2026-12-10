@@ -52,7 +52,7 @@ class ContractorDetailsFinalValidationController @Inject() (
   override protected val sessionRepository: SessionRepository,
   view: ReviewContractorDetailsView
 )(implicit ec: ExecutionContext, appConfig: FrontendAppConfig)
-  extends FrontendBaseController
+    extends FrontendBaseController
     with I18nSupport
     with AgentClientChecks
     with Logging {
@@ -278,15 +278,15 @@ class ContractorDetailsFinalValidationController @Inject() (
     flowId: UUID
   ): Result =
     (target, userAnswers.get(ContractorDetailsCisIdQuery(flowId.toString))) match {
-      case (ReviewUnmatchedSubcontractors, _) =>
+      case (ReviewUnmatchedSubcontractors, _)  =>
         redirectToTarget(target, Some(flowId))
-      case (FileMonthlyReturn, Some(cisId)) =>
+      case (FileMonthlyReturn, Some(cisId))    =>
         Redirect(s"${appConfig.fileStandardReturnUrl}/$cisId")
-      case (FileNilReturn, Some(cisId)) =>
+      case (FileNilReturn, Some(cisId))        =>
         Redirect(s"${appConfig.fileNilReturnUrl}/$cisId")
       case (VerifySubcontractors, Some(cisId)) =>
         Redirect(controllers.verify.routes.NewestVerificationBatchController.onPageLoadStart(cisId))
-      case (_, None) =>
+      case (_, None)                           =>
         logger.error("[ContractorDetailsFinalValidationController][redirectToTargetWithId] - scoped CIS ID missing")
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
     }

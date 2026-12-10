@@ -98,6 +98,22 @@ class ContractorDetailsNavigatorSpec extends SpecBase {
           controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
       }
 
+      "must ignore a stale flow id when returning to legacy contractor final validation" in {
+        val userAnswers =
+          emptyUserAnswers
+            .setOrException(
+              ContractorDetailsValidationTargetPage,
+              ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors
+            )
+            .setOrException(
+              ContractorDetailsValidationFlowIdPage,
+              "11111111-1111-1111-1111-111111111111"
+            )
+
+        navigator.nextPage(ContractorUtrPage, NormalMode, userAnswers) mustBe
+          controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
+      }
+
       "must go from ContractorUtrPage with id to AddSchemeNameYesNo" in {
         val flowId =
           java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
