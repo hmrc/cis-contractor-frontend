@@ -16,6 +16,7 @@
 
 package pages.add.company
 
+import models.JourneyNamespace
 import pages.behaviours.PageBehaviours
 
 class CompanyUtrYesNoPageSpec extends PageBehaviours {
@@ -34,6 +35,31 @@ class CompanyUtrYesNoPageSpec extends PageBehaviours {
       val updatedUserAnswers = userAnswers.set(CompanyUtrYesNoPage, false).success.value
 
       updatedUserAnswers.get(CompanyUtrPage) mustBe None
+    }
+  }
+
+  "CompanyUtrYesNoPage with id" - {
+    val id        = "testId"
+    val namespace = JourneyNamespace.AddSubcontractor
+
+    beRetrievable[Boolean](CompanyUtrYesNoPage(id, namespace))
+    beSettable[Boolean](CompanyUtrYesNoPage(id, namespace))
+    beRemovable[Boolean](CompanyUtrYesNoPage(id, namespace))
+
+    "cleanup: must remove CompanyUtr userAnswers when No is selected" in {
+      val userAnswers =
+        emptyUserAnswers
+          .set(CompanyUtrPage(id, namespace), "7777777777")
+          .success
+          .value
+
+      val updatedUserAnswers =
+        userAnswers
+          .set(CompanyUtrYesNoPage(id, namespace), false)
+          .success
+          .value
+
+      updatedUserAnswers.get(CompanyUtrPage(id, namespace)) mustBe None
     }
   }
 }

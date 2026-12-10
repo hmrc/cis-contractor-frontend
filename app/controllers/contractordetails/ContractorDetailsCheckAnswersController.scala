@@ -20,9 +20,10 @@ import config.FrontendAppConfig
 import controllers.actions.*
 import models.Scheme
 import models.requests.{DataRequest, UpdateContractorSchemeParams}
-import pages.contractordetails.{AddEmailAddressYesNoPage, AddSchemeNameYesNoPage, ContractorSchemePage, ContractorUtrPage, EnterContractorEmailAddressPage, SchemeNamePage}
+import pages.contractordetails.{AddEmailAddressYesNoPage, AddSchemeNameYesNoPage, ContractorDetailsCheckAnswersTargetPage, ContractorSchemePage, ContractorUtrPage, EnterContractorEmailAddressPage, SchemeNamePage}
 import pages.CisIdPage
 import play.api.Logging
+import repositories.SessionRepository
 import play.api.i18n.{I18nSupport, MessagesApi}
 import queries.ContractorDetailsCisIdQuery
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
@@ -42,6 +43,7 @@ class ContractorDetailsCheckAnswersController @Inject() (
   requireData: DataRequiredAction,
   multiTabAction: MultiTabAction,
   service: ContractorDetailsService,
+  sessionRepository: SessionRepository,
   val controllerComponents: MessagesControllerComponents,
   view: ContractorDetailsCheckAnswersView
 )(implicit ec: ExecutionContext, appConfig: FrontendAppConfig)
@@ -109,11 +111,17 @@ class ContractorDetailsCheckAnswersController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, target: Option[String] = None): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)) {
+    (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
       implicit request =>
 
         val id = flowId.toString
         val ua = request.userAnswers
+
+        val validatedTarget =
+          validTarget(target).orElse(
+            ua.get(ContractorDetailsCheckAnswersTargetPage(id))
+              .flatMap(value => validTarget(Some(value)))
+          )
 
         val cisAccountUrl =
           if (!request.isAgent) {
@@ -131,33 +139,63 @@ class ContractorDetailsCheckAnswersController @Inject() (
 
               val summaryRows = Seq(
                 ContractorUtrSummary.row(ua, subJourneyId = Some(id)),
-                AddSchemeNameYesNoSummary.row(ua, subJourneyId = Some(id)),
+                AddSchemeNameYesNoSummary.row(
+                  ua,
+                  subJourneyId = Some(id),
+                  target = validatedTarget
+                ),
                 SchemeNameSummary.row(ua, subJourneyId = Some(id)),
-                AddEmailAddressYesNoSummary.row(ua, id = Some(id)),
+                AddEmailAddressYesNoSummary.row(
+                  ua,
+                  id = Some(id),
+                  target = validatedTarget
+                ),
                 EnterContractorEmailAddressSummary.row(ua, subJourneyId = Some(id))
               ).flatten
 
-              Ok(
+              val result = Ok(
                 view(
                   scheme.accountsOfficeReference,
                   summaryRows,
                   cisAccountUrl,
-                  validTarget(target),
-                  routes.ContractorDetailsCheckAnswersController.onSubmitWithId(flowId, target)
+                  validatedTarget,
+                  routes.ContractorDetailsCheckAnswersController.onSubmitWithId(flowId, validatedTarget)
                 )
               )
+
+              validatedTarget match {
+                case Some(value) =>
+                  Future
+                    .fromTry(
+                      ua.set(
+                        ContractorDetailsCheckAnswersTargetPage(id),
+                        value
+                      )
+                    )
+                    .flatMap { updatedAnswers =>
+                      sessionRepository.set(updatedAnswers).map(_ => result)
+                    }
+
+                case None =>
+                  Future.successful(result)
+              }
+
             } else {
               logger.error(
                 "[ContractorDetailsCheckAnswersController][onPageLoadWithId] - required details invalid"
               )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              Future.successful(
+                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              )
             }
 
           case None =>
             logger.error(
               "[ContractorDetailsCheckAnswersController][onPageLoadWithId] - scheme missing from userAnswers"
             )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            Future.successful(
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            )
         }
     }
 
@@ -168,8 +206,15 @@ class ContractorDetailsCheckAnswersController @Inject() (
 
         request.userAnswers.get(ContractorSchemePage(id)) match {
           case Some(scheme) if hasRequiredDetails(request, id) =>
-            validTarget(target)
-              .map(target => Future.successful(Redirect(targetUrl(target, scheme.instanceId))))
+            val resolvedTarget =
+              validTarget(target).orElse(
+                request.userAnswers
+                  .get(ContractorDetailsCheckAnswersTargetPage(id))
+                  .flatMap(value => validTarget(Some(value)))
+              )
+
+            resolvedTarget
+              .map(value => Future.successful(Redirect(targetUrl(value, scheme.instanceId))))
               .getOrElse(updateContractorDetailsWithId(scheme, id, flowId))
 
           case _ =>

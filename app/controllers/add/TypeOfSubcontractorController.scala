@@ -122,28 +122,19 @@ class TypeOfSubcontractorController @Inject() (
           formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, submitAction))),
           value => {
             val answers = request.userAnswers.getOrElse(UserAnswers(request.userId))
-            cleanupService.clean(answers) match {
-              case Failure(exception)      =>
-                logger.error(
-                  "[TypeOfSubcontractorController][onSubmitStart] Failed to clean previous subcontractor answers",
-                  exception
-                )
-                Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
-              case Success(cleanedAnswers) =>
-                val flowId = UUID.randomUUID()
-                val id     = flowId.toString
-                Future
-                  .fromTry(
-                    cleanedAnswers
-                      .set(TypeOfSubcontractorPage(id, AddSubcontractor), value)
-                      .flatMap(_.set(CisIdQuery(id, AddSubcontractor), cisId))
-                  )
-                  .flatMap { updatedAnswers =>
-                    sessionRepository.set(updatedAnswers).map { _ =>
-                      Redirect(navigator.nextPage(TypeOfSubcontractorPage(id, AddSubcontractor), mode, updatedAnswers))
-                    }
-                  }
-            }
+            val flowId  = UUID.randomUUID()
+            val id      = flowId.toString
+            Future
+              .fromTry(
+                answers
+                  .set(TypeOfSubcontractorPage(id, AddSubcontractor), value)
+                  .flatMap(_.set(CisIdQuery(id, AddSubcontractor), cisId))
+              )
+              .flatMap { updatedAnswers =>
+                sessionRepository.set(updatedAnswers).map { _ =>
+                  Redirect(navigator.nextPage(TypeOfSubcontractorPage(id, AddSubcontractor), mode, updatedAnswers))
+                }
+              }
           }
         )
     }
@@ -169,7 +160,7 @@ class TypeOfSubcontractorController @Inject() (
           .fold(
             formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, submitAction))),
             value =>
-              cleanupService.clean(request.userAnswers) match {
+              cleanupService.clean(request.userAnswers, id) match {
                 case Failure(exception) =>
                   logger.error(
                     "[TypeOfSubcontractorController][onSubmitWithId] Failed to clean previous subcontractor answers",

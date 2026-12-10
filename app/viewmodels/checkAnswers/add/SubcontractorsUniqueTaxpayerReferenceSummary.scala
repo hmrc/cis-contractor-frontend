@@ -16,8 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
-import models.JourneyNamespace.AddSubcontractor
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.SubcontractorsUniqueTaxpayerReferencePage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -35,34 +34,44 @@ object SubcontractorsUniqueTaxpayerReferenceSummary {
     mode: Mode = CheckMode,
     showActions: Boolean = true,
     changeUrl: Option[String] = None,
-    subJourneyId: Option[String] = None
-  )(implicit messages: Messages): Option[SummaryListRow] =
-    subJourneyId
-      .map(id => answers.get(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor)))
-      .getOrElse(answers.get(SubcontractorsUniqueTaxpayerReferencePage))
-      .map { answer =>
-        val value   = UtrViewModel(answer)
-        val actions =
-          if (showActions) {
-            Seq(
-              ActionItemViewModel(
-                "site.change",
-                changeUrl.getOrElse(
-                  controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoad(mode).url
-                )
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit
+    messages: Messages
+  ): Option[SummaryListRow] =
+
+    val subcontractorsUniqueTaxpayerReferencePage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(SubcontractorsUniqueTaxpayerReferencePage(id, namespace))
+      case _                           => answers.get(SubcontractorsUniqueTaxpayerReferencePage)
+    }
+
+    subcontractorsUniqueTaxpayerReferencePage.map { answer =>
+      val value   = UtrViewModel(answer)
+      val actions =
+        if (showActions) {
+          Seq(
+            ActionItemViewModel(
+              "site.change",
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
+                controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoad(mode),
+                flowId =>
+                  controllers.add.routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoadWithId(flowId, mode)
               )
-                .withVisuallyHiddenText(messages("subcontractorsUniqueTaxpayerReference.change.hidden"))
-                .withAttribute("id" -> "subcontractors-unique-taxpayer-reference")
             )
-          } else {
-            Seq.empty
-          }
-        SummaryListRowViewModel(
-          key = "subcontractorsUniqueTaxpayerReference.checkYourAnswersLabel",
-          value = value,
-          actions = actions
-        )
-      }
+              .withVisuallyHiddenText(messages("subcontractorsUniqueTaxpayerReference.change.hidden"))
+              .withAttribute("id" -> "subcontractors-unique-taxpayer-reference")
+          )
+        } else {
+          Seq.empty
+        }
+      SummaryListRowViewModel(
+        key = "subcontractorsUniqueTaxpayerReference.checkYourAnswersLabel",
+        value = value,
+        actions = actions
+      )
+    }
 
   def row(
     answers: IndividualAnswers

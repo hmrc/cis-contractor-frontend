@@ -22,9 +22,11 @@ import play.api.libs.json.JsPath
 
 case class ContractorDetailsValidationTargetPage(id: String) extends QuestionPage[ContractorDetailsValidationTarget] {
 
-  override def path: JsPath = JsPath \ "contractordetails" \ id \ toString
+  override def path: JsPath =
+    JsPath \ "contractordetails" \ id \ toString
 
-  override def toString: String = "contractorDetailsValidationTarget"
+  override def toString: String =
+    "contractorDetailsValidationTarget"
 }
 
 case object ContractorDetailsValidationTargetPage extends QuestionPage[ContractorDetailsValidationTarget] {
@@ -34,4 +36,13 @@ case object ContractorDetailsValidationTargetPage extends QuestionPage[Contracto
 
   override def toString: String =
     "contractorDetailsValidationTarget"
+}
+
+case class ContractorDetailsCheckAnswersTargetPage(id: String) extends QuestionPage[String] {
+
+  override def path: JsPath =
+    JsPath \ "contractordetails" \ id \ toString
+
+  override def toString: String =
+    "contractorDetailsCheckAnswersTarget"
 }

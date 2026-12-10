@@ -16,9 +16,8 @@
 
 package viewmodels.checkAnswers.add
 
-import models.JourneyNamespace.AddSubcontractor
 import models.amend.AmendIndividualRemoveDetail
-import models.{AmendMode, CheckMode, Mode, UserAnswers}
+import models.{AmendMode, CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.WorksReferenceNumberYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -32,34 +31,46 @@ object WorksReferenceNumberYesNoSummary {
     answers: UserAnswers,
     mode: Mode = CheckMode,
     changeUrl: Option[String] = None,
-    subJourneyId: Option[String] = None
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
-    subJourneyId
-      .map(id => answers.get(WorksReferenceNumberYesNoPage(id, AddSubcontractor)))
-      .getOrElse(answers.get(WorksReferenceNumberYesNoPage))
-      .map { answer =>
 
-        val value = if (answer) "site.yes" else "site.no"
+    val worksReferenceNumberYesNoPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(WorksReferenceNumberYesNoPage(id, namespace))
+      case _                           => answers.get(WorksReferenceNumberYesNoPage)
+    }
 
-        SummaryListRowViewModel(
-          key = "worksReferenceNumberYesNo.checkYourAnswersLabel",
-          value = ValueViewModel(value),
-          actions = Seq(
-            ActionItemViewModel(
-              "site.change",
-              changeUrl.getOrElse(
+    worksReferenceNumberYesNoPage.map { answer =>
+
+      val value = if (answer) "site.yes" else "site.no"
+
+      SummaryListRowViewModel(
+        key = "worksReferenceNumberYesNo.checkYourAnswersLabel",
+        value = ValueViewModel(value),
+        actions = Seq(
+          ActionItemViewModel(
+            "site.change",
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              if answer && mode == AmendMode then
+                controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                  .onPageLoad(AmendIndividualRemoveDetail.WorksReferenceNumber.key)
+              else controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoad(mode),
+              flowId =>
                 if answer && mode == AmendMode then
                   controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-                    .onPageLoad(AmendIndividualRemoveDetail.WorksReferenceNumber.key)
-                    .url
-                else controllers.add.routes.WorksReferenceNumberYesNoController.onPageLoad(mode).url
-              )
+                    .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.WorksReferenceNumber.key)
+                else
+                  controllers.add.routes.WorksReferenceNumberYesNoController
+                    .onPageLoadWithId(flowId, mode)
             )
-              .withVisuallyHiddenText(messages("worksReferenceNumberYesNo.change.hidden"))
-              .withAttribute("id" -> "works-reference-number-yes-no")
           )
+            .withVisuallyHiddenText(messages("worksReferenceNumberYesNo.change.hidden"))
+            .withAttribute("id" -> "works-reference-number-yes-no")
         )
-      }
+      )
+    }
 
   def row(
     answers: IndividualAnswers

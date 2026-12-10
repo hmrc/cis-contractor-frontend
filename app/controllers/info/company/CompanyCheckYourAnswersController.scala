@@ -23,7 +23,7 @@ import models.amend.AmendJourneyType
 import models.info.company.CompanyAnswers
 import play.api.Logging
 import play.api.i18n.{I18nSupport, Messages}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import queries.info.CompanyAnswersQuery
 import uk.gov.hmrc.govukfrontend.views.Aliases.{Key, Text, Value}
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -33,12 +33,14 @@ import viewmodels.checkAnswers.add.company.*
 import viewmodels.govuk.summarylist.*
 import views.html.info.CheckYourAnswersView
 
+import java.util.UUID
 import javax.inject.Inject
 
 class CompanyCheckYourAnswersController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: CheckYourAnswersView
 ) extends FrontendBaseController
@@ -47,63 +49,84 @@ class CompanyCheckYourAnswersController @Inject() (
 
   def onPageLoad(journeyType: String): Action[AnyContent] =
     (identify andThen getData andThen requireData) { implicit request =>
-      request.userAnswers.get(CompanyAnswersQuery) match {
-
-        case Some(answers) =>
-          val subcontractorInformationList =
-            SummaryListViewModel(
-              rows = subcontractorInformationRows(answers).flatten
-            )
-
-          val detailsList =
-            SummaryListViewModel(
-              rows = detailsRows(answers).flatten
-            )
-
-          val messages = request.messages
-
-          AmendJourneyType.fromString(journeyType) match {
-            case Some(AmendJourneyType.InsufficientInfo) =>
-              Ok(
-                view(
-                  subcontractorInformationList,
-                  detailsList,
-                  displayName(answers),
-                  controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoad().url,
-                  messages("info.CheckYourAnswers.cannotVerifyAllSubcontractors")
-                )
-              )
-
-            case Some(AmendJourneyType.UnmatchedInfo) =>
-              Ok(
-                view(
-                  subcontractorInformationList,
-                  detailsList,
-                  displayName(answers),
-                  controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onPageLoad().url,
-                  messages("info.CheckYourAnswers.reviewUnmatchedSubcontractors")
-                )
-              )
-
-            case _ =>
-              logger.error(
-                "[CompanyCheckYourAnswersController.onPageLoad] " +
-                  "journeyType is invalid"
-              )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          }
-
-        case None =>
-          logger.error(
-            "[CompanyCheckYourAnswersController.onPageLoad] " +
-              "CompanyAnswersQuery is missing"
-          )
-
-          Redirect(
-            routes.JourneyRecoveryController.onPageLoad()
-          )
-      }
+      renderCya(journeyType, None)
     }
+
+  def onPageLoadWithId(flowId: UUID, subbieRef: Long, journeyType: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) { implicit request =>
+      renderCya(journeyType, Some(flowId -> subbieRef))
+    }
+
+  private def renderCya(journeyType: String, scope: Option[(UUID, Long)])(implicit
+    request: models.requests.DataRequest[?]
+  ): Result = {
+    val flowId       = scope.map(_._1)
+    val id           = flowId.map(_.toString)
+    val answersQuery =
+      scope.map { case (fid, ref) => CompanyAnswersQuery(fid.toString, ref) }.getOrElse(CompanyAnswersQuery)
+
+    request.userAnswers.get(answersQuery) match {
+
+      case Some(answers) =>
+        val subcontractorInformationList =
+          SummaryListViewModel(
+            rows = subcontractorInformationRows(answers).flatten
+          )
+
+        val detailsList =
+          SummaryListViewModel(
+            rows = detailsRows(answers).flatten
+          )
+
+        val messages = request.messages
+
+        AmendJourneyType.fromString(journeyType) match {
+          case Some(AmendJourneyType.InsufficientInfo) =>
+            Ok(
+              view(
+                subcontractorInformationList,
+                detailsList,
+                displayName(answers),
+                flowId
+                  .map(fid =>
+                    controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(fid)
+                  )
+                  .getOrElse(controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoad())
+                  .url,
+                messages("info.CheckYourAnswers.cannotVerifyAllSubcontractors")
+              )
+            )
+
+          case Some(AmendJourneyType.UnmatchedInfo) =>
+            Ok(
+              view(
+                subcontractorInformationList,
+                detailsList,
+                displayName(answers),
+                controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onPageLoad().url,
+                messages("info.CheckYourAnswers.reviewUnmatchedSubcontractors")
+              )
+            )
+
+          case _ =>
+            logger.error(
+              "[CompanyCheckYourAnswersController.onPageLoad] " +
+                "journeyType is invalid"
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
+
+      case None =>
+        logger.error(
+          "[CompanyCheckYourAnswersController.onPageLoad] " +
+            "CompanyAnswersQuery is missing"
+        )
+
+        Redirect(
+          routes.JourneyRecoveryController.onPageLoad()
+        )
+    }
+  }
 
   private def subcontractorInformationRows(
     answers: CompanyAnswers

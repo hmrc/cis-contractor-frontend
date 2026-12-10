@@ -18,7 +18,7 @@ package pages.verify
 
 import base.SpecBase
 import models.response.GetCurrentVerificationBatchResponse
-import play.api.libs.json.Json
+import play.api.libs.json.{JsPath, Json}
 
 class CurrentVerificationBatchResponsePageSpec extends SpecBase {
   "CurrentVerificationBatchResponsePage" - {
@@ -79,6 +79,70 @@ class CurrentVerificationBatchResponsePageSpec extends SpecBase {
           .value
 
       (uaWithValue.data \ "currentVerificationBatchResponse").toOption mustBe Some(Json.toJson(model))
+    }
+  }
+
+  "CurrentVerificationBatchResponsePage with id" - {
+    val id = "testId"
+
+    "must have the correct path" in {
+      CurrentVerificationBatchResponsePage(id).path mustBe (JsPath \ "verify" \ id \ "currentVerificationBatchResponse")
+    }
+
+    "must be able to set and get a value" in {
+      val model = GetCurrentVerificationBatchResponse(
+        subcontractors = Nil,
+        verificationBatch = None,
+        verifications = Nil
+      )
+
+      val uaWithValue =
+        emptyUserAnswers
+          .set(CurrentVerificationBatchResponsePage(id), model)
+          .success
+          .value
+
+      uaWithValue.get(CurrentVerificationBatchResponsePage(id)) mustBe Some(model)
+    }
+
+    "must be able to remove the value" in {
+      val model = GetCurrentVerificationBatchResponse(
+        subcontractors = Nil,
+        verificationBatch = None,
+        verifications = Nil
+      )
+
+      val uaWithValue =
+        emptyUserAnswers
+          .set(CurrentVerificationBatchResponsePage(id), model)
+          .success
+          .value
+
+      val uaRemoved =
+        uaWithValue
+          .remove(CurrentVerificationBatchResponsePage(id))
+          .success
+          .value
+
+      uaRemoved.get(CurrentVerificationBatchResponsePage(id)) mustBe None
+    }
+
+    "must serialise to the expected JSON key" in {
+      val model = GetCurrentVerificationBatchResponse(
+        subcontractors = Nil,
+        verificationBatch = None,
+        verifications = Nil
+      )
+
+      val uaWithValue =
+        emptyUserAnswers
+          .set(CurrentVerificationBatchResponsePage(id), model)
+          .success
+          .value
+
+      (uaWithValue.data \ "verify" \ id \ "currentVerificationBatchResponse").toOption mustBe Some(
+        Json.toJson(model)
+      )
     }
   }
 }

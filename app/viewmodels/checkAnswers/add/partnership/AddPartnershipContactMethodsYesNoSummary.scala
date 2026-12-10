@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers.add.partnership
 
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace
 import models.amend.partnership.AmendPartnershipRemoveDetail
 import models.info.partnership.PartnershipAnswers
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
@@ -25,6 +25,7 @@ import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 
 object AddPartnershipContactMethodsYesNoSummary {
 
@@ -35,7 +36,7 @@ object AddPartnershipContactMethodsYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(AddPartnershipContactMethodsYesNoPage(id, AddSubcontractor)))
+      .map(id => answers.get(AddPartnershipContactMethodsYesNoPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(AddPartnershipContactMethodsYesNoPage))
       .map { answer =>
 
@@ -47,12 +48,20 @@ object AddPartnershipContactMethodsYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
                   controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
                     .onPageLoad(AmendPartnershipRemoveDetail.ContactDetails.key)
-                    .url
-                else controllers.add.partnership.routes.AddPartnershipContactMethodsYesNoController.onPageLoad(mode).url
+                else controllers.add.partnership.routes.AddPartnershipContactMethodsYesNoController.onPageLoad(mode),
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.ContactDetails.key)
+                  else
+                    controllers.add.partnership.routes.AddPartnershipContactMethodsYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("addPartnershipContactMethodsYesNo.change.hidden"))

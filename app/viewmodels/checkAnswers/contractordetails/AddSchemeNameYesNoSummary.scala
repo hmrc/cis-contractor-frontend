@@ -19,6 +19,7 @@ package viewmodels.checkAnswers.contractordetails
 import models.{CheckMode, UserAnswers}
 import pages.contractordetails.{AddSchemeNameYesNoPage, ContractorSchemePage}
 import play.api.i18n.Messages
+import java.util.UUID
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
@@ -27,7 +28,8 @@ object AddSchemeNameYesNoSummary {
 
   def row(
     answers: UserAnswers,
-    subJourneyId: Option[String] = None
+    subJourneyId: Option[String] = None,
+    target: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] = {
 
     val answer =
@@ -48,13 +50,29 @@ object AddSchemeNameYesNoSummary {
 
       val changeUrl =
         if (value && hasExistingUtr) {
-          controllers.contractordetails.routes.RemoveDetailYesNoController
-            .onPageLoad("scheme-name")
-            .url
+          subJourneyId
+            .map(id =>
+              controllers.contractordetails.routes.RemoveDetailYesNoController
+                .onPageLoadWithId(UUID.fromString(id), "scheme-name", target)
+                .url
+            )
+            .getOrElse(
+              controllers.contractordetails.routes.RemoveDetailYesNoController
+                .onPageLoad("scheme-name")
+                .url
+            )
         } else {
-          controllers.contractordetails.routes.AddSchemeNameYesNoController
-            .onPageLoad(CheckMode)
-            .url
+          subJourneyId
+            .map(id =>
+              controllers.contractordetails.routes.AddSchemeNameYesNoController
+                .onPageLoadWithId(UUID.fromString(id), CheckMode)
+                .url
+            )
+            .getOrElse(
+              controllers.contractordetails.routes.AddSchemeNameYesNoController
+                .onPageLoad(CheckMode)
+                .url
+            )
         }
 
       SummaryListRowViewModel(

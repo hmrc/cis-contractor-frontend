@@ -16,9 +16,8 @@
 
 package viewmodels.checkAnswers.add
 
-import models.JourneyNamespace.AddSubcontractor
 import models.amend.AmendIndividualRemoveDetail
-import models.{AmendMode, CheckMode, Mode, UserAnswers}
+import models.{AmendMode, CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.NationalInsuranceNumberYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -32,34 +31,44 @@ object NationalInsuranceNumberYesNoSummary {
     answers: UserAnswers,
     mode: Mode = CheckMode,
     changeUrl: Option[String] = None,
-    subJourneyId: Option[String] = None
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
-    subJourneyId
-      .map(id => answers.get(NationalInsuranceNumberYesNoPage(id, AddSubcontractor)))
-      .getOrElse(answers.get(NationalInsuranceNumberYesNoPage))
-      .map { answer =>
 
-        val value = if (answer) "site.yes" else "site.no"
+    val nationalInsuranceNumberYesNoPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(NationalInsuranceNumberYesNoPage(id, namespace))
+      case _                           => answers.get(NationalInsuranceNumberYesNoPage)
+    }
 
-        SummaryListRowViewModel(
-          key = "nationalInsuranceNumberYesNo.checkYourAnswersLabel",
-          value = ValueViewModel(value),
-          actions = Seq(
-            ActionItemViewModel(
-              "site.change",
-              changeUrl.getOrElse(
+    nationalInsuranceNumberYesNoPage.map { answer =>
+
+      val value = if (answer) "site.yes" else "site.no"
+
+      SummaryListRowViewModel(
+        key = "nationalInsuranceNumberYesNo.checkYourAnswersLabel",
+        value = ValueViewModel(value),
+        actions = Seq(
+          ActionItemViewModel(
+            "site.change",
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              if answer && mode == AmendMode then
+                controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                  .onPageLoad(AmendIndividualRemoveDetail.NationalInsuranceNumber.key)
+              else controllers.add.routes.NationalInsuranceNumberYesNoController.onPageLoad(mode),
+              flowId =>
                 if answer && mode == AmendMode then
                   controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-                    .onPageLoad(AmendIndividualRemoveDetail.NationalInsuranceNumber.key)
-                    .url
-                else controllers.add.routes.NationalInsuranceNumberYesNoController.onPageLoad(mode).url
-              )
+                    .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.NationalInsuranceNumber.key)
+                else controllers.add.routes.NationalInsuranceNumberYesNoController.onPageLoadWithId(flowId, mode)
             )
-              .withVisuallyHiddenText(messages("nationalInsuranceNumberYesNo.change.hidden"))
-              .withAttribute("id" -> "national-insurance-number-yes-no")
           )
+            .withVisuallyHiddenText(messages("nationalInsuranceNumberYesNo.change.hidden"))
+            .withAttribute("id" -> "national-insurance-number-yes-no")
         )
-      }
+      )
+    }
 
   def row(
     answers: IndividualAnswers

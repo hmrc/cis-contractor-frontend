@@ -35,16 +35,31 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
       case Some(id) =>
         val flowId = UUID.fromString(id)
 
-        if (userAnswers.get(ContractorDetailsValidationTargetPage(id)).isDefined && finalValidationPage(page)) {
+        if (
+          userAnswers.get(ContractorDetailsValidationTargetPage(id)).isDefined &&
+          finalValidationPageWithId(page)
+        ) {
           finalValidationWithId(flowId)
         } else {
           mode match {
-            case NormalMode            => normalRoutesWithId(flowId, id)(page)(userAnswers)
-            case CheckMode | AmendMode => checkRoutesWithId(flowId, id)(page)(userAnswers)
+            case NormalMode =>
+              normalRoutesWithId(flowId, id)(page)(userAnswers)
+
+            case CheckMode | AmendMode =>
+              checkRoutesWithId(flowId, id)(page)(userAnswers)
           }
         }
-      case None     =>
+
+      case None =>
         nextPageWithoutId(page, mode, userAnswers)
+    }
+
+  private def finalValidationPageWithId(page: Page): Boolean =
+    page match {
+      case ContractorUtrPage(_)               => true
+      case SchemeNamePage(_)                  => true
+      case EnterContractorEmailAddressPage(_) => true
+      case _                                  => false
     }
 
   private def extractId(page: Page): Option[String] =
@@ -62,7 +77,8 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
       .onPageLoadWithId(flowId)
 
   private def finalValidationWithId(flowId: UUID): Call =
-    controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoadWithId(flowId)
+    controllers.finalvalidations.routes.ContractorDetailsFinalValidationController
+      .onPageLoadWithId(flowId)
 
   private def normalRoutesWithId(
     flowId: UUID,
@@ -71,8 +87,8 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
 
     case ContractorUtrPage(_) =>
       _ =>
-        contractorDetailsRoutes.ManageContractorDetailsController
-          .onPageLoadWithId(flowId)
+        contractorDetailsRoutes.AddSchemeNameYesNoController
+          .onPageLoadWithId(flowId, NormalMode)
 
     case AddSchemeNameYesNoPage(_) =>
       userAnswers => nextForAddSchemeNameYesNoWithId(flowId, id, NormalMode)(userAnswers)
@@ -279,9 +295,7 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
     }
 
   private def finalValidationPage(page: Page): Boolean =
-    page match {
-      case ContractorUtrPage | SchemeNamePage | EnterContractorEmailAddressPage          => true
-      case ContractorUtrPage(_) | SchemeNamePage(_) | EnterContractorEmailAddressPage(_) => true
-      case _                                                                             => false
-    }
+    page == ContractorUtrPage ||
+      page == SchemeNamePage ||
+      page == EnterContractorEmailAddressPage
 }

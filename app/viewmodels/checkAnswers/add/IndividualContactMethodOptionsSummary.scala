@@ -16,9 +16,8 @@
 
 package viewmodels.checkAnswers.add
 
-import models.JourneyNamespace.AddSubcontractor
 import models.contact.ContactMethodOptions
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.IndividualContactMethodOptionsPage
 import play.api.i18n.Messages
 import play.twirl.api.HtmlFormat
@@ -35,31 +34,40 @@ object IndividualContactMethodOptionsSummary {
     answers: UserAnswers,
     mode: Mode = CheckMode,
     changeUrl: Option[String] = None,
-    subJourneyId: Option[String] = None
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
-    subJourneyId
-      .map(id => answers.get(IndividualContactMethodOptionsPage(id, AddSubcontractor)))
-      .getOrElse(answers.get(IndividualContactMethodOptionsPage))
-      .map { selectedMethods =>
-        val options =
-          ContactMethodOptions
-            .ordered(selectedMethods)
-            .map(m => HtmlFormat.escape(messages(s"individualContactMethodOptions.$m")).toString)
-        SummaryListRowViewModel(
-          key = "individualContactMethodOptions.checkYourAnswersLabel",
-          value = ValueViewModelHelper
-            .makeGovukBulletList(options, false)
-            .getOrElse(ValueViewModel(HtmlContent(""))),
-          actions = Seq(
-            ActionItemViewModel(
-              "site.change",
-              changeUrl.getOrElse(controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(mode).url)
+
+    val individualContactMethodOptionsPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(IndividualContactMethodOptionsPage(id, namespace))
+      case _                           => answers.get(IndividualContactMethodOptionsPage)
+    }
+
+    individualContactMethodOptionsPage.map { selectedMethods =>
+      val options =
+        ContactMethodOptions
+          .ordered(selectedMethods)
+          .map(m => HtmlFormat.escape(messages(s"individualContactMethodOptions.$m")).toString)
+      SummaryListRowViewModel(
+        key = "individualContactMethodOptions.checkYourAnswersLabel",
+        value = ValueViewModelHelper
+          .makeGovukBulletList(options, false)
+          .getOrElse(ValueViewModel(HtmlContent(""))),
+        actions = Seq(
+          ActionItemViewModel(
+            "site.change",
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              controllers.add.routes.IndividualContactMethodOptionsController.onPageLoad(mode),
+              flowId => controllers.add.routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, mode)
             )
-              .withVisuallyHiddenText(messages("individualContactMethodOptions.change.hidden"))
-              .withAttribute("id" -> "individual-methods-of-contact")
           )
+            .withVisuallyHiddenText(messages("individualContactMethodOptions.change.hidden"))
+            .withAttribute("id" -> "individual-methods-of-contact")
         )
-      }
+      )
+    }
 
   def row(
     answers: IndividualAnswers

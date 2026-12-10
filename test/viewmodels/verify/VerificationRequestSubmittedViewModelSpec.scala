@@ -68,7 +68,7 @@ class VerificationRequestSubmittedViewModelSpec extends SpecBase {
         val vm =
           VerificationRequestSubmittedViewModel(
             manageSubcontractorsUrl = s"${applicationConfig.manageSubcontractorsUrl}/$cisId",
-            verificationHistoryUrl = applicationConfig.verificationHistoryUrl,
+            verificationHistoryUrl = applicationConfig.verificationHistoryUrl(cisId),
             referenceNumber = Some("REF123"),
             submittedAt = now,
             subcontractorsToVerify = Seq("Sub A"),
@@ -76,7 +76,7 @@ class VerificationRequestSubmittedViewModelSpec extends SpecBase {
           )
 
         vm.showEmail              shouldBe true
-        vm.verificationHistoryUrl shouldBe applicationConfig.verificationHistoryUrl
+        vm.verificationHistoryUrl shouldBe applicationConfig.verificationHistoryUrl(cisId)
       }
 
       "must return false when confirmationEmail is not defined" in {
@@ -84,7 +84,7 @@ class VerificationRequestSubmittedViewModelSpec extends SpecBase {
         val vm =
           VerificationRequestSubmittedViewModel(
             manageSubcontractorsUrl = s"${applicationConfig.manageSubcontractorsUrl}/$cisId",
-            verificationHistoryUrl = applicationConfig.verificationHistoryUrl,
+            verificationHistoryUrl = applicationConfig.verificationHistoryUrl(cisId),
             referenceNumber = Some("REF123"),
             submittedAt = now,
             subcontractorsToVerify = Seq("Sub A"),
@@ -92,7 +92,7 @@ class VerificationRequestSubmittedViewModelSpec extends SpecBase {
           )
 
         vm.showEmail              shouldBe false
-        vm.verificationHistoryUrl shouldBe applicationConfig.verificationHistoryUrl
+        vm.verificationHistoryUrl shouldBe applicationConfig.verificationHistoryUrl(cisId)
       }
     }
 
@@ -103,7 +103,7 @@ class VerificationRequestSubmittedViewModelSpec extends SpecBase {
         val vm =
           VerificationRequestSubmittedViewModel(
             manageSubcontractorsUrl = s"${applicationConfig.manageSubcontractorsUrl}/$cisId",
-            verificationHistoryUrl = applicationConfig.verificationHistoryUrl,
+            verificationHistoryUrl = applicationConfig.verificationHistoryUrl(cisId),
             referenceNumber = Some("REF123"),
             submittedAt = now,
             subcontractorsToVerify = Seq("Sub A")
@@ -117,7 +117,7 @@ class VerificationRequestSubmittedViewModelSpec extends SpecBase {
         val vm =
           VerificationRequestSubmittedViewModel(
             manageSubcontractorsUrl = s"${applicationConfig.manageSubcontractorsUrl}/$cisId",
-            verificationHistoryUrl = applicationConfig.verificationHistoryUrl,
+            verificationHistoryUrl = applicationConfig.verificationHistoryUrl(cisId),
             referenceNumber = Some("REF123"),
             submittedAt = now
           )
@@ -133,7 +133,7 @@ class VerificationRequestSubmittedViewModelSpec extends SpecBase {
         val vm =
           VerificationRequestSubmittedViewModel(
             manageSubcontractorsUrl = s"${applicationConfig.manageSubcontractorsUrl}/$cisId",
-            verificationHistoryUrl = applicationConfig.verificationHistoryUrl,
+            verificationHistoryUrl = applicationConfig.verificationHistoryUrl(cisId),
             referenceNumber = Some("REF123"),
             submittedAt = now,
             subcontractorsToVerify = Seq("Sub A"),
@@ -148,7 +148,7 @@ class VerificationRequestSubmittedViewModelSpec extends SpecBase {
         val vm =
           VerificationRequestSubmittedViewModel(
             manageSubcontractorsUrl = s"${applicationConfig.manageSubcontractorsUrl}/$cisId",
-            verificationHistoryUrl = applicationConfig.verificationHistoryUrl,
+            verificationHistoryUrl = applicationConfig.verificationHistoryUrl(cisId),
             referenceNumber = Some("REF123"),
             submittedAt = now,
             subcontractorsToVerify = Seq("Sub A")
@@ -176,7 +176,7 @@ class VerificationRequestSubmittedViewModelSpec extends SpecBase {
 
         vm.referenceNumber        shouldBe Some("VB00000001")
         vm.submittedAt            shouldBe now
-        vm.verificationHistoryUrl shouldBe applicationConfig.verificationHistoryUrl
+        vm.verificationHistoryUrl shouldBe applicationConfig.verificationHistoryUrl(cisId)
       }
 
       "must map subcontractors correctly" in {

@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers.add.partnership
 
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace
 import controllers.add.partnership.routes
 import models.{CheckMode, Mode, UserAnswers}
 import pages.add.partnership.PartnershipUniqueTaxpayerReferencePage
@@ -39,7 +39,7 @@ object PartnershipUniqueTaxpayerReferenceSummary {
     messages: Messages
   ): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(PartnershipUniqueTaxpayerReferencePage(id, AddSubcontractor)))
+      .map(id => answers.get(PartnershipUniqueTaxpayerReferencePage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(PartnershipUniqueTaxpayerReferencePage))
       .map { answer =>
         val value = UtrViewModel(answer)

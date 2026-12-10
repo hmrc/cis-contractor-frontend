@@ -20,6 +20,7 @@ import controllers.contractordetails.routes
 import models.{CheckMode, Mode, UserAnswers}
 import pages.contractordetails.SchemeNamePage
 import play.api.i18n.Messages
+import java.util.UUID
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
@@ -48,7 +49,9 @@ object SchemeNameSummary {
               else
                 "site.change",
               changeUrl.getOrElse(
-                routes.SchemeNameController.onPageLoad(mode).url
+                subJourneyId
+                  .map(id => routes.SchemeNameController.onPageLoadWithId(UUID.fromString(id), mode).url)
+                  .getOrElse(routes.SchemeNameController.onPageLoad(mode).url)
               )
             )
               .withVisuallyHiddenText(

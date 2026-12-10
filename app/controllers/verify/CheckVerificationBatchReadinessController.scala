@@ -82,9 +82,11 @@ class CheckVerificationBatchReadinessController @Inject() (
         Redirect(redirect)
 
       case Some(_) =>
-        // TODO DTR-9569: Use the scoped onPageLoadWithId(flowId) route when
-        // the Review Insufficient Information multi-tab changes are merged.
-        Redirect(controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoad())
+        Redirect(
+          flowId
+            .map(fid => controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(fid))
+            .getOrElse(controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoad())
+        )
 
       case None =>
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())

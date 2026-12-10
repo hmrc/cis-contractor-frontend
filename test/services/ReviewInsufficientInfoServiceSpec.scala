@@ -21,14 +21,13 @@ import models.amend.AmendJourneyType
 import models.response.GetCurrentVerificationBatchResponse
 import models.{SubcontractorCurrentVerification, VerificationCurrentVerification}
 import org.scalatest.BeforeAndAfterEach
-import org.scalatestplus.mockito.MockitoSugar
 import play.api.i18n.Messages
 import play.api.test.FakeRequest
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.ExecutionContext
 
-class ReviewInsufficientInfoServiceSpec extends SpecBase with MockitoSugar with BeforeAndAfterEach {
+class ReviewInsufficientInfoServiceSpec extends SpecBase with BeforeAndAfterEach {
 
   private implicit val messages: Messages =
     app.injector.instanceOf[play.api.i18n.MessagesApi].preferred(FakeRequest())
@@ -277,6 +276,30 @@ class ReviewInsufficientInfoServiceSpec extends SpecBase with MockitoSugar with 
           .onPageLoad(
             100L,
             AmendJourneyType.InsufficientInfo.routeValue
+          )
+          .url
+
+      val flowId    = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val rowWithId = service
+        .buildViewModel(
+          GetCurrentVerificationBatchResponse(
+            subcontractors = Seq(sub),
+            verificationBatch = None,
+            verifications = Seq(mkVerification(sub.subcontractorId, Some(1111L)))
+          ),
+          Some(flowId.toString)
+        )
+        .get
+        .missing
+        .head
+
+      rowWithId.editLink.url mustBe
+        controllers.amend.routes.AmendSubcontractorController
+          .onPageLoadStart(
+            subbieResourceRef = 100L,
+            journeyType = AmendJourneyType.InsufficientInfo.routeValue,
+            cisId = None,
+            parentFlowId = Some(flowId)
           )
           .url
 

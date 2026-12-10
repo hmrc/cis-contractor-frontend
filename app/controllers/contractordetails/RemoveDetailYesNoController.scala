@@ -102,7 +102,11 @@ class RemoveDetailYesNoController @Inject() (
       }
     }
 
-  def onPageLoadWithId(flowId: UUID, contractorDetail: String): Action[AnyContent] =
+  def onPageLoadWithId(
+    flowId: UUID,
+    contractorDetail: String,
+    target: Option[String] = None
+  ): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
       implicit request =>
         withValidDetail(contractorDetail) {
@@ -117,14 +121,18 @@ class RemoveDetailYesNoController @Inject() (
                 contractorDetail,
                 preparedForm,
                 controllers.contractordetails.routes.RemoveDetailYesNoController
-                  .onSubmitWithId(flowId, contractorDetail)
+                  .onSubmitWithId(flowId, contractorDetail, target)
               )
             )
           )
         }
     }
 
-  def onSubmitWithId(flowId: UUID, contractorDetail: String): Action[AnyContent] =
+  def onSubmitWithId(
+    flowId: UUID,
+    contractorDetail: String,
+    target: Option[String] = None
+  ): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
       implicit request =>
         withValidDetail(contractorDetail) {
@@ -141,7 +149,7 @@ class RemoveDetailYesNoController @Inject() (
                       contractorDetail,
                       formWithErrors,
                       controllers.contractordetails.routes.RemoveDetailYesNoController
-                        .onSubmitWithId(flowId, contractorDetail)
+                        .onSubmitWithId(flowId, contractorDetail, target)
                     )
                   )
                 ),
@@ -151,8 +159,7 @@ class RemoveDetailYesNoController @Inject() (
                   _              <- sessionRepository.set(updatedAnswers)
                 } yield Redirect(
                   controllers.contractordetails.routes.ContractorDetailsCheckAnswersController
-                    .onPageLoadWithId(flowId)
-                    .url
+                    .onPageLoadWithId(flowId, target)
                 )
             )
         }

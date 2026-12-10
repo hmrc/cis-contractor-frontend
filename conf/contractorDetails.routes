@@ -1,4 +1,6 @@
 # Contractor Details - Multitab
+GET   /contractor-details/manage/start/:cisId   controllers.contractordetails.ManageContractorDetailsController.onPageLoadStart(cisId: String, target: Option[String] ?= None)
+
 GET   /contractor-details/manage/:flowId     controllers.contractordetails.ManageContractorDetailsController.onPageLoadWithId(flowId: java.util.UUID, target: Option[String] ?= None)
 
 GET   /contractor-details/introduction/start/:cisId  controllers.contractordetails.ContractorDetailsController.onPageLoadStart(cisId: String)
@@ -32,14 +34,13 @@ POST  /contractor-details/add-contractor-scheme-name/:flowId    controllers.cont
 GET   /contractor-details/change-add-contractor-scheme-name/:flowId      controllers.contractordetails.AddSchemeNameYesNoController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 POST  /contractor-details/change-add-contractor-scheme-name/:flowId      controllers.contractordetails.AddSchemeNameYesNoController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 
-GET   /contractor-details/remove-contractor-detail/:contractorDetail/:flowId     controllers.contractordetails.RemoveDetailYesNoController.onPageLoadWithId(flowId: java.util.UUID, contractorDetail: String)
-POST  /contractor-details/remove-contractor-detail/:contractorDetail/:flowId     controllers.contractordetails.RemoveDetailYesNoController.onSubmitWithId(flowId: java.util.UUID, contractorDetail: String)
+GET   /contractor-details/remove-contractor-detail/:contractorDetail/:flowId     controllers.contractordetails.RemoveDetailYesNoController.onPageLoadWithId(flowId: java.util.UUID, contractorDetail: String, target: Option[String] ?= None)
+POST  /contractor-details/remove-contractor-detail/:contractorDetail/:flowId     controllers.contractordetails.RemoveDetailYesNoController.onSubmitWithId(flowId: java.util.UUID, contractorDetail: String, target: Option[String] ?= None)
 
 GET   /contractor-details/contractor-details-added/:flowId             controllers.contractordetails.ContractorDetailsCheckAnswersController.onPageLoadWithId(flowId: java.util.UUID, target: Option[String] ?= None)
 POST  /contractor-details/contractor-details-added/:flowId             controllers.contractordetails.ContractorDetailsCheckAnswersController.onSubmitWithId(flowId: java.util.UUID, target: Option[String] ?= None)
 
 GET   /contractor-details/contractor-details-updated/:flowId    controllers.contractordetails.ContractorDetailsUpdatedController.onPageLoadWithId(flowId: java.util.UUID)
-
 
 # Contractor Details
 GET   /contractor-details/manage  controllers.contractordetails.ManageContractorDetailsController.onPageLoad(target: Option[String] ?= None)

@@ -910,6 +910,9 @@ class ContractorDetailsCheckAnswersControllerSpec extends WithFakeCisTaxpayer wi
 
         val repo = mockSessionRepository(Some(userAnswers))
 
+        when(repo.set(any[UserAnswers]))
+          .thenReturn(Future.successful(true))
+
         val application =
           applicationBuilder(userAnswers = Some(userAnswers))
             .overrides(

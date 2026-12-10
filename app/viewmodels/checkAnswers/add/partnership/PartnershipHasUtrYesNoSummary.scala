@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers.add.partnership
 
-import models.JourneyNamespace.AddSubcontractor
+import models.JourneyNamespace
 import models.amend.partnership.AmendPartnershipRemoveDetail
 import models.info.partnership.PartnershipAnswers
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
@@ -26,6 +26,7 @@ import uk.gov.hmrc.govukfrontend.views.Aliases.Text
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 
 object PartnershipHasUtrYesNoSummary {
 
@@ -36,12 +37,12 @@ object PartnershipHasUtrYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(PartnershipHasUtrYesNoPage(id, AddSubcontractor)))
+      .map(id => answers.get(PartnershipHasUtrYesNoPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(PartnershipHasUtrYesNoPage))
       .map { answer =>
         val partnershipName =
           subJourneyId
-            .map(id => answers.get(PartnershipNamePage(id, AddSubcontractor)))
+            .map(id => answers.get(PartnershipNamePage(id, JourneyNamespace.summaryNamespace(mode))))
             .getOrElse(answers.get(PartnershipNamePage)) match {
             case Some(name)                => name.trim
             case None if mode == AmendMode =>
@@ -60,15 +61,23 @@ object PartnershipHasUtrYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               content = messages("site.change"),
-              href = changeUrl.getOrElse(
+              href = SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
                   controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
                     .onPageLoad(AmendPartnershipRemoveDetail.Utr.key)
-                    .url
                 else
                   controllers.add.partnership.routes.PartnershipHasUtrYesNoController
                     .onPageLoad(mode)
-                    .url
+                ,
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.Utr.key)
+                  else
+                    controllers.add.partnership.routes.PartnershipHasUtrYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             ).withVisuallyHiddenText(
               messages("partnershipHasUtrYesNo.change.hidden")

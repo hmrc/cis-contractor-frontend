@@ -22,6 +22,7 @@ import pages.contractordetails.EnterContractorEmailAddressPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
+import java.util.UUID
 import viewmodels.implicits.*
 
 object EnterContractorEmailAddressSummary {
@@ -51,7 +52,13 @@ object EnterContractorEmailAddressSummary {
                 }
               ),
               changeUrl.getOrElse(
-                routes.EnterContractorEmailAddressController.onPageLoad(mode).url
+                subJourneyId
+                  .map(id =>
+                    routes.EnterContractorEmailAddressController.onPageLoadWithId(UUID.fromString(id), mode).url
+                  )
+                  .getOrElse(
+                    routes.EnterContractorEmailAddressController.onPageLoad(mode).url
+                  )
               )
             )
               .withVisuallyHiddenText(

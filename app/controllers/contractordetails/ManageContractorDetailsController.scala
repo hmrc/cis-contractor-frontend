@@ -20,7 +20,7 @@ import controllers.AgentClientChecks
 import controllers.actions.*
 import controllers.helpers.ContractorDetailsPopulator
 import models.{NormalMode, Scheme, UserAnswers}
-import pages.contractordetails.{ContractorDetailsValidationTargetPage, ContractorSchemePage}
+import pages.contractordetails.{ContractorDetailsCheckAnswersTargetPage, ContractorDetailsValidationTargetPage, ContractorSchemePage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -67,51 +67,45 @@ class ManageContractorDetailsController @Inject() (
           Future.successful(redirect)
 
         case Right(checkedAnswers) =>
-          Future
-            .fromTry(checkedAnswers.remove(ContractorDetailsValidationTargetPage))
-            .flatMap { cleanedAnswers =>
-              getCisId(cleanedAnswers).flatMap { cisId =>
-                contractorDetailsService
-                  .getScheme(cisId)
-                  .flatMap { scheme =>
-                    cleanedAnswers
-                      .set(ContractorSchemePage, scheme) match {
+          checkedAnswers.remove(ContractorDetailsValidationTargetPage) match {
+
+            case Failure(error) =>
+              Future.failed(error)
+
+            case Success(answersWithoutTarget) =>
+              sessionRepository.set(answersWithoutTarget).flatMap { _ =>
+                getCisId(answersWithoutTarget).flatMap { cisId =>
+                  contractorDetailsService.getScheme(cisId).flatMap { scheme =>
+                    answersWithoutTarget.set(ContractorSchemePage, scheme) match {
 
                       case Failure(error) =>
                         Future.failed(error)
 
                       case Success(answersWithScheme) =>
                         if (shouldRedirectToCheckAnswers(scheme)) {
-
                           ContractorDetailsPopulator
-                            .populate(
-                              answersWithScheme,
-                              scheme
-                            )
+                            .populate(answersWithScheme, scheme)
                             .fold(
                               Future.failed,
                               updatedAnswers =>
-                                sessionRepository
-                                  .set(updatedAnswers)
-                                  .map(_ =>
-                                    Redirect(
-                                      routes.ContractorDetailsCheckAnswersController.onPageLoad(target)
-                                    )
+                                sessionRepository.set(updatedAnswers).map { _ =>
+                                  Redirect(
+                                    routes.ContractorDetailsCheckAnswersController.onPageLoad(target)
                                   )
+                                }
                             )
                         } else {
-                          sessionRepository
-                            .set(answersWithScheme)
-                            .map(_ =>
-                              Redirect(
-                                routes.ContractorDetailsController.onPageLoad()
-                              )
+                          sessionRepository.set(answersWithScheme).map { _ =>
+                            Redirect(
+                              routes.ContractorDetailsController.onPageLoad()
                             )
+                          }
                         }
                     }
                   }
+                }
               }
-            }
+          }
       }.recover { case error =>
         logger.error(
           "[ManageContractorDetailsController] Failed to retrieve contractor details",
@@ -122,6 +116,32 @@ class ManageContractorDetailsController @Inject() (
       }
     }
 
+  def onPageLoadStart(
+    cisId: String,
+    target: Option[String] = None
+  ): Action[AnyContent] =
+    (identify andThen multiTabAction.forStart(cisId) andThen getData).async { implicit request =>
+
+      val userAnswers =
+        request.userAnswers.getOrElse(UserAnswers(request.userId))
+
+      val flowId = UUID.randomUUID()
+      val id     = flowId.toString
+
+      Future
+        .fromTry(
+          userAnswers.set(ContractorDetailsCisIdQuery(id), cisId)
+        )
+        .flatMap { updatedAnswers =>
+          sessionRepository.set(updatedAnswers).map { _ =>
+            Redirect(
+              routes.ManageContractorDetailsController
+                .onPageLoadWithId(flowId, target)
+            )
+          }
+        }
+    }
+
   def onPageLoadWithId(flowId: UUID, target: Option[String] = None): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)).async {
       implicit request =>
@@ -129,49 +149,52 @@ class ManageContractorDetailsController @Inject() (
         val userAnswers = request.userAnswers
         val id          = flowId.toString
 
-        Future
-          .fromTry(userAnswers.remove(ContractorDetailsValidationTargetPage(flowId.toString)))
-          .flatMap { cleanedAnswers =>
-            getCisId(cleanedAnswers, Some(flowId)).flatMap { cisId =>
-              contractorDetailsService.getScheme(cisId).flatMap { scheme =>
-                cleanedAnswers.set(ContractorSchemePage(id), scheme) match {
+        (userAnswers
+          .remove(ContractorDetailsValidationTargetPage(id))
+          .flatMap(_.remove(ContractorDetailsCheckAnswersTargetPage(id))) match {
+          case Failure(error) =>
+            Future.failed(error)
 
-                  case Failure(error) =>
-                    Future.failed(error)
+          case Success(answersWithoutTarget) =>
+            sessionRepository.set(answersWithoutTarget).flatMap { _ =>
+              getCisId(answersWithoutTarget, Some(flowId)).flatMap { cisId =>
+                contractorDetailsService.getScheme(cisId).flatMap { scheme =>
+                  answersWithoutTarget.set(ContractorSchemePage(id), scheme) match {
+                    case Failure(error) =>
+                      Future.failed(error)
 
-                  case Success(answersWithScheme) =>
-                    if (shouldRedirectToCheckAnswers(scheme)) {
-                      ContractorDetailsPopulator
-                        .populate(answersWithScheme, scheme, id)
-                        .fold(
-                          Future.failed,
-                          updatedAnswers =>
-                            sessionRepository.set(updatedAnswers).map { _ =>
-                              Redirect(
-                                routes.ContractorDetailsCheckAnswersController
-                                  .onPageLoadWithId(flowId, target)
-                              )
-                            }
-                        )
-                    } else {
-                      sessionRepository.set(answersWithScheme).map { _ =>
-                        Redirect(
-                          controllers.contractordetails.routes.AddSchemeNameYesNoController
-                            .onPageLoadWithId(flowId, NormalMode)
-                        )
+                    case Success(answersWithScheme) =>
+                      if (shouldRedirectToCheckAnswers(scheme)) {
+                        ContractorDetailsPopulator
+                          .populate(answersWithScheme, scheme, id)
+                          .fold(
+                            Future.failed,
+                            updatedAnswers =>
+                              sessionRepository.set(updatedAnswers).map { _ =>
+                                Redirect(
+                                  routes.ContractorDetailsCheckAnswersController
+                                    .onPageLoadWithId(flowId, target)
+                                )
+                              }
+                          )
+                      } else {
+                        sessionRepository.set(answersWithScheme).map { _ =>
+                          Redirect(
+                            routes.ContractorDetailsController.onPageLoadWithId(flowId)
+                          )
+                        }
                       }
-                    }
+                  }
                 }
               }
             }
-          }
-          .recover { case error =>
-            logger.error(
-              "[ManageContractorDetailsController][onPageLoadWithId] Failed to retrieve contractor details",
-              error
-            )
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          }
+        }).recover { case error =>
+          logger.error(
+            "[ManageContractorDetailsController][onPageLoadWithId] Failed to retrieve contractor details",
+            error
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
     }
 
   private def getCisId(
@@ -190,9 +213,7 @@ class ManageContractorDetailsController @Inject() (
 
       case None =>
         Future.failed(
-          new RuntimeException(
-            "CisIdQuery not found in session data"
-          )
+          new RuntimeException("CisIdQuery not found in session data")
         )
     }
   }
@@ -201,5 +222,4 @@ class ManageContractorDetailsController @Inject() (
     scheme: Scheme
   ): Boolean =
     scheme.utr.exists(_.trim.nonEmpty)
-
 }

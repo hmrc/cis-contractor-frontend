@@ -16,8 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
-import models.JourneyNamespace.AddSubcontractor
-import models.{CheckMode, TypeOfSubcontractor, UserAnswers}
+import models.{CheckMode, JourneyNamespace, TypeOfSubcontractor, UserAnswers}
 import pages.add.TypeOfSubcontractorPage
 import play.api.i18n.Messages
 import play.twirl.api.HtmlFormat
@@ -35,7 +34,7 @@ object TypeOfSubcontractorSummary {
     changeUrl: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(TypeOfSubcontractorPage(id, AddSubcontractor)))
+      .map(id => answers.get(TypeOfSubcontractorPage(id, JourneyNamespace.AddSubcontractor)))
       .getOrElse(answers.get(TypeOfSubcontractorPage))
       .map { answer =>
 

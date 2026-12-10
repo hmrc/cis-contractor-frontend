@@ -157,8 +157,11 @@ class ModifyVerificationBatchAndVerificationsController @Inject() (
     userAnswers: models.UserAnswers,
     subJourneyId: Option[String]
   ): Future[GetCurrentVerificationBatchResponse] = {
-    val page =
-      subJourneyId.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
+
+    val page = subJourneyId
+      .map(CurrentVerificationBatchResponsePage.apply)
+      .getOrElse(CurrentVerificationBatchResponsePage)
+
     userAnswers
       .get(page)
       .map(Future.successful)

@@ -16,13 +16,12 @@
 
 package viewmodels.checkAnswers.add.company
 
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
 import models.info.company.CompanyAnswers
-import models.JourneyNamespace.AddSubcontractor
 import controllers.helpers.SubcontractorNameDisplayHelper
 
 object CompanyNameSummary {
@@ -34,7 +33,9 @@ object CompanyNameSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => SubcontractorNameDisplayHelper.getCompanyDisplayName(answers, mode, id, AddSubcontractor))
+      .map(id =>
+        SubcontractorNameDisplayHelper.getCompanyDisplayName(answers, mode, id, JourneyNamespace.summaryNamespace(mode))
+      )
       .getOrElse(SubcontractorNameDisplayHelper.getCompanyDisplayName(answers, mode))
       .map { answer =>
         SummaryListRowViewModel(

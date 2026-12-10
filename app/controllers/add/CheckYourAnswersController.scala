@@ -121,8 +121,9 @@ class CheckYourAnswersController @Inject() (
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AddSubcontractor)) {
       implicit request =>
-        val id = flowId.toString
-        val ua = request.userAnswers
+        val namespace = Some(AddSubcontractor)
+        val id        = flowId.toString
+        val ua        = request.userAnswers
         ValidatedSubcontractor.build(ua, id, AddSubcontractor) match {
           case Right(_)    =>
             val list = SummaryListViewModel(
@@ -135,92 +136,107 @@ class CheckYourAnswersController @Inject() (
                 IndividualNamesOptionsSummary.row(
                   ua,
                   changeUrl = Some(routes.IndividualNamesOptionsController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 SubcontractorNameSummary.row(
                   ua,
                   changeUrl = Some(routes.SubcontractorNameController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 TradingNameOfSubcontractorSummary.row(
                   ua,
                   changeUrl = Some(routes.TradingNameOfSubcontractorController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 SubAddressYesNoSummary.row(
                   ua,
                   changeUrl = Some(routes.SubAddressYesNoController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 AddressOfSubcontractorSummary.row(
                   ua,
                   changeUrl = Some(
                     routes.AddressOfSubcontractorController
                       .redirectToAddressLookupWithId(flowId, models.NormalMode, Some("change"))
-                      .url
                   ),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 AddIndividualContactMethodsYesNoSummary.row(
                   ua,
                   changeUrl =
                     Some(routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 IndividualContactMethodOptionsSummary.row(
                   ua,
                   changeUrl =
                     Some(routes.IndividualContactMethodOptionsController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 IndividualEmailAddressSummary.row(
                   ua,
                   changeUrl = Some(routes.IndividualEmailAddressController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 IndividualPhoneNumberSummary.row(
                   ua,
                   changeUrl = Some(routes.IndividualPhoneNumberController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 IndividualMobileNumberSummary.row(
                   ua,
                   changeUrl = Some(routes.IndividualMobileNumberController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 UniqueTaxpayerReferenceYesNoSummary.row(
                   ua,
                   changeUrl =
                     Some(routes.UniqueTaxpayerReferenceYesNoController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 SubcontractorsUniqueTaxpayerReferenceSummary.row(
                   ua,
                   changeUrl = Some(
                     routes.SubcontractorsUniqueTaxpayerReferenceController.onPageLoadWithId(flowId, CheckMode).url
                   ),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 NationalInsuranceNumberYesNoSummary.row(
                   ua,
                   changeUrl =
                     Some(routes.NationalInsuranceNumberYesNoController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 SubNationalInsuranceNumberSummary.row(
                   ua,
                   changeUrl = Some(routes.SubNationalInsuranceNumberController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 WorksReferenceNumberYesNoSummary.row(
                   ua,
                   changeUrl = Some(routes.WorksReferenceNumberYesNoController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 ),
                 WorksReferenceNumberSummary.row(
                   ua,
                   changeUrl = Some(routes.WorksReferenceNumberController.onPageLoadWithId(flowId, CheckMode).url),
-                  subJourneyId = Some(id)
+                  subJourneyId = Some(id),
+                  namespace
                 )
               ).flatten
             )

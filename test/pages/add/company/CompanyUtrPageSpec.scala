@@ -16,6 +16,7 @@
 
 package pages.add.company
 
+import models.JourneyNamespace
 import pages.behaviours.PageBehaviours
 
 class CompanyUtrPageSpec extends PageBehaviours {
@@ -27,5 +28,16 @@ class CompanyUtrPageSpec extends PageBehaviours {
     beSettable[String](CompanyUtrPage)
 
     beRemovable[String](CompanyUtrPage)
+  }
+
+  "CompanyUtrPage with id" - {
+    val id        = "testId"
+    val namespace = JourneyNamespace.AddSubcontractor
+
+    beRetrievable[String](CompanyUtrPage(id, namespace))
+
+    beSettable[String](CompanyUtrPage(id, namespace))
+
+    beRemovable[String](CompanyUtrPage(id, namespace))
   }
 }

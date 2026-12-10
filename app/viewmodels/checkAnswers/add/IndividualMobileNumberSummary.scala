@@ -16,8 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
-import models.JourneyNamespace.AddSubcontractor
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.IndividualMobileNumberPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -31,25 +30,34 @@ object IndividualMobileNumberSummary {
     answers: UserAnswers,
     mode: Mode = CheckMode,
     changeUrl: Option[String] = None,
-    subJourneyId: Option[String] = None
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
-    subJourneyId
-      .map(id => answers.get(IndividualMobileNumberPage(id, AddSubcontractor)))
-      .getOrElse(answers.get(IndividualMobileNumberPage))
-      .map { answer =>
-        SummaryListRowViewModel(
-          key = "individualMobileNumber.checkYourAnswersLabel",
-          value = ValueViewModel(answer),
-          actions = Seq(
-            ActionItemViewModel(
-              "site.change",
-              changeUrl.getOrElse(controllers.add.routes.IndividualMobileNumberController.onPageLoad(mode).url)
+
+    val individualMobileNumberPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(IndividualMobileNumberPage(id, namespace))
+      case _                           => answers.get(IndividualMobileNumberPage)
+    }
+
+    individualMobileNumberPage.map { answer =>
+      SummaryListRowViewModel(
+        key = "individualMobileNumber.checkYourAnswersLabel",
+        value = ValueViewModel(answer),
+        actions = Seq(
+          ActionItemViewModel(
+            "site.change",
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              controllers.add.routes.IndividualMobileNumberController.onPageLoad(mode),
+              flowId => controllers.add.routes.IndividualMobileNumberController.onPageLoadWithId(flowId, mode)
             )
-              .withVisuallyHiddenText(messages("individualMobileNumber.change.hidden"))
-              .withAttribute("id" -> "individual-mobile-number")
           )
+            .withVisuallyHiddenText(messages("individualMobileNumber.change.hidden"))
+            .withAttribute("id" -> "individual-mobile-number")
         )
-      }
+      )
+    }
 
   def row(
     answers: IndividualAnswers

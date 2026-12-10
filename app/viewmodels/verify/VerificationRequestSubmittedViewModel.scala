@@ -86,7 +86,7 @@ object VerificationRequestSubmittedViewModel {
 
     VerificationRequestSubmittedViewModel(
       manageSubcontractorsUrl = s"${appConfig.manageSubcontractorsUrl}/$cisId",
-      verificationHistoryUrl = appConfig.verificationHistoryUrl,
+      verificationHistoryUrl = appConfig.verificationHistoryUrl(cisId),
       referenceNumber = referenceNumber,
       submittedAt = submittedAt,
       subcontractorsToVerify = namesFrom(userAnswers.get(selectPage))(_.name),
