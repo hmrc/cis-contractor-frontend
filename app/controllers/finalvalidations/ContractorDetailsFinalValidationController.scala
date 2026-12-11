@@ -294,14 +294,26 @@ class ContractorDetailsFinalValidationController @Inject() (
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forContractorDetailsJourney(flowId)) {
       implicit request =>
-        request.userAnswers.get(ContractorDetailsValidationTargetPage(flowId.toString)) match {
-          case Some(target) =>
+        val id = flowId.toString
+
+        (
+          request.userAnswers.get(ContractorDetailsValidationTargetPage(id)),
+          request.userAnswers.get(ContractorDetailsCisIdQuery(id))
+        ) match {
+          case (Some(target), Some(cisId)) =>
             val validation =
               finalValidationService.validateWithId(request.userAnswers, flowId)
-            Ok(view(viewModelWithId(validation, target, flowId), appConfig.cisReturnDashboardUrl))
 
-          case None =>
-            logger.error("[ContractorDetailsFinalValidationController][onPageLoadWithId] - validation target missing")
+            val cisAccountUrl =
+              if request.isAgent then s"${appConfig.constructionIndustryAgentAccountUrl}$cisId"
+              else appConfig.constructionIndustryOrgAccountUrl
+
+            Ok(view(viewModelWithId(validation, target, flowId), cisAccountUrl))
+
+          case _ =>
+            logger.error(
+              "[ContractorDetailsFinalValidationController][onPageLoadWithId] - validation target or scoped CIS ID missing"
+            )
             Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
     }

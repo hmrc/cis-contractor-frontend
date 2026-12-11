@@ -72,7 +72,8 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
 
   private def app(
     userAnswers: UserAnswers,
-    finalValidationService: ContractorDetailsFinalValidationService
+    finalValidationService: ContractorDetailsFinalValidationService,
+    isAgent: Boolean = false
   ) = {
     val mockCisManageService  = mock[CisManageService]
     val mockSessionRepository = mock[SessionRepository]
@@ -81,7 +82,7 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
       .thenReturn(Future.successful(userAnswers))
     when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
-    applicationBuilder(userAnswers = Some(userAnswers))
+    applicationBuilder(userAnswers = Some(userAnswers), isAgent = isAgent)
       .configure("urls.cisReturnDashboard" -> cisReturnDashboardUrl)
       .configure("urls.fileStandardReturn" -> fileStandardReturnUrl)
       .configure("urls.fileNilReturn" -> fileNilReturnUrl)
@@ -837,6 +838,9 @@ class ContractorDetailsFinalValidationControllerSpec extends WithFakeCisTaxpayer
           doc.select("a#final-action").isEmpty mustBe true
 
           doc.select("#final-action-status").text() mustBe "Cannot start yet"
+
+          doc.select("a:containsOwn(Return to CIS account)").attr("href") mustBe
+            applicationConfig.constructionIndustryOrgAccountUrl
         }
       }
 
