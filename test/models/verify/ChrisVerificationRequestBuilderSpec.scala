@@ -164,5 +164,59 @@ class ChrisVerificationRequestBuilderSpec extends SpecBase with MockitoSugar {
         )
       )
     }
+
+    "must keep the leading zero of a tax office number that arrives without it" in {
+      val batch = GetCurrentVerificationBatchResponse(
+        subcontractors = Seq.empty,
+        verificationBatch = Some(
+          VerificationBatchCurrentVerification(verificationBatchId = 1001L, verifBatchResourceRef = Some(2001L))
+        ),
+        verifications = Seq(
+          VerificationCurrentVerification(
+            verificationId = 3001L,
+            verificationBatchId = Some(1001L),
+            subcontractorId = Some(10L),
+            verificationResourceRef = Some(4001L),
+            subcontractorName = Some("Test Sub"),
+            verificationNumber = None,
+            taxTreatment = None,
+            actionIndicator = None,
+            proceed = Some("Y"),
+            matched = None
+          )
+        )
+      )
+
+      val ua = emptyUserAnswers
+        .set(CisIdQuery, "1")
+        .success
+        .value
+        .set(CurrentVerificationBatchResponsePage, batch)
+        .success
+        .value
+
+      when(mockConnector.getScheme(any())(any()))
+        .thenReturn(
+          Future.successful(
+            Scheme(
+              schemeId = 1,
+              instanceId = "1",
+              accountsOfficeReference = "AO123",
+              taxOfficeNumber = "064",
+              taxOfficeReference = "AB456",
+              utr = Some("1234567890"),
+              name = Some("Test Contractor"),
+              emailAddress = None
+            )
+          )
+        )
+
+      val result = builder
+        .build(ua = ua, isAgent = true, employerReference = EmployerReference("64", "AB456"))
+        .futureValue
+
+      result.clientTaxOfficeNumber mustBe "064"
+      result.clientTaxOfficeRef mustBe "AB456"
+    }
   }
 }
