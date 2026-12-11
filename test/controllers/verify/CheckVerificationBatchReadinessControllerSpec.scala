@@ -16,15 +16,18 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import models.response.{GetCurrentVerificationBatchResponse, GetNewestVerificationBatchResponse}
 import models.verify.SelectedSubcontractors
-import models.{AmendMode, CheckMode, ContractorScheme, NormalMode, Subcontractor, SubcontractorCurrentVerification, SubcontractorViewModel, VerificationCurrentVerification}
+import models.{AmendMode, CheckMode, ContractorScheme, NormalMode, Subcontractor, SubcontractorCurrentVerification, SubcontractorViewModel, VerificationBatchCurrentVerification, VerificationCurrentVerification}
+import queries.VerifyCisIdQuery
 import pages.verify.{CurrentVerificationBatchResponsePage, NewestVerificationBatchResponsePage, SelectSubcontractorPage, SelectSubcontractorsToReverifyPage}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 
-class CheckVerificationBatchReadinessControllerSpec extends SpecBase {
+import java.util.UUID
+
+class CheckVerificationBatchReadinessControllerSpec extends SpecBase with WithFakeCisTaxpayer {
 
   private val normalModeUrl = controllers.verify.routes.CheckVerificationBatchReadinessController
     .checkVerificationBatchReadiness(NormalMode)
@@ -129,6 +132,31 @@ class CheckVerificationBatchReadinessControllerSpec extends SpecBase {
   private val selectedSub = SubcontractorViewModel("1", "Acme")
 
   private val selectedReverifySub = SelectedSubcontractors("1", "Acme")
+
+  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
+
+  private def batchWithNoOpenBatch(
+    subs: Seq[SubcontractorCurrentVerification] = Seq(readyCurrentIndividual(1))
+  ): GetCurrentVerificationBatchResponse =
+    GetCurrentVerificationBatchResponse(
+      subcontractors = subs,
+      verificationBatch = None,
+      verifications = Seq.empty
+    )
+
+  private def batchWithEmptyVerifications(
+    subs: Seq[SubcontractorCurrentVerification] = Seq(readyCurrentIndividual(1))
+  ): GetCurrentVerificationBatchResponse =
+    GetCurrentVerificationBatchResponse(
+      subcontractors = subs,
+      verificationBatch = Some(
+        VerificationBatchCurrentVerification(
+          verificationBatchId = 12900L,
+          verifBatchResourceRef = Some(3L)
+        )
+      ),
+      verifications = Seq.empty
+    )
 
   "CheckVerificationBatchReadinessController" - {
 
@@ -251,6 +279,32 @@ class CheckVerificationBatchReadinessControllerSpec extends SpecBase {
     }
 
     "batch not ready" - {
+
+      "must return to this tab's insufficient review when the batch is not ready" in {
+        val id = flowId.toString
+        val ua = emptyUserAnswers
+          .set(VerifyCisIdQuery(id), "AB12")
+          .success
+          .value
+          .setOrException(SelectSubcontractorPage(id), Set(selectedSub))
+          .setOrException(
+            CurrentVerificationBatchResponsePage(id),
+            currentBatchResponse(Seq(notReadyCurrentIndividual(1)))
+          )
+
+        val application = applicationBuilder(userAnswers = Some(ua)).build()
+        running(application) {
+          val url    =
+            controllers.verify.routes.CheckVerificationBatchReadinessController
+              .checkVerificationBatchReadinessWithId(flowId, NormalMode)
+              .url
+          val result = route(application, FakeRequest(GET, url)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(flowId).url
+        }
+      }
 
       "must redirect to ReviewInsufficientInfoSubcontractorsController" in {
         val ua = emptyUserAnswers
@@ -401,6 +455,81 @@ class CheckVerificationBatchReadinessControllerSpec extends SpecBase {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+        }
+      }
+    }
+
+    "no open verification batch" - {
+
+      "must return to choose subcontractors to verify" in {
+        val ua = emptyUserAnswers
+          .setOrException(SelectSubcontractorPage, Set(selectedSub))
+          .setOrException(CurrentVerificationBatchResponsePage, batchWithNoOpenBatch())
+
+        val application = applicationBuilder(userAnswers = Some(ua)).build()
+        running(application) {
+          val result = route(application, FakeRequest(GET, normalModeUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.verify.routes.SelectSubcontractorController.onPageLoad(NormalMode).url
+        }
+      }
+
+      "must return to choose subcontractors to reverify when those selections exist" in {
+        val ua = emptyUserAnswers
+          .setOrException(SelectSubcontractorsToReverifyPage, Set(selectedReverifySub))
+          .setOrException(CurrentVerificationBatchResponsePage, batchWithNoOpenBatch())
+
+        val application = applicationBuilder(userAnswers = Some(ua)).build()
+        running(application) {
+          val result = route(application, FakeRequest(GET, normalModeUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.verify.routes.SelectSubcontractorsToReverifyController.onPageLoad(NormalMode).url
+        }
+      }
+
+      "must return to this tab's reverify page when the tab has no open batch" in {
+        val id = flowId.toString
+        val ua = emptyUserAnswers
+          .set(VerifyCisIdQuery(id), "AB12")
+          .success
+          .value
+          .setOrException(SelectSubcontractorsToReverifyPage(id), Set(selectedReverifySub))
+          .setOrException(CurrentVerificationBatchResponsePage(id), batchWithNoOpenBatch())
+
+        val application = applicationBuilder(userAnswers = Some(ua)).build()
+        running(application) {
+          val url    =
+            controllers.verify.routes.CheckVerificationBatchReadinessController
+              .checkVerificationBatchReadinessWithId(flowId, CheckMode)
+              .url
+          val result = route(application, FakeRequest(GET, url)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.verify.routes.SelectSubcontractorsToReverifyController.onPageLoadWithId(flowId, CheckMode).url
+        }
+      }
+
+      "must stay ready when verifications are empty but an open batch exists" in {
+        val ua = emptyUserAnswers
+          .setOrException(SelectSubcontractorPage, Set(selectedSub))
+          .setOrException(CurrentVerificationBatchResponsePage, batchWithEmptyVerifications())
+          .setOrException(
+            NewestVerificationBatchResponsePage,
+            newestBatchResponse(Seq(readyIndividual(1)), emailAddress = Some("agent@example.com"))
+          )
+
+        val application = applicationBuilder(userAnswers = Some(ua)).build()
+        running(application) {
+          val result = route(application, FakeRequest(GET, normalModeUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.verify.routes.ContractorEmailConfirmationStoredController.onPageLoad(NormalMode).url
         }
       }
     }

@@ -58,39 +58,70 @@ class CheckVerificationBatchReadinessController @Inject() (
     request: models.requests.DataRequest[?]
   ) = {
     val id = flowId.map(_.toString)
-    updateVerificationBatchReadiness(request.userAnswers, id).map {
-      case Some(updatedAnswers)
-          if updatedAnswers
-            .get(id.map(VerificationBatchReadinessPage.apply).getOrElse(VerificationBatchReadinessPage))
-            .contains(true) =>
-        val redirect = mode match {
-          case NormalMode =>
-            nextEmailConfirmationPage(updatedAnswers, flowId)
+    if (noOpenVerificationBatch(request.userAnswers, id)) {
+      Future.successful(redirectToChooseSubcontractors(request.userAnswers, flowId, mode))
+    } else {
+      updateVerificationBatchReadiness(request.userAnswers, id).map {
+        case Some(updatedAnswers)
+            if updatedAnswers
+              .get(id.map(VerificationBatchReadinessPage.apply).getOrElse(VerificationBatchReadinessPage))
+              .contains(true) =>
+          val redirect = mode match {
+            case NormalMode =>
+              nextEmailConfirmationPage(updatedAnswers, flowId)
 
-          case CheckMode =>
+            case CheckMode =>
+              flowId
+                .map(fid => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoadWithId(fid))
+                .getOrElse(controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoad())
+
+            case AmendMode =>
+              logger.error(
+                "[CheckVerificationBatchReadinessController][checkVerificationBatchReadiness] - unexpected AmendMode"
+              )
+              controllers.routes.JourneyRecoveryController.onPageLoad()
+          }
+
+          Redirect(redirect)
+
+        case Some(_) =>
+          Redirect(
             flowId
-              .map(fid => controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoadWithId(fid))
-              .getOrElse(controllers.verify.routes.VerifyCheckYourAnswersController.onPageLoad())
+              .map(fid =>
+                controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(fid)
+              )
+              .getOrElse(controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoad())
+          )
 
-          case AmendMode =>
-            logger.error(
-              "[CheckVerificationBatchReadinessController][checkVerificationBatchReadiness] - unexpected AmendMode"
-            )
-            controllers.routes.JourneyRecoveryController.onPageLoad()
-        }
-
-        Redirect(redirect)
-
-      case Some(_) =>
-        Redirect(
-          flowId
-            .map(fid => controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(fid))
-            .getOrElse(controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onPageLoad())
-        )
-
-      case None =>
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        case None =>
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
     }
+  }
+
+  private def noOpenVerificationBatch(ua: UserAnswers, subJourneyId: Option[String]): Boolean = {
+    val selectPage   = subJourneyId.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
+    val reverifyPage =
+      subJourneyId.map(SelectSubcontractorsToReverifyPage.apply).getOrElse(SelectSubcontractorsToReverifyPage)
+    val currentPage  =
+      subJourneyId.map(CurrentVerificationBatchResponsePage.apply).getOrElse(CurrentVerificationBatchResponsePage)
+    val selected     =
+      ua.get(selectPage).exists(_.nonEmpty) || ua.get(reverifyPage).exists(_.nonEmpty)
+
+    selected && ua.get(currentPage).exists { response =>
+      response.verifications.isEmpty && response.verificationBatch.isEmpty
+    }
+  }
+
+  private def redirectToChooseSubcontractors(ua: UserAnswers, flowId: Option[UUID], mode: Mode) = {
+    logger.warn(
+      "[CheckVerificationBatchReadinessController][checkReadiness] " +
+        "No open verification batch; returning to choose subcontractors"
+    )
+    ChooseSubcontractors
+      .call(ua, flowId, mode)
+      .map(Redirect(_))
+      .getOrElse(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
   }
 
   def updateVerificationBatchReadiness(ua: UserAnswers): Future[Option[UserAnswers]] =
@@ -146,7 +177,7 @@ class CheckVerificationBatchReadinessController @Inject() (
           selectedIds.intersect(currentSubcontractorIds)
 
         if (batchResponse.verifications.isEmpty) {
-          Some(true)
+          Option.when(batchResponse.verificationBatch.isDefined)(true)
         } else {
           Option.when(remainingSelectedIds.nonEmpty) {
             VerificationBatchReadiness.isBatchReady(remainingSelectedIds, batchResponse)

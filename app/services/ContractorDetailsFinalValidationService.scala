@@ -56,7 +56,8 @@ class ContractorDetailsFinalValidationService @Inject() (
     for {
       instanceId <- required(cisId, "CisIdQuery not found in session data")
       scheme     <- contractorDetailsService.getScheme(instanceId)
-      updated    <- Future.fromTry(populate(userAnswers, target, scheme))
+      populated  <- Future.fromTry(populate(userAnswers, target, scheme))
+      updated    <- Future.fromTry(keepUnmatchedFlowId(populated, target, subJourneyId))
       _          <- sessionRepository.set(updated)
     } yield (updated, validate(updated))
 
@@ -241,7 +242,20 @@ class ContractorDetailsFinalValidationService @Inject() (
       ua5 <- ua4.set(AddSchemeNameYesNoPage, hasValue(scheme.name))
       ua6 <- setOptionalString(ua5, EnterContractorEmailAddressPage, scheme.emailAddress)
       ua7 <- ua6.set(AddEmailAddressYesNoPage, hasValue(scheme.emailAddress))
-    } yield ua7
+      ua8 <- ua7.remove(ContractorDetailsValidationFlowIdPage)
+    } yield ua8
+
+  private def keepUnmatchedFlowId(
+    userAnswers: UserAnswers,
+    target: ContractorDetailsValidationTarget,
+    subJourneyId: Option[String]
+  ) =
+    (target, subJourneyId) match {
+      case (ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors, Some(id)) =>
+        userAnswers.set(ContractorDetailsValidationFlowIdPage, id)
+      case _                                                                           =>
+        scala.util.Success(userAnswers)
+    }
 
   private def setOptionalString(
     userAnswers: UserAnswers,

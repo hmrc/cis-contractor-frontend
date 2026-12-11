@@ -18,6 +18,7 @@ package controllers.verify
 
 import config.FrontendAppConfig
 import controllers.actions.*
+import models.CheckMode
 import models.verify.SubmissionStatus
 import models.verify.SubmissionStatus.*
 import models.response.{ChrisPollResponse, ChrisSubmissionResponse}
@@ -25,8 +26,8 @@ import models.verify.GovTalkErrorStatus.{DepartmentalError, FatalError}
 import pages.verify.VerificationSubmissionDetailsPage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Request, Result}
-import services.VerificationService
+import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Request, Result}
+import services.{MissingOpenVerificationBatchException, VerificationService}
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import uk.gov.hmrc.play.http.HeaderCarrierConverter
@@ -86,12 +87,15 @@ class SubmissionSendingController @Inject() (
           verificationService.createSubmitAndPersistVerificationSubmission(Some(nestedId))
         )
         .flatMap(redirectForInitialSubmissionResponse(_, flowId))
-        .recover { case ex =>
-          logger.error(
-            "[SubmissionSendingController.onPageLoad] Failed to create submission",
-            ex
-          )
-          recovery
+        .recover {
+          case _: MissingOpenVerificationBatchException =>
+            redirectWhenVerificationBatchMissing(request.userAnswers, flowId)
+          case ex                                       =>
+            logger.error(
+              "[SubmissionSendingController.onPageLoad] Failed to create submission",
+              ex
+            )
+            recovery
         }
     }
   }
@@ -153,39 +157,63 @@ class SubmissionSendingController @Inject() (
 
   private def redirectForErrorStatus(
     status: SubmissionStatus,
-    govTalkErrorStatus: Option[models.verify.GovTalkErrorStatus]
+    govTalkErrorStatus: Option[models.verify.GovTalkErrorStatus],
+    flowId: Option[UUID]
   ): Result =
     status match {
 
       case DEPARTMENTAL_ERROR if isSubmitAgainError(govTalkErrorStatus) =>
-        Redirect(
-          controllers.verify.routes.VerifyDepartmentalErrorSubmitAgainController
-            .onPageLoad()
-        )
+        Redirect(departmentalSubmitAgain(flowId))
 
       case DEPARTMENTAL_ERROR =>
-        Redirect(
-          controllers.verify.routes.VerifyDepartmentalErrorController
-            .onPageLoad()
-        )
+        Redirect(departmentalError(flowId))
 
       case FATAL_ERROR if isSubmitAgainError(govTalkErrorStatus) =>
-        Redirect(
-          controllers.verify.routes.VerifyDepartmentalErrorSubmitAgainController
-            .onPageLoad()
-        )
+        Redirect(departmentalSubmitAgain(flowId))
 
       case FATAL_ERROR =>
-        Redirect(
-          controllers.verify.routes.VerificationNotSubmittedWarningController
-            .onPageLoad()
-        )
+        Redirect(notSubmitted(flowId))
 
       case unexpectedStatus =>
         logger.error(
           "[SubmissionSendingController][redirectForErrorStatus] - " +
             s"unexpected submission status=${unexpectedStatus.value}"
         )
+        recovery
+    }
+
+  private def departmentalSubmitAgain(flowId: Option[UUID]): Call =
+    flowId
+      .map(id => controllers.verify.routes.VerifyDepartmentalErrorSubmitAgainController.onPageLoadWithId(id))
+      .getOrElse(controllers.verify.routes.VerifyDepartmentalErrorSubmitAgainController.onPageLoad())
+
+  private def departmentalError(flowId: Option[UUID]): Call =
+    flowId
+      .map(id => controllers.verify.routes.VerifyDepartmentalErrorController.onPageLoadWithId(id))
+      .getOrElse(controllers.verify.routes.VerifyDepartmentalErrorController.onPageLoad())
+
+  private def notSubmitted(flowId: Option[UUID]): Call =
+    flowId
+      .map(id => controllers.verify.routes.VerificationNotSubmittedWarningController.onPageLoadWithId(id))
+      .getOrElse(controllers.verify.routes.VerificationNotSubmittedWarningController.onPageLoad())
+
+  private def sendError(flowId: Option[UUID]): Call =
+    flowId
+      .map(id => controllers.verify.routes.VerifySendErrorController.onPageLoadWithId(id))
+      .getOrElse(controllers.verify.routes.VerifySendErrorController.onPageLoad())
+
+  private def redirectWhenVerificationBatchMissing(
+    userAnswers: models.UserAnswers,
+    flowId: Option[UUID]
+  ): Result =
+    ChooseSubcontractors.call(userAnswers, flowId, CheckMode) match {
+      case Some(choose) =>
+        logger.warn(
+          "[SubmissionSendingController.onPageLoad] Verification batch not found; returning to choose subcontractors"
+        )
+        Redirect(choose)
+      case None         =>
+        logger.error("[SubmissionSendingController.onPageLoad] Verification batch not found")
         recovery
     }
 
@@ -220,7 +248,7 @@ class SubmissionSendingController @Inject() (
           "[SubmissionSendingController][redirectForInitialSubmissionResponse] - " +
             s"terminal error status=${status.value}, correlationId=${response.correlationId.getOrElse("none")}"
         )
-        Future.successful(redirectForErrorStatus(status, response.govTalkErrorStatus))
+        Future.successful(redirectForErrorStatus(status, response.govTalkErrorStatus, flowId))
 
       case unexpectedStatus =>
         logger.error(
@@ -253,23 +281,19 @@ class SubmissionSendingController @Inject() (
           "[SubmissionSendingController][redirectForPollSubmissionResponse] - " +
             s"terminal error status=${status.value}, correlationId=${response.correlationId}"
         )
-        Future.successful(redirectForErrorStatus(status, response.govTalkErrorStatus))
+        Future.successful(redirectForErrorStatus(status, response.govTalkErrorStatus, flowId))
 
       case SEND_ERROR =>
         logger.error(
           s"[SubmissionSendingController][redirectForPollSubmissionResponse] - SEND_ERROR, correlationId=${response.correlationId}"
         )
-        Future.successful(
-          Redirect(
-            controllers.verify.routes.VerifySendErrorController.onPageLoad()
-          )
-        )
+        Future.successful(Redirect(sendError(flowId)))
 
       case TIMED_OUT =>
         logger.error(
           s"[SubmissionSendingController][redirectForPollSubmissionResponse] - TIMED_OUT, correlationId=${response.correlationId}"
         )
-        Future.successful(Redirect(controllers.verify.routes.VerifySendErrorController.onPageLoad()))
+        Future.successful(Redirect(sendError(flowId)))
 
       case unexpectedStatus =>
         logger.error(
