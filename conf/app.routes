@@ -727,8 +727,9 @@ GET   /verify/verification-status/select-subcontractors                  control
 GET   /subcontractor/verify/no-verification-results/:flowId  controllers.verify.NoVerificationResultsController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/no-verification-results  controllers.verify.NoVerificationResultsController.onPageLoad()
 
+GET   /subcontractor/verify/check-results/start/:cisId    controllers.verify.CheckVerificationResultsController.onPageLoadStart(cisId: String)
 GET   /subcontractor/verify/verification-results/:flowId  controllers.verify.VerificationResultsController.onPageLoadWithId(flowId: java.util.UUID)
-GET   /subcontractor/verify/verification-results  controllers.verify.VerificationResultsController.onPageLoad()
+GET   /subcontractor/verify/verification-results          controllers.verify.VerificationResultsController.onPageLoad()
 
 GET   /subcontractor/verify/unmatched-subcontractors/:flowId  controllers.verify.ReviewUnmatchedSubcontractorsRoutingController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/unmatched-subcontractors  controllers.verify.ReviewUnmatchedSubcontractorsRoutingController.onPageLoad()

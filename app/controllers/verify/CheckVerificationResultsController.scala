@@ -25,6 +25,7 @@ import pages.verify.LastSubmittedVerificationBatchResponsePage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
+import queries.VerifyCisIdQuery
 import repositories.SessionRepository
 import services.{CheckLatestSubmissionStatusService, CisManageService, SubmissionStatusCheckResult, VerificationService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -74,6 +75,39 @@ class CheckVerificationResultsController @Inject() (
         .recover { case t =>
           logger.error(
             "[CheckVerificationResultsController.onPageLoad] Failed to retrieve last submitted verification batch",
+            t
+          )
+          Redirect(controllers.routes.SystemErrorController.onPageLoad())
+        }
+    }
+
+  def onPageLoadStart(cisId: String): Action[AnyContent] =
+    (identify andThen multiTabAction.forStart(cisId) andThen getData).async { implicit request =>
+      val userAnswers = request.userAnswers.getOrElse(UserAnswers(request.userId))
+      val flowId      = UUID.randomUUID()
+      val id          = flowId.toString
+
+      Future
+        .fromTry(userAnswers.set(VerifyCisIdQuery(id), cisId))
+        .flatMap { updatedAnswers =>
+          verificationService
+            .getLastSubmittedVerificationBatch(updatedAnswers, Some(id))
+        }
+        .map { updatedAnswers =>
+          updatedAnswers.get(LastSubmittedVerificationBatchResponsePage(id)) match {
+            case None =>
+              logger.error(
+                "[CheckVerificationResultsController][onPageLoadStart] - LastSubmittedVerificationBatchResponsePage missing from userAnswers"
+              )
+              Redirect(controllers.routes.SystemErrorController.onPageLoad())
+
+            case Some(response) =>
+              routeFromResponse(response, Some(flowId))
+          }
+        }
+        .recover { case t =>
+          logger.error(
+            "[CheckVerificationResultsController.onPageLoadStart] Failed to retrieve last submitted verification batch",
             t
           )
           Redirect(controllers.routes.SystemErrorController.onPageLoad())
