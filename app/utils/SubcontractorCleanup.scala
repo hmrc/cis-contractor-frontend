@@ -245,12 +245,11 @@ object SubcontractorCleanup {
       .flatMap(_.remove(ContractorEmailConfirmationNotStoredPage(id)))
       .flatMap(_.remove(EmailAddressPage(id)))
       .flatMap(_.remove(VerifyYourSubcontractorsYesNoPage(id)))
+      .flatMap(_.remove(VerificationDeclarationPage(id)))
       .flatMap(_.remove(CurrentVerificationBatchResponsePage(id)))
       .flatMap(_.remove(NewestVerificationBatchResponsePage(id)))
       .flatMap(_.remove(VerificationBatchReadinessPage(id)))
       .flatMap(_.remove(RebuildVerificationFromWarningPage(id)))
       .flatMap(_.remove(UnverifiedSubcontractorsPage(id)))
-      .flatMap(_.remove(VerifyCisIdQuery(id)))
-      .flatMap(_.remove(VerifyEmployerReferenceQuery(id)))
 
 }

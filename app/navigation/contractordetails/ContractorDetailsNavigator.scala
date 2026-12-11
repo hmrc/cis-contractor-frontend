@@ -26,7 +26,6 @@ import play.api.mvc.Call
 
 import java.util.UUID
 import javax.inject.{Inject, Singleton}
-import scala.util.Try
 
 @Singleton
 class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
@@ -197,7 +196,7 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
       userAnswers.get(ContractorDetailsValidationTargetPage).isDefined &&
       finalValidationPage(page)
     ) {
-      reviewContractorDetails(userAnswers)
+      controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad()
     } else {
       mode match {
         case NormalMode =>
@@ -294,13 +293,6 @@ class ContractorDetailsNavigator @Inject() () extends NavigatorForJourney {
         )
         routes.JourneyRecoveryController.onPageLoad()
     }
-
-  private def reviewContractorDetails(userAnswers: UserAnswers): Call =
-    userAnswers
-      .get(ContractorDetailsValidationFlowIdPage)
-      .flatMap(id => Try(UUID.fromString(id)).toOption)
-      .map(id => controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoadWithId(id))
-      .getOrElse(controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad())
 
   private def finalValidationPage(page: Page): Boolean =
     page == ContractorUtrPage ||

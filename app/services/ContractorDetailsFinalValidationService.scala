@@ -29,6 +29,7 @@ import uk.gov.hmrc.http.HeaderCarrier
 import java.util.UUID
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 @Singleton
 class ContractorDetailsFinalValidationService @Inject() (
@@ -50,16 +51,25 @@ class ContractorDetailsFinalValidationService @Inject() (
     target: ContractorDetailsValidationTarget,
     subJourneyId: Option[String]
   )(implicit hc: HeaderCarrier): Future[(UserAnswers, ContractorDetailsFinalValidation)] =
-    val cisId =
-      subJourneyId.map(id => userAnswers.get(VerifyCisIdQuery(id))).getOrElse(userAnswers.get(CisIdQuery))
-
-    for {
-      instanceId <- required(cisId, "CisIdQuery not found in session data")
-      scheme     <- contractorDetailsService.getScheme(instanceId)
-      populated  <- Future.fromTry(populate(userAnswers, target, scheme))
-      updated    <- Future.fromTry(keepUnmatchedFlowId(populated, target, subJourneyId))
-      _          <- sessionRepository.set(updated)
-    } yield (updated, validate(updated))
+    subJourneyId match {
+      case Some(id) =>
+        for {
+          flowId        <- Future.fromTry(Try(UUID.fromString(id)))
+          instanceId    <- required(
+                             userAnswers.get(VerifyCisIdQuery(id)),
+                             "VerifyCisIdQuery not found in session data for flow"
+                           )
+          scopedAnswers <- Future.fromTry(userAnswers.set(ContractorDetailsCisIdQuery(flowId.toString), instanceId))
+          result        <- refreshAndValidateWithId(scopedAnswers, target, flowId)
+        } yield result
+      case None     =>
+        for {
+          instanceId <- required(userAnswers.get(CisIdQuery), "CisIdQuery not found in session data")
+          scheme     <- contractorDetailsService.getScheme(instanceId)
+          updated    <- Future.fromTry(populate(userAnswers, target, scheme))
+          _          <- sessionRepository.set(updated)
+        } yield (updated, validate(updated))
+    }
 
   def refreshAndValidateWithId(
     userAnswers: UserAnswers,
@@ -228,7 +238,6 @@ class ContractorDetailsFinalValidationService @Inject() (
            )
     } yield ()
 
-  // TODO: Migrate Contractor Final Validation to ID-scoped pages when that journey is delivered.
   private def populate(
     userAnswers: UserAnswers,
     target: ContractorDetailsValidationTarget,
@@ -244,18 +253,6 @@ class ContractorDetailsFinalValidationService @Inject() (
       ua7 <- ua6.set(AddEmailAddressYesNoPage, hasValue(scheme.emailAddress))
       ua8 <- ua7.remove(ContractorDetailsValidationFlowIdPage)
     } yield ua8
-
-  private def keepUnmatchedFlowId(
-    userAnswers: UserAnswers,
-    target: ContractorDetailsValidationTarget,
-    subJourneyId: Option[String]
-  ) =
-    (target, subJourneyId) match {
-      case (ContractorDetailsValidationTarget.ReviewUnmatchedSubcontractors, Some(id)) =>
-        userAnswers.set(ContractorDetailsValidationFlowIdPage, id)
-      case _                                                                           =>
-        scala.util.Success(userAnswers)
-    }
 
   private def setOptionalString(
     userAnswers: UserAnswers,
