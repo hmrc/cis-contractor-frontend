@@ -20,7 +20,7 @@ import models.requests.{DataRequest, IdentifierRequest}
 import models.JourneyNamespace
 import play.api.Logging
 import play.api.mvc.{ActionFilter, Result, Results}
-import queries.{CisIdQuery, ContractorDetailsCisIdQuery, Gettable, VerifyCisIdQuery}
+import queries.*
 import services.CisTaxpayerService
 
 import java.util.UUID

@@ -155,7 +155,10 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
           .flatMap { case (validatedAnswers, validation) =>
             if (!validation.allComplete) {
               Future.successful(
-                Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                Redirect(
+                  controllers.finalvalidations.routes.ContractorDetailsFinalValidationController
+                    .onPageLoadWithId(flowId)
+                )
               )
             } else {
               validatedAnswers.get(CurrentVerificationBatchResponsePage(id)) match {

@@ -70,7 +70,7 @@ class VerificationRequestSubmittedController @Inject() (
             id
           )
 
-        verificationService.resetUserAnswers(updatedAnswers).map { _ =>
+        verificationService.resetUserAnswers(updatedAnswers, id).map { _ =>
           Ok(view(viewModel))
         }
       }

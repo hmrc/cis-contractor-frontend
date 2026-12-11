@@ -21,7 +21,7 @@ import models.verify.SelectedSubcontractors
 import models.{SubcontractorViewModel, Submission, UserAnswers, VerificationBatch}
 import models.response.GetNewestVerificationBatchResponse
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.when
+import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.verify.{NewestVerificationBatchResponsePage, SelectSubcontractorPage, SelectSubcontractorsToReverifyPage}
 import play.api.inject.bind
@@ -89,7 +89,7 @@ class VerificationRequestSubmittedControllerSpec extends SpecBase with WithFakeC
         )(any[HeaderCarrier])
       ).thenReturn(Future.successful(ua))
 
-      when(mockVerificationService.resetUserAnswers(any[UserAnswers]))
+      when(mockVerificationService.resetUserAnswers(ua, None))
         .thenReturn(Future.successful(()))
 
       val application =
@@ -112,6 +112,7 @@ class VerificationRequestSubmittedControllerSpec extends SpecBase with WithFakeC
           route(application, request).value
 
         status(result) mustEqual OK
+        verify(mockVerificationService).resetUserAnswers(ua, None)
       }
     }
 
@@ -189,7 +190,7 @@ class VerificationRequestSubmittedControllerSpec extends SpecBase with WithFakeC
         )(any[HeaderCarrier])
       ).thenReturn(Future.successful(ua))
 
-      when(mockVerificationService.resetUserAnswers(any[UserAnswers]))
+      when(mockVerificationService.resetUserAnswers(ua, Some(flowId.toString)))
         .thenReturn(Future.successful(()))
 
       val application =
@@ -214,6 +215,7 @@ class VerificationRequestSubmittedControllerSpec extends SpecBase with WithFakeC
         status(result) mustEqual OK
         contentAsString(result) must include("ABC Company")
         contentAsString(result) must include("Smith, John")
+        verify(mockVerificationService).resetUserAnswers(ua, Some(flowId.toString))
       }
     }
   }

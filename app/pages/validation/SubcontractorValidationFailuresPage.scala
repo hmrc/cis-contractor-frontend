@@ -20,6 +20,13 @@ import models.validation.SubcontractorValidationFailure
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
+case class SubcontractorValidationFailuresPage(id: String) extends QuestionPage[List[SubcontractorValidationFailure]] {
+
+  override def path: JsPath = JsPath \ "verify" \ id \ toString
+
+  override def toString: String = SubcontractorValidationFailuresPage.toString
+}
+
 case object SubcontractorValidationFailuresPage
     extends QuestionPage[
       List[SubcontractorValidationFailure]
