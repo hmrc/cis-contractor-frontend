@@ -84,7 +84,7 @@ class IndexControllerSpec extends SpecBase {
       verifyNoMoreInteractions(mockSessionRepository)
     }
 
-    "must redirect to the new add start when the feature flag is on and a cis id is present" in {
+    "must keep the old add start when the feature flag is on" in {
 
       val mockSessionRepository = mock[SessionRepository]
       val mockCisManagerService = mock[CisManageService]
@@ -111,7 +111,7 @@ class IndexControllerSpec extends SpecBase {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.add.routes.TypeOfSubcontractorController
-          .onPageLoadStart(cisId, models.NormalMode)
+          .onPageLoad(models.NormalMode)
           .url
       }
 
@@ -196,7 +196,7 @@ class IndexControllerSpec extends SpecBase {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.add.routes.TypeOfSubcontractorController
-          .onPageLoadStart(uniqueId, models.NormalMode)
+          .onPageLoad(models.NormalMode)
           .url
       }
 

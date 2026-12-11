@@ -16,15 +16,13 @@
 
 package controllers
 
-import config.FrontendAppConfig
 import controllers.actions.DataRetrievalAction
 import controllers.actions.IdentifierAction
 import models.{NormalMode, UserAnswers}
 import play.api.Logging
 import play.api.i18n.I18nSupport
 import play.api.mvc.Results.Redirect
-import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
-import queries.CisIdQuery
+import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
 import services.CisManageService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -41,8 +39,7 @@ class IndexController @Inject() (
   getData: DataRetrievalAction,
   subcontractorCleanupService: DefaultSubcontractorCleanupService,
   override protected val sessionRepository: SessionRepository,
-  override protected val cisManageService: CisManageService,
-  frontendAppConfig: FrontendAppConfig
+  override protected val cisManageService: CisManageService
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
     with I18nSupport
@@ -62,24 +59,13 @@ class IndexController @Inject() (
       .flatMap(answers => withAgentClientChecks(request.userId, request.isAgent, answers))
       .map {
         case Left(redirect) => redirect
-        case Right(answers) => Redirect(addStart(answers))
+        case Right(_)       =>
+          Redirect(addSubcontractorRoutes.TypeOfSubcontractorController.onPageLoad(NormalMode))
       }
       .recover { case NonFatal(e) =>
         logger.error("[IndexController] onPageLoad failed", e)
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
       }
-  }
-
-  private def addStart(answers: UserAnswers): Call = {
-    val oldStart = addSubcontractorRoutes.TypeOfSubcontractorController.onPageLoad(NormalMode)
-    if frontendAppConfig.multiTabEnabled then
-      answers.get(CisIdQuery) match {
-        case Some(cisId) =>
-          addSubcontractorRoutes.TypeOfSubcontractorController.onPageLoadStart(cisId, NormalMode)
-        case None        =>
-          oldStart
-      }
-    else oldStart
   }
 
 }
