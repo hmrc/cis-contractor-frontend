@@ -19,7 +19,7 @@ package controllers.verify
 import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSource}
-import models.{JourneyNamespace, Mode, NormalMode, Subcontractor, SubcontractorViewModel, TypeOfSubcontractor, UserAnswers}
+import models.*
 import models.response.GetNewestVerificationBatchResponse
 import models.verify.SelectedSubcontractors
 import org.jsoup.Jsoup
@@ -200,6 +200,31 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
       taxTreatment = "Unknown",
       dateAdded = dateAdded
     )
+
+  private val otherFlowId = "22222222-2222-2222-2222-222222222222"
+
+  private val scopedRow = reverifyRow("100", "ABC Ltd", "1234567890", "11 May 2020")
+  private val legacyRow = scopedRow.copy(id = "200", name = "Legacy Ltd")
+  private val otherRow = scopedRow.copy(id = "300", name = "Other Ltd")
+
+  private def scopedUaWithFinalValidationMetadata: UserAnswers =
+    answersWithVerifyCisId
+      .setOrException(
+        NewestVerificationBatchResponsePage(scopedId),
+        newestBatchResponse(Seq(mkVerifiedSubcontractor(100L, "ABC Ltd")))
+      )
+      .setOrException(SubcontractorReverifyRowsPage(scopedId), Seq(scopedRow))
+      .setOrException(SubcontractorReverifyRowsPage, Seq(legacyRow))
+      .setOrException(SubcontractorReverifyRowsPage(otherFlowId), Seq(otherRow))
+      .setOrException(SelectSubcontractorsToReverifyPage, Set(SelectedSubcontractors("200", "Legacy Ltd")))
+      .setOrException(SelectSubcontractorsToReverifyPage(otherFlowId), Set(SelectedSubcontractors("300", "Other Ltd")))
+      .setOrException(FinalValidationContextPage, FinalValidationContext.MonthlyReturn)
+      .setOrException(VerifyFinalValidationSourcePage, VerifyFinalValidationSource.SelectSubcontractor)
+      .setOrException(FinalValidationContextPage(otherFlowId), FinalValidationContext.MonthlyReturn)
+      .setOrException(
+        VerifyFinalValidationSourcePage(otherFlowId),
+        VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+      )
 
   private def repoReturningTrue: SessionRepository = {
     val mockRepo = mock[SessionRepository]
@@ -1956,6 +1981,42 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
 
     "onPageLoadWithId" - {
 
+      "must render and persist only the scoped subcontractor rows and selections" in {
+        val mockRepo = repoReturningTrue
+
+        val answers = scopedUaWithFinalValidationMetadata
+          .setOrException(
+            NewestVerificationBatchResponsePage,
+            newestBatchResponse(Seq(mkVerifiedSubcontractor(200L, "Legacy Ltd")))
+          )
+          .setOrException(SelectSubcontractorsToReverifyPage(scopedId), Set(SelectedSubcontractors("100", "ABC Ltd")))
+
+        val app = scopedApp(Some(answers), mockRepo)
+
+        running(app) {
+          val result = route(app, FakeRequest(GET, scopedUrl())).value
+
+          status(result) mustBe OK
+
+          val doc = Jsoup.parse(contentAsString(result))
+          doc.text must include("ABC Ltd")
+          doc.text must not include "Legacy Ltd"
+          doc.select("input[value=100][checked]").size mustBe 1
+          doc.select("form[method=POST]").attr("action") mustBe scopedSubmitUrl()
+
+          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(mockRepo).set(captor.capture())
+          val saved = captor.getValue
+
+          saved.get(SubcontractorReverifyRowsPage(scopedId)).value.map(_.id) mustBe Seq("100")
+          saved.get(SubcontractorReverifyRowsPage) mustBe Some(Seq(legacyRow))
+          saved.get(SubcontractorReverifyRowsPage(otherFlowId)) mustBe Some(Seq(otherRow))
+          saved.get(SelectSubcontractorsToReverifyPage(scopedId)) mustBe Some(Set(SelectedSubcontractors("100", "ABC Ltd")))
+          saved.get(FinalValidationContextPage(scopedId)) mustBe None
+          saved.get(VerifyFinalValidationSourcePage(scopedId)) mustBe None
+        }
+      }
+
       "must redirect to JourneyRecovery when the scoped NewestVerificationBatchResponsePage is missing" in {
         val mockRepo = repoReturningTrue
         val app      = scopedApp(Some(answersWithVerifyCisId), mockRepo)
@@ -2204,6 +2265,59 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
 
     "onSubmitWithId" - {
 
+      Seq(NormalMode, CheckMode).foreach { mode =>
+        s"must save the scoped Final Validation context and source in $mode" in {
+          val mockRepo = repoReturningTrue
+          val app = scopedApp(Some(scopedUaWithFinalValidationMetadata), mockRepo, useFakeNavigator = true)
+
+          running(app) {
+            val request = FakeRequest(POST, scopedSubmitUrl(mode = mode))
+              .withFormUrlEncodedBody("value[0]" -> "100")
+
+            val result = route(app, request).value
+
+            status(result) mustBe SEE_OTHER
+            redirectLocation(result).value mustBe onwardRoute.url
+
+            val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+            verify(mockRepo).set(captor.capture())
+            val saved = captor.getValue
+
+            saved.get(SelectSubcontractorsToReverifyPage(scopedId)) mustBe Some(Set(SelectedSubcontractors("100", "ABC Ltd")))
+            saved.get(FinalValidationContextPage(scopedId)) mustBe Some(FinalValidationContext.VerifySubcontractor)
+            saved.get(VerifyFinalValidationSourcePage(scopedId)) mustBe Some(
+              VerifyFinalValidationSource.SelectSubcontractorsToReverify
+            )
+
+            saved.get(FinalValidationContextPage) mustBe Some(FinalValidationContext.MonthlyReturn)
+            saved.get(VerifyFinalValidationSourcePage) mustBe Some(VerifyFinalValidationSource.SelectSubcontractor)
+            saved.get(FinalValidationContextPage(otherFlowId)) mustBe Some(FinalValidationContext.MonthlyReturn)
+            saved.get(VerifyFinalValidationSourcePage(otherFlowId)) mustBe Some(
+              VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+            )
+            saved.get(SelectSubcontractorsToReverifyPage) mustBe Some(Set(SelectedSubcontractors("200", "Legacy Ltd")))
+            saved.get(SelectSubcontractorsToReverifyPage(otherFlowId)) mustBe Some(
+              Set(SelectedSubcontractors("300", "Other Ltd"))
+            )
+          }
+        }
+      }
+
+      "must return BadRequest when scoped selection is required even if legacy selections exist" in {
+        val mockRepo = repoReturningTrue
+        val app = scopedApp(Some(scopedUaWithFinalValidationMetadata), mockRepo)
+
+        running(app) {
+          val request = FakeRequest(POST, scopedSubmitUrl()).withFormUrlEncodedBody()
+          val result = route(app, request).value
+
+          status(result) mustBe BAD_REQUEST
+          contentAsString(result) must include(messages("verify.selectSubcontractorsToReverify.error.required"))
+
+          verify(mockRepo, never()).set(any())
+        }
+      }
+
       "must redirect to verification request in progress when a verification is pending" in {
         val mockRepo = repoReturningTrue
         val app      = scopedApp(Some(scopedPendingUserAnswers), mockRepo)
@@ -2424,6 +2538,8 @@ class SelectSubcontractorsToReverifyControllerSpec extends SpecBase with WithFak
           uaCaptor.getValue.get(SelectSubcontractorsToReverifyPage(scopedId)).value mustBe
             Set(SelectedSubcontractors("100", "Alpha Ltd"))
           uaCaptor.getValue.get(SelectSubcontractorsToReverifyPage) mustBe None
+          uaCaptor.getValue.get(FinalValidationContextPage(scopedId)) mustBe None
+          uaCaptor.getValue.get(VerifyFinalValidationSourcePage(scopedId)) mustBe None
         }
       }
 

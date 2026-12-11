@@ -19,14 +19,15 @@ package controllers.verify
 import controllers.actions.*
 import forms.verify.ContractorEmailConfirmationStoredFormProvider
 import models.{Mode, UserAnswers}
-import models.finalvalidation.{FinalValidationDraftRequestBuilder, VerifyFinalValidationContinuation}
+import models.JourneyNamespace.SubcontractorFinalValidation
+import models.finalvalidation.*
 import navigation.Navigator
-import pages.finalvalidation.{FinalValidationDraftIdPage, VerifyFinalValidationContinuationPage, VerifyFinalValidationModePage}
-import pages.verify.{ContractorEmailConfirmationNotStoredPage, ContractorEmailConfirmationStoredPage, NewestVerificationBatchResponsePage}
+import pages.finalvalidation.*
+import pages.verify.*
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
-import queries.VerifyCisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.VerifyFinalValidationService
 import services.finalvalidation.FinalValidationDraftService
@@ -207,9 +208,7 @@ class ContractorEmailConfirmationStoredController @Inject() (
             .bindFromRequest()
             .fold(
               formWithErrors =>
-                Future.successful(
-                  BadRequest(view(formWithErrors, mode, emailAddress, storedSubmitAction(mode, None)))
-                ),
+                Future.successful(BadRequest(view(formWithErrors, mode, emailAddress, storedSubmitAction(mode, None)))),
               value =>
                 for {
                   cleanedAnswers <-
@@ -222,6 +221,7 @@ class ContractorEmailConfirmationStoredController @Inject() (
         }
   }
 
+  // Multi-tab
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>
@@ -249,21 +249,27 @@ class ContractorEmailConfirmationStoredController @Inject() (
                   result     <-
                     if (validation.hasErrors) {
                       for {
-                        createRequest    <- Future.fromTry(
-                                              finalValidationDraftRequestBuilder.build(cisId, validation)
-                                            )
+                        createRequest    <- Future.fromTry(finalValidationDraftRequestBuilder.build(cisId, validation))
                         draftId          <- finalValidationDraftService.create(createRequest)
+                        withCisId        <- Future.fromTry(
+                                              request.userAnswers.set(CisIdQuery(id, SubcontractorFinalValidation), cisId)
+                                            )
                         withContinuation <- Future.fromTry(
-                                              request.userAnswers.set(
-                                                VerifyFinalValidationContinuationPage,
+                                              withCisId.set(
+                                                VerifyFinalValidationContinuationPage(id),
                                                 VerifyFinalValidationContinuation.ContractorEmailConfirmationStored
                                               )
                                             )
-                        withDraftId      <- Future.fromTry(withContinuation.set(FinalValidationDraftIdPage, draftId))
-                        withMode         <- Future.fromTry(withDraftId.set(VerifyFinalValidationModePage, mode.toString))
-                        _                <- sessionRepository.set(withMode)
+                        withDraftId      <- Future.fromTry(withContinuation.set(FinalValidationDraftIdPage(id), draftId))
+                        withMode         <- Future.fromTry(withDraftId.set(VerifyFinalValidationModePage(id), mode.toString))
+                        withContext      <-
+                          Future.fromTry(
+                            withMode.set(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
+                          )
+                        _                <- sessionRepository.set(withContext)
                       } yield Redirect(
-                        controllers.finalvalidations.routes.ReviewSubcontractorDetailsController.onPageLoad()
+                        controllers.finalvalidations.routes.ReviewSubcontractorDetailsController
+                          .onPageLoadWithId(flowId)
                       )
                     } else {
                       Future.successful(
@@ -313,4 +319,39 @@ class ContractorEmailConfirmationStoredController @Inject() (
               )
           }
     }
+
+  def onPageLoadAfterFinalValidationWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        val id = flowId.toString
+
+        getEmailAddress(request.userAnswers, Some(id)) match {
+          case Left(_) =>
+            logger.error(
+              "[ContractorEmailConfirmationStoredController][onPageLoadAfterFinalValidationWithId] - scoped NewestVerificationBatchResponsePage missing"
+            )
+            Future.successful(recoveryRedirect)
+
+          case Right(None) =>
+            Future.successful(emailNotStoredAfterFinalValidationRedirect(mode, flowId))
+
+          case Right(Some(email)) =>
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.remove(VerifyFinalValidationContinuationPage(id)))
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Ok(
+              view(
+                preparedForm(updatedAnswers, Some(id)),
+                mode,
+                email,
+                storedSubmitAction(mode, Some(flowId))
+              )
+            )
+        }
+    }
+
+  private def emailNotStoredAfterFinalValidationRedirect(mode: Mode, flowId: UUID) = Redirect(
+    controllers.verify.routes.ContractorEmailConfirmationNotStoredController
+      .onPageLoadAfterFinalValidationWithId(flowId, mode)
+  )
 }

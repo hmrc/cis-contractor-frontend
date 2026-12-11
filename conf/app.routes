@@ -264,11 +264,23 @@ GET   /subcontractor/final-validations/complete/:flowId  controllers.finalvalida
 GET   /subcontractor/final-validations/review-subcontractor-details  controllers.finalvalidations.ReviewSubcontractorDetailsController.onPageLoad()
 POST  /subcontractor/final-validations/review-subcontractor-details  controllers.finalvalidations.ReviewSubcontractorDetailsController.onSubmit
 
+# Multi-tab
+GET   /subcontractor/final-validations/review-subcontractor-details/:flowId  controllers.finalvalidations.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId: UUID)
+POST  /subcontractor/final-validations/review-subcontractor-details/:flowId  controllers.finalvalidations.ReviewSubcontractorDetailsController.onSubmitWithId(flowId: UUID)
+
 GET   /subcontractor/final-validations/update-subcontractor-details/:subcontractorId         controllers.finalvalidations.UpdateSubcontractorDetailsController.onPageLoad(subcontractorId: Long)
 POST  /subcontractor/final-validations/update-subcontractor-details/:subcontractorId         controllers.finalvalidations.UpdateSubcontractorDetailsController.onSubmit(subcontractorId: Long)
 POST  /subcontractor/final-validations/update-subcontractor-details/:subcontractorId/cancel  controllers.finalvalidations.UpdateSubcontractorDetailsController.onCancel(subcontractorId: Long)
 
+# Multi-tab
+GET   /subcontractor/final-validations/update-subcontractor-details/:subcontractorId/:flowId         controllers.finalvalidations.UpdateSubcontractorDetailsController.onPageLoadWithId(flowId: UUID, subcontractorId: Long)
+POST  /subcontractor/final-validations/update-subcontractor-details/:subcontractorId/:flowId         controllers.finalvalidations.UpdateSubcontractorDetailsController.onSubmitWithId(flowId: UUID, subcontractorId: Long)
+POST  /subcontractor/final-validations/update-subcontractor-details/:subcontractorId/cancel/:flowId  controllers.finalvalidations.UpdateSubcontractorDetailsController.onCancelWithId(flowId: UUID, subcontractorId: Long)
+
 GET   /final-validations/change/:subcontractorId/:fieldKey/:targetKey  controllers.finalvalidations.FinalValidationChangeController.onPageLoad(subcontractorId: Long, fieldKey: String, targetKey: String)
+
+# Multi-tab
+GET   /final-validations/change/:subcontractorId/:fieldKey/:targetKey/:flowId  controllers.finalvalidations.FinalValidationChangeController.onPageLoadWithId(flowId: UUID, subcontractorId: Long, fieldKey: String, targetKey: String)
 
 GET   /subcontractor/final-validation/individual/name  controllers.add.SubcontractorNameController.onPageLoad(mode: Mode = FinalValidationMode)
 POST  /subcontractor/final-validation/individual/name  controllers.add.SubcontractorNameController.onSubmit(mode: Mode = FinalValidationMode)
@@ -587,14 +599,18 @@ GET   /subcontractor/add/trust/subcontractor-added/:flowId  controllers.add.Subc
 # Verify
 GET   /subcontractor/verify/confirmation-email-not-stored/final-validation-complete         controllers.verify.ContractorEmailConfirmationNotStoredController.onPageLoadAfterFinalValidation(mode: Mode = NormalMode)
 GET   /subcontractor/verify/change-confirmation-email-not-stored/final-validation-complete  controllers.verify.ContractorEmailConfirmationNotStoredController.onPageLoadAfterFinalValidation(mode: Mode = CheckMode)
-GET   /subcontractor/verify/confirmation-email-not-stored/:flowId                                   controllers.verify.ContractorEmailConfirmationNotStoredController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
-POST  /subcontractor/verify/confirmation-email-not-stored/:flowId                                   controllers.verify.ContractorEmailConfirmationNotStoredController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
-GET   /subcontractor/verify/change-confirmation-email-not-stored/:flowId                            controllers.verify.ContractorEmailConfirmationNotStoredController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
-POST  /subcontractor/verify/change-confirmation-email-not-stored/:flowId                            controllers.verify.ContractorEmailConfirmationNotStoredController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 GET   /subcontractor/verify/confirmation-email-not-stored                                   controllers.verify.ContractorEmailConfirmationNotStoredController.onPageLoad(mode: Mode = NormalMode)
 POST  /subcontractor/verify/confirmation-email-not-stored                                   controllers.verify.ContractorEmailConfirmationNotStoredController.onSubmit(mode: Mode = NormalMode)
 GET   /subcontractor/verify/change-confirmation-email-not-stored                            controllers.verify.ContractorEmailConfirmationNotStoredController.onPageLoad(mode: Mode = CheckMode)
 POST  /subcontractor/verify/change-confirmation-email-not-stored                            controllers.verify.ContractorEmailConfirmationNotStoredController.onSubmit(mode: Mode = CheckMode)
+
+# Multi-tab
+GET   /subcontractor/verify/confirmation-email-not-stored/:flowId                                   controllers.verify.ContractorEmailConfirmationNotStoredController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
+POST  /subcontractor/verify/confirmation-email-not-stored/:flowId                                   controllers.verify.ContractorEmailConfirmationNotStoredController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
+GET   /subcontractor/verify/change-confirmation-email-not-stored/:flowId                            controllers.verify.ContractorEmailConfirmationNotStoredController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+POST  /subcontractor/verify/change-confirmation-email-not-stored/:flowId                            controllers.verify.ContractorEmailConfirmationNotStoredController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+GET   /subcontractor/verify/confirmation-email-not-stored/final-validation-complete/:flowId         controllers.verify.ContractorEmailConfirmationNotStoredController.onPageLoadAfterFinalValidationWithId(flowId: UUID, mode: Mode = NormalMode)
+GET   /subcontractor/verify/change-confirmation-email-not-stored/final-validation-complete/:flowId  controllers.verify.ContractorEmailConfirmationNotStoredController.onPageLoadAfterFinalValidationWithId(flowId: UUID, mode: Mode = CheckMode)
 
 GET   /subcontractor/verify/verification-declaration  controllers.verify.VerificationDeclarationController.onPageLoad(mode: Mode = NormalMode)
 POST  /subcontractor/verify/verification-declaration  controllers.verify.VerificationDeclarationController.onSubmit(mode: Mode = NormalMode)
@@ -631,14 +647,18 @@ GET   /subcontractor/verify/verification-request-in-progress  controllers.verify
 
 GET   /subcontractor/verify/confirmation-email-stored/final-validation-complete         controllers.verify.ContractorEmailConfirmationStoredController.onPageLoadAfterFinalValidation(mode: Mode = NormalMode)
 GET   /subcontractor/verify/change-confirmation-email-stored/final-validation-complete  controllers.verify.ContractorEmailConfirmationStoredController.onPageLoadAfterFinalValidation(mode: Mode = CheckMode)
-GET   /subcontractor/verify/confirmation-email-stored/:flowId                                   controllers.verify.ContractorEmailConfirmationStoredController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
-POST  /subcontractor/verify/confirmation-email-stored/:flowId                                   controllers.verify.ContractorEmailConfirmationStoredController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
-GET   /subcontractor/verify/change-confirmation-email-stored/:flowId                            controllers.verify.ContractorEmailConfirmationStoredController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
-POST  /subcontractor/verify/change-confirmation-email-stored/:flowId                            controllers.verify.ContractorEmailConfirmationStoredController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
 GET   /subcontractor/verify/confirmation-email-stored                                   controllers.verify.ContractorEmailConfirmationStoredController.onPageLoad(mode: Mode = NormalMode)
 POST  /subcontractor/verify/confirmation-email-stored                                   controllers.verify.ContractorEmailConfirmationStoredController.onSubmit(mode: Mode = NormalMode)
 GET   /subcontractor/verify/change-confirmation-email-stored                            controllers.verify.ContractorEmailConfirmationStoredController.onPageLoad(mode: Mode = CheckMode)
 POST  /subcontractor/verify/change-confirmation-email-stored                            controllers.verify.ContractorEmailConfirmationStoredController.onSubmit(mode: Mode = CheckMode)
+
+# Multi-tab
+GET   /subcontractor/verify/confirmation-email-stored/:flowId                                   controllers.verify.ContractorEmailConfirmationStoredController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
+POST  /subcontractor/verify/confirmation-email-stored/:flowId                                   controllers.verify.ContractorEmailConfirmationStoredController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode)
+GET   /subcontractor/verify/change-confirmation-email-stored/:flowId                            controllers.verify.ContractorEmailConfirmationStoredController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+POST  /subcontractor/verify/change-confirmation-email-stored/:flowId                            controllers.verify.ContractorEmailConfirmationStoredController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = CheckMode)
+GET   /subcontractor/verify/confirmation-email-stored/final-validation-complete/:flowId         controllers.verify.ContractorEmailConfirmationStoredController.onPageLoadAfterFinalValidationWithId(flowId: UUID, mode: Mode = NormalMode)
+GET   /subcontractor/verify/change-confirmation-email-stored/final-validation-complete/:flowId  controllers.verify.ContractorEmailConfirmationStoredController.onPageLoadAfterFinalValidationWithId(flowId: UUID, mode: Mode = CheckMode)
 
 GET   /subcontractor/verify/select-subcontractors-to-reverify/:flowId         controllers.verify.SelectSubcontractorsToReverifyController.onPageLoadWithId(flowId: java.util.UUID, mode: Mode = NormalMode, page: Int ?= 1)
 POST  /subcontractor/verify/select-subcontractors-to-reverify/:flowId         controllers.verify.SelectSubcontractorsToReverifyController.onSubmitWithId(flowId: java.util.UUID, mode: Mode = NormalMode, page: Int ?= 1)
@@ -737,11 +757,14 @@ GET   /subcontractor/verify/unmatched-subcontractors  controllers.verify.ReviewU
 GET   /subcontractor/verify/review-unmatched-subcontractors  controllers.verify.ReviewUnmatchedSubcontractorsController.onPageLoad()
 POST  /subcontractor/verify/review-unmatched-subcontractors  controllers.verify.ReviewUnmatchedSubcontractorsController.onSubmit()
 
+# Multi-tab
 GET   /subcontractor/verify/review-unmatched-subcontractors/:flowId  controllers.verify.ReviewUnmatchedSubcontractorsController.onPageLoadWithId(flowId: java.util.UUID)
 POST  /subcontractor/verify/review-unmatched-subcontractors/:flowId  controllers.verify.ReviewUnmatchedSubcontractorsController.onSubmitWithId(flowId: java.util.UUID)
 
 GET   /subcontractor/verify/subcontractors-have-missing-information  controllers.verify.ReviewInsufficientInfoSubcontractorsController.onPageLoad()
 POST  /subcontractor/verify/subcontractors-have-missing-information  controllers.verify.ReviewInsufficientInfoSubcontractorsController.onSubmit()
+
+# Multi-tab
 GET   /subcontractor/verify/subcontractors-have-missing-information/:flowId  controllers.verify.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(flowId: java.util.UUID)
 POST  /subcontractor/verify/subcontractors-have-missing-information/:flowId  controllers.verify.ReviewInsufficientInfoSubcontractorsController.onSubmitWithId(flowId: java.util.UUID)
 
@@ -751,5 +774,7 @@ GET   /subcontractor/verify/unmatched-subcontractors-exist  controllers.Unmatche
 GET   /subcontractor/verify/no-unmatched-subcontractors/:flowId  controllers.NoUnmatchedSubcontractorsController.onPageLoadWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/no-unmatched-subcontractors  controllers.NoUnmatchedSubcontractorsController.onPageLoad()
 
-GET   /subcontractor/verify/continue-verification-submission/:flowId  controllers.verify.ContinueVerificationSubmissionController.onSubmitWithId(flowId: java.util.UUID)
 GET   /subcontractor/verify/continue-verification-submission  controllers.verify.ContinueVerificationSubmissionController.onSubmit()
+
+# Multi-tab
+GET   /subcontractor/verify/continue-verification-submission/:flowId  controllers.verify.ContinueVerificationSubmissionController.onSubmitWithId(flowId: java.util.UUID)

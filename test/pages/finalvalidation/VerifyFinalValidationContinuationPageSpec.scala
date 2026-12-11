@@ -32,5 +32,15 @@ class VerifyFinalValidationContinuationPageSpec extends SpecBase {
       VerifyFinalValidationContinuationPage.toString mustBe
         "verifyFinalValidationContinuation"
     }
+
+    "must have the correct scoped path" in {
+      VerifyFinalValidationContinuationPage("uuid-1").path mustBe
+        JsPath \ "subcontractorFinalValidation" \ "uuid-1" \ "verifyFinalValidationContinuation"
+    }
+
+    "must have the correct scoped toString" in {
+      VerifyFinalValidationContinuationPage("uuid-1").toString mustBe
+        "verifyFinalValidationContinuation"
+    }
   }
 }

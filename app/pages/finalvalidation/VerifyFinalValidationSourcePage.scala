@@ -17,12 +17,13 @@
 package pages.finalvalidation
 
 import models.finalvalidation.VerifyFinalValidationSource
+import models.JourneyNamespace.SubcontractorFinalValidation
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
 case class VerifyFinalValidationSourcePage(id: String) extends QuestionPage[VerifyFinalValidationSource] {
 
-  override def path: JsPath = JsPath \ "finalvalidations" \ id \ toString
+  override def path: JsPath = JsPath \ SubcontractorFinalValidation.key \ id \ toString
 
   override def toString: String = "verifyFinalValidationSource"
 

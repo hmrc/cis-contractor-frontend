@@ -197,6 +197,24 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
       .success
       .value
 
+  private val otherFlowId = "22222222-2222-2222-2222-222222222222"
+
+  private def scopedUaWithFinalValidationMetadata: UserAnswers =
+    scopedUaWithSubcontractors
+      .setOrException(FinalValidationContextPage, FinalValidationContext.MonthlyReturn)
+      .setOrException(
+        VerifyFinalValidationSourcePage,
+        VerifyFinalValidationSource.SelectSubcontractorsToReverify
+      )
+      .setOrException(
+        FinalValidationContextPage(otherFlowId),
+        FinalValidationContext.MonthlyReturn
+      )
+      .setOrException(
+        VerifyFinalValidationSourcePage(otherFlowId),
+        VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+      )
+
   private def sessionRepositoryReturningTrue: SessionRepository = {
     val mockSessionRepository = mock[SessionRepository]
     when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
@@ -274,7 +292,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result  = route(application, request).value
+        val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
@@ -369,7 +387,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
         val view = application.injector.instanceOf[SelectSubcontractorView]
 
-        val allItems         = SubcontractorViewModel.checkboxItems(allSubs)
+        val allItems = SubcontractorViewModel.checkboxItems(allSubs)
         val paginationResult = paginationService.paginateCheckboxItems(allItems, 1)
 
         val result = route(application, request).value
@@ -1284,6 +1302,51 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
     }
 
     "onPageLoadWithId" - {
+
+      "must return OK and the scoped view when only the legacy batch has a pending verification request" in {
+
+        val mockSessionRepository = mock[SessionRepository]
+
+        val answers = scopedUaWithSubcontractors
+          .setOrException(
+            NewestVerificationBatchResponsePage,
+            uaWithPendingVerificationRequest.get(NewestVerificationBatchResponsePage).value
+          )
+          .setOrException(SelectSubcontractorPage, Set(allSubs.last))
+          .setOrException(SelectSubcontractorPage(scopedId), Set(allSubs.head))
+
+        val application = applicationBuilder(userAnswers = Some(answers))
+          .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+          .build()
+
+        running(application) {
+          val request = FakeRequest(GET, scopedUrl())
+          val result = route(application, request).value
+          val view = application.injector.instanceOf[SelectSubcontractorView]
+
+          val paginationResult =
+            paginationService.paginateCheckboxItems(
+              SubcontractorViewModel.checkboxItems(allSubs),
+              1
+            )
+
+          status(result) mustEqual OK
+
+          contentAsString(result) mustEqual view(
+            form.fill(Set(allSubs.head.id)),
+            NormalMode,
+            paginationResult.paginatedData,
+            paginationResult.paginationViewModel,
+            1,
+            paginationResult.startIndex,
+            paginationResult.totalCount,
+            paginationResult.totalPages,
+            scopedSubmitAction()
+          )(request, messages(application)).toString
+
+          verifyNoInteractions(mockSessionRepository)
+        }
+      }
 
       "must return OK and correct view for GET (page 1)" in {
 
@@ -2270,6 +2333,110 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
           redirectLocation(result).value mustEqual recoveryRoute
 
           verify(mockSessionRepository, org.mockito.Mockito.never()).set(any[UserAnswers])
+        }
+      }
+
+      Seq(NormalMode, CheckMode).foreach { mode =>
+        s"must save the scoped Final Validation context and source in $mode" in {
+
+          val mockSessionRepository = sessionRepositoryReturningTrue
+
+          val answers = scopedUaWithFinalValidationMetadata
+            .setOrException(RebuildVerificationFromWarningPage, true)
+            .setOrException(RebuildVerificationFromWarningPage(scopedId), true)
+            .setOrException(RebuildVerificationFromWarningPage(otherFlowId), true)
+
+          val application = applicationBuilder(userAnswers = Some(answers))
+            .overrides(
+              bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
+              bind[SessionRepository].toInstance(mockSessionRepository)
+            )
+            .build()
+
+          running(application) {
+            val request = FakeRequest(POST, scopedSubmitUrl(mode = mode))
+              .withFormUrlEncodedBody("value[0]" -> allSubs.head.id)
+
+            val result = route(application, request).value
+
+            status(result) mustEqual SEE_OTHER
+            redirectLocation(result).value mustEqual onwardRoute.url
+
+            val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+            verify(mockSessionRepository).set(captor.capture())
+            val saved = captor.getValue
+
+            saved.get(SelectSubcontractorPage(scopedId)) mustEqual
+              Some(Set(allSubs.head))
+
+            saved.get(FinalValidationContextPage(scopedId)) mustEqual
+              Some(FinalValidationContext.VerifySubcontractor)
+
+            saved.get(VerifyFinalValidationSourcePage(scopedId)) mustEqual
+              Some(VerifyFinalValidationSource.SelectSubcontractor)
+
+            saved.get(FinalValidationContextPage) mustEqual
+              Some(FinalValidationContext.MonthlyReturn)
+
+            saved.get(VerifyFinalValidationSourcePage) mustEqual
+              Some(VerifyFinalValidationSource.SelectSubcontractorsToReverify)
+
+            saved.get(FinalValidationContextPage(otherFlowId)) mustEqual
+              Some(FinalValidationContext.MonthlyReturn)
+
+            saved.get(VerifyFinalValidationSourcePage(otherFlowId)) mustEqual
+              Some(VerifyFinalValidationSource.ReviewUnmatchedSubcontractors)
+
+            saved.get(SelectSubcontractorPage) mustEqual None
+
+            saved.get(RebuildVerificationFromWarningPage) mustEqual Some(true)
+
+            saved.get(RebuildVerificationFromWarningPage(otherFlowId)) mustEqual
+              Some(true)
+
+            saved.get(RebuildVerificationFromWarningPage(scopedId)) mustEqual
+              (if (mode == CheckMode) None else Some(true))
+          }
+        }
+      }
+
+      "must not initialise Final Validation metadata when paginating" in {
+
+        val mockSessionRepository = sessionRepositoryReturningTrue
+
+        val application = applicationBuilder(
+          userAnswers = Some(scopedUaWithFinalValidationMetadata)
+        )
+          .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+          .build()
+
+        running(application) {
+          val request = FakeRequest(POST, scopedSubmitUrl())
+            .withFormUrlEncodedBody(
+              "value[0]" -> allSubs.head.id,
+              "gotoPage" -> "2"
+            )
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual scopedUrl(2)
+
+          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(mockSessionRepository).set(captor.capture())
+          val saved = captor.getValue
+
+          saved.get(SelectSubcontractorPage(scopedId)) mustEqual
+            Some(Set(allSubs.head))
+
+          saved.get(FinalValidationContextPage(scopedId)) mustEqual None
+          saved.get(VerifyFinalValidationSourcePage(scopedId)) mustEqual None
+
+          saved.get(FinalValidationContextPage) mustEqual
+            Some(FinalValidationContext.MonthlyReturn)
+
+          saved.get(VerifyFinalValidationSourcePage(otherFlowId)) mustEqual
+            Some(VerifyFinalValidationSource.ReviewUnmatchedSubcontractors)
         }
       }
     }

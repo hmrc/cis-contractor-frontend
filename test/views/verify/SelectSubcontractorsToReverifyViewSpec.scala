@@ -24,11 +24,13 @@ import org.scalatest.matchers.must.Matchers
 import forms.verify.SelectSubcontractorsToReverifyFormProvider
 import play.api.Application
 import play.api.i18n.{Lang, Messages, MessagesApi, MessagesImpl}
+import play.api.mvc.Call
 import play.api.test.FakeRequest
 import play.twirl.api.HtmlFormat
 import viewmodels.govuk.PaginationFluency._
 import viewmodels.verify.{SubcontractorReverifyData, SubcontractorReverifyRow}
 import views.html.verify.SelectSubcontractorsToReverifyView
+import java.util.UUID
 
 class SelectSubcontractorsToReverifyViewSpec extends SpecBase with Matchers {
 
@@ -45,7 +47,7 @@ class SelectSubcontractorsToReverifyViewSpec extends SpecBase with Matchers {
           page = 1,
           startIndex = 1,
           totalCount = rows.size,
-          submitAction = submitAction
+          submitAction = submit()
         )
 
       val doc: Document = Jsoup.parse(html.body)
@@ -75,7 +77,7 @@ class SelectSubcontractorsToReverifyViewSpec extends SpecBase with Matchers {
         page = 1,
         startIndex = 1,
         totalCount = rows.size,
-        submitAction = submitAction
+        submitAction = submit()
       )
 
       val doc = Jsoup.parse(html.body)
@@ -95,7 +97,7 @@ class SelectSubcontractorsToReverifyViewSpec extends SpecBase with Matchers {
         page = 1,
         startIndex = 1,
         totalCount = rows.size,
-        submitAction = submitAction
+        submitAction = submit()
       )
 
       val doc = Jsoup.parse(html.body)
@@ -114,7 +116,7 @@ class SelectSubcontractorsToReverifyViewSpec extends SpecBase with Matchers {
           next = Some(PaginationLinkViewModel("").withText("site.pagination.next"))
         )
 
-      val html = view(form, mode, rows, paginationWithItems, 1, 1, rows.size, submitAction = submitAction)
+      val html = view(form, mode, rows, paginationWithItems, 1, 1, rows.size, submitAction = submit())
 
       val doc = Jsoup.parse(html.body)
 
@@ -135,7 +137,7 @@ class SelectSubcontractorsToReverifyViewSpec extends SpecBase with Matchers {
         1,
         1,
         rows.size,
-        submitAction = submitAction
+        submitAction = submit()
       )
 
       val doc = Jsoup.parse(html.body)
@@ -155,7 +157,7 @@ class SelectSubcontractorsToReverifyViewSpec extends SpecBase with Matchers {
           startIndex = 19,
           totalCount = 42,
           totalPages = 7,
-          submitAction = submitAction
+          submitAction = submit(4)
         )
 
       val doc = Jsoup.parse(html.body)
@@ -175,7 +177,7 @@ class SelectSubcontractorsToReverifyViewSpec extends SpecBase with Matchers {
         startIndex = 1,
         totalCount = rows.size,
         totalPages = 1,
-        submitAction = submitAction
+        submitAction = submit()
       )
 
       val doc = Jsoup.parse(html.body)
@@ -183,6 +185,32 @@ class SelectSubcontractorsToReverifyViewSpec extends SpecBase with Matchers {
       doc.title mustBe
         s"${messages("verify.selectSubcontractorsToReverify.title")} - ${messages("service.name")} - ${messages("site.govuk")}"
       doc.title must not include messages("site.pagination.pageTitle", 1, 1)
+    }
+
+    // Multi-tab
+
+    "must render the scoped form action when a flow ID is supplied" in new Setup {
+
+      val flowId = UUID.randomUUID()
+
+      val scopedSubmitAction =
+        controllers.verify.routes.SelectSubcontractorsToReverifyController.onSubmitWithId(flowId, mode, 2)
+
+      val html = view(
+        form,
+        mode,
+        rows,
+        pagination,
+        page = 2,
+        startIndex = 7,
+        totalCount = 12,
+        totalPages = 2,
+        submitAction = scopedSubmitAction
+      )
+
+      val doc = Jsoup.parse(html.body)
+
+      doc.select("form[method=POST]").attr("action") mustBe scopedSubmitAction.url
     }
   }
 
@@ -215,7 +243,7 @@ class SelectSubcontractorsToReverifyViewSpec extends SpecBase with Matchers {
 
     val mode: Mode = NormalMode
 
-    val submitAction =
-      controllers.verify.routes.SelectSubcontractorsToReverifyController.onSubmit(mode)
+    def submit(pageNumber: Int = 1): Call =
+      controllers.verify.routes.SelectSubcontractorsToReverifyController.onSubmit(mode, pageNumber)
   }
 }

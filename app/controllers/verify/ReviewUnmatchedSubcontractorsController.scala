@@ -44,7 +44,7 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
   reviewUnmatchedSubcontractorsService: ReviewUnmatchedSubcontractorsService,
   view: ReviewUnmatchedSubcontractorsView
 )(implicit ec: ExecutionContext)
-    extends FrontendBaseController
+  extends FrontendBaseController
     with I18nSupport
     with Logging {
 
@@ -72,7 +72,8 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
     (identify andThen getData andThen requireData).async { implicit request =>
       persistAndContinue(
         request.userAnswers,
-        controllers.verify.routes.ContinueVerificationSubmissionController.onSubmit()
+        controllers.verify.routes.ContinueVerificationSubmissionController.onSubmit(),
+        None
       )
     }
 
@@ -81,7 +82,8 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
       implicit request =>
         persistAndContinue(
           request.userAnswers,
-          controllers.verify.routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId)
+          controllers.verify.routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId),
+          Some(flowId)
         )
     }
 
@@ -112,20 +114,33 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
     }
 
-  private def persistAndContinue(userAnswers: models.UserAnswers, continue: Call): Future[play.api.mvc.Result] =
+  private def persistAndContinue(
+    userAnswers: models.UserAnswers,
+    continue: Call,
+    flowId: Option[UUID]
+  ): Future[play.api.mvc.Result] = {
+    val id = flowId.map(_.toString)
+
+    val contextPage =
+      id.map(FinalValidationContextPage.apply).getOrElse(FinalValidationContextPage)
+
+    val sourcePage =
+      id.map(VerifyFinalValidationSourcePage.apply).getOrElse(VerifyFinalValidationSourcePage)
+
     for {
       withContext <- Future.fromTry(
-                       userAnswers.set(
-                         FinalValidationContextPage,
-                         FinalValidationContext.VerifySubcontractor
-                       )
-                     )
+        userAnswers.set(
+          contextPage,
+          FinalValidationContext.VerifySubcontractor
+        )
+      )
       withSource  <- Future.fromTry(
-                       withContext.set(
-                         VerifyFinalValidationSourcePage,
-                         VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
-                       )
-                     )
+        withContext.set(
+          sourcePage,
+          VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+        )
+      )
       _           <- sessionRepository.set(withSource)
     } yield Redirect(continue)
+  }
 }

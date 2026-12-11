@@ -16,18 +16,24 @@
 
 package controllers.verify
 
-import base.{SpecBase, WithFakeCisTaxpayer}
+import base.WithFakeCisTaxpayer
 import models.response.{GetCurrentVerificationBatchResponse, GetNewestVerificationBatchResponse}
 import models.verify.SelectedSubcontractors
-import models.{AmendMode, CheckMode, ContractorScheme, NormalMode, Subcontractor, SubcontractorCurrentVerification, SubcontractorViewModel, VerificationBatchCurrentVerification, VerificationCurrentVerification}
+import models.*
+import pages.verify.*
 import queries.VerifyCisIdQuery
-import pages.verify.{CurrentVerificationBatchResponsePage, NewestVerificationBatchResponsePage, SelectSubcontractorPage, SelectSubcontractorsToReverifyPage}
+import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.{never, verify, when}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import play.api.inject.bind
+import repositories.SessionRepository
 
 import java.util.UUID
+import scala.concurrent.Future
 
-class CheckVerificationBatchReadinessControllerSpec extends SpecBase with WithFakeCisTaxpayer {
+class CheckVerificationBatchReadinessControllerSpec extends WithFakeCisTaxpayer {
 
   private val normalModeUrl = controllers.verify.routes.CheckVerificationBatchReadinessController
     .checkVerificationBatchReadiness(NormalMode)
@@ -133,7 +139,49 @@ class CheckVerificationBatchReadinessControllerSpec extends SpecBase with WithFa
 
   private val selectedReverifySub = SelectedSubcontractors("1", "Acme")
 
-  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  // Multi-tab
+  private val flowId  = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val id      = flowId.toString
+  private val otherId = "22222222-2222-2222-2222-222222222222"
+
+  private lazy val scopedNormalModeUrl =
+    routes.CheckVerificationBatchReadinessController
+      .checkVerificationBatchReadinessWithId(flowId, NormalMode)
+      .url
+
+  private lazy val scopedCheckModeUrl =
+    routes.CheckVerificationBatchReadinessController
+      .checkVerificationBatchReadinessWithId(flowId, CheckMode)
+      .url
+
+  private def scopedUserAnswers: UserAnswers =
+    emptyUserAnswers
+      .set(VerifyCisIdQuery(id), "AB12")
+      .success
+      .value
+      .setOrException(
+        SelectSubcontractorsToReverifyPage(id),
+        Set(selectedReverifySub)
+      )
+      .setOrException(
+        CurrentVerificationBatchResponsePage(id),
+        currentBatchResponse(Seq(readyCurrentIndividual(1)))
+      )
+      .setOrException(
+        NewestVerificationBatchResponsePage(id),
+        newestBatchResponse(Seq(readyIndividual(1)), Some("scoped@example.com"))
+      )
+      .setOrException(SelectSubcontractorPage, Set(selectedSub))
+      .setOrException(
+        CurrentVerificationBatchResponsePage,
+        currentBatchResponse(Seq(notReadyCurrentIndividual(1)))
+      )
+      .setOrException(
+        NewestVerificationBatchResponsePage,
+        newestBatchResponse(Seq(readyIndividual(1)), None)
+      )
+      .setOrException(VerificationBatchReadinessPage, false)
+      .setOrException(VerificationBatchReadinessPage(otherId), false)
 
   private def batchWithNoOpenBatch(
     subs: Seq[SubcontractorCurrentVerification] = Seq(readyCurrentIndividual(1))
@@ -294,10 +342,11 @@ class CheckVerificationBatchReadinessControllerSpec extends SpecBase with WithFa
 
         val application = applicationBuilder(userAnswers = Some(ua)).build()
         running(application) {
-          val url    =
+          val url =
             controllers.verify.routes.CheckVerificationBatchReadinessController
               .checkVerificationBatchReadinessWithId(flowId, NormalMode)
               .url
+
           val result = route(application, FakeRequest(GET, url)).value
 
           status(result) mustEqual SEE_OTHER
@@ -502,10 +551,11 @@ class CheckVerificationBatchReadinessControllerSpec extends SpecBase with WithFa
 
         val application = applicationBuilder(userAnswers = Some(ua)).build()
         running(application) {
-          val url    =
+          val url =
             controllers.verify.routes.CheckVerificationBatchReadinessController
               .checkVerificationBatchReadinessWithId(flowId, CheckMode)
               .url
+
           val result = route(application, FakeRequest(GET, url)).value
 
           status(result) mustEqual SEE_OTHER
@@ -543,6 +593,170 @@ class CheckVerificationBatchReadinessControllerSpec extends SpecBase with WithFa
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+        }
+      }
+    }
+
+    // Multi-tab
+    "when checking readiness with id" - {
+
+      "must save scoped readiness and redirect to scoped stored email confirmation for a ready reverify batch" in {
+        val userAnswers = scopedUserAnswers
+
+        val sessionRepository = mockSessionRepository(Some(userAnswers))
+        when(sessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
+
+        val application = applicationBuilder(
+          userAnswers = Some(userAnswers),
+          additionalBindings = Seq(
+            bind[SessionRepository].toInstance(sessionRepository)
+          )
+        ).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedNormalModeUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+
+          redirectLocation(result).value mustEqual
+            routes.ContractorEmailConfirmationStoredController.onPageLoadWithId(flowId, NormalMode).url
+
+          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(sessionRepository).set(captor.capture())
+
+          val savedAnswers = captor.getValue
+
+          savedAnswers.get(VerificationBatchReadinessPage(id)) mustBe Some(true)
+          savedAnswers.get(VerificationBatchReadinessPage) mustBe Some(false)
+          savedAnswers.get(VerificationBatchReadinessPage(otherId)) mustBe Some(false)
+        }
+      }
+
+      "must redirect to scoped not stored email confirmation when only the legacy batch has an email address" in {
+        val userAnswers = scopedUserAnswers
+          .remove(SelectSubcontractorsToReverifyPage(id))
+          .success
+          .value
+          .setOrException(SelectSubcontractorPage(id), Set(selectedSub))
+          .setOrException(
+            NewestVerificationBatchResponsePage(id),
+            newestBatchResponse(Seq(readyIndividual(1)), None)
+          )
+          .setOrException(
+            NewestVerificationBatchResponsePage,
+            newestBatchResponse(Seq(readyIndividual(1)), Some("legacy@example.com"))
+          )
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedNormalModeUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+
+          redirectLocation(result).value mustEqual
+            routes.ContractorEmailConfirmationNotStoredController.onPageLoadWithId(flowId, NormalMode).url
+        }
+      }
+
+      "must save scoped readiness as false and redirect to scoped review insufficient information" in {
+        val userAnswers = scopedUserAnswers
+          .setOrException(
+            CurrentVerificationBatchResponsePage(id),
+            currentBatchResponse(Seq(notReadyCurrentIndividual(1)))
+          )
+          .setOrException(VerificationBatchReadinessPage, true)
+          .setOrException(VerificationBatchReadinessPage(otherId), true)
+
+        val sessionRepository = mockSessionRepository(Some(userAnswers))
+        when(sessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
+
+        val application = applicationBuilder(
+          userAnswers = Some(userAnswers),
+          additionalBindings = Seq(
+            bind[SessionRepository].toInstance(sessionRepository)
+          )
+        ).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedNormalModeUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+
+          redirectLocation(result).value mustEqual
+            routes.ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId(flowId).url
+
+          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(sessionRepository).set(captor.capture())
+
+          val savedAnswers = captor.getValue
+
+          savedAnswers.get(VerificationBatchReadinessPage(id)) mustBe Some(false)
+          savedAnswers.get(VerificationBatchReadinessPage) mustBe Some(true)
+          savedAnswers.get(VerificationBatchReadinessPage(otherId)) mustBe Some(true)
+        }
+      }
+
+      "must redirect to scoped VerifyCheckYourAnswers when the batch is ready in CheckMode" in {
+        val application = applicationBuilder(userAnswers = Some(scopedUserAnswers)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedCheckModeUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+
+          redirectLocation(result).value mustEqual
+            routes.VerifyCheckYourAnswersController.onPageLoadWithId(flowId).url
+        }
+      }
+
+      "must redirect to Journey Recovery when the scoped current batch is missing but a legacy batch exists" in {
+        val userAnswers = scopedUserAnswers
+          .remove(CurrentVerificationBatchResponsePage(id))
+          .success
+          .value
+
+        val sessionRepository = mockSessionRepository(Some(userAnswers))
+
+        val application = applicationBuilder(
+          userAnswers = Some(userAnswers),
+          additionalBindings = Seq(
+            bind[SessionRepository].toInstance(sessionRepository)
+          )
+        ).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedNormalModeUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+
+          verify(sessionRepository, never()).set(any[UserAnswers])
+        }
+      }
+
+      "must redirect to Journey Recovery when scoped selections are missing but legacy selections exist" in {
+        val userAnswers = scopedUserAnswers
+          .remove(SelectSubcontractorsToReverifyPage(id))
+          .success
+          .value
+
+        val sessionRepository = mockSessionRepository(Some(userAnswers))
+
+        val application = applicationBuilder(
+          userAnswers = Some(userAnswers),
+          additionalBindings = Seq(
+            bind[SessionRepository].toInstance(sessionRepository)
+          )
+        ).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedNormalModeUrl)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+
+          verify(sessionRepository, never()).set(any[UserAnswers])
         }
       }
     }

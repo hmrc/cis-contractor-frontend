@@ -16,16 +16,19 @@
 
 package controllers.finalvalidations
 
-import base.SpecBase
+import base.WithFakeCisTaxpayer
 import models.{CheckMode, NormalMode, SubcontractorViewModel, UserAnswers}
 import models.finalvalidation.*
 import models.RichJsObject
 import models.verify.SelectedSubcontractors
+import models.JourneyNamespace.SubcontractorFinalValidation
 import pages.verify.{SelectSubcontractorPage, SelectSubcontractorsToReverifyPage, VerificationBatchReadinessPage}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{verify, verifyNoInteractions, when}
+import org.mockito.ArgumentCaptor
 import org.scalatestplus.mockito.MockitoSugar.mock
 import pages.finalvalidation.*
+import queries.*
 import play.api.inject.bind
 import play.api.libs.json.Json
 import play.api.test.FakeRequest
@@ -35,12 +38,23 @@ import services.finalvalidation.FinalValidationDraftService
 import uk.gov.hmrc.http.HeaderCarrier
 import views.html.finalvalidations.ReviewSubcontractorDetailsView
 
+import java.util.UUID
 import scala.concurrent.Future
 
-class ReviewSubcontractorDetailsControllerSpec extends SpecBase {
+class ReviewSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
-  private val cisId   = "1"
-  private val draftId = "draft-id"
+  private val cisId       = "1"
+  private val draftId     = "draft-id"
+  private val scopedCisId = "AB12"
+  private val flowId      = UUID.fromString("11111111-1111-1111-1111-111111111111")
+  private val id          = flowId.toString
+  private val otherId     = "22222222-2222-2222-2222-222222222222"
+
+  private def scopedReviewRoute =
+    routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId).url
+
+  private def scopedSubmitRoute =
+    routes.ReviewSubcontractorDetailsController.onSubmitWithId(flowId).url
 
   private val payload =
     FinalValidationHandoffPayload(
@@ -98,6 +112,24 @@ class ReviewSubcontractorDetailsControllerSpec extends SpecBase {
         VerifyFinalValidationContinuationPage,
         continuation
       )
+
+  private def scopedUserAnswers(
+    source: VerifyFinalValidationSource = VerifyFinalValidationSource.SelectSubcontractor,
+    continuation: String = VerifyFinalValidationContinuation.ContractorEmailConfirmationStored,
+    mode: String = "NormalMode"
+  ): UserAnswers =
+    userAnswersWithCisId
+      .set(CisIdQuery(id, SubcontractorFinalValidation), scopedCisId)
+      .success
+      .value
+      .set(VerifyCisIdQuery(id), scopedCisId)
+      .success
+      .value
+      .setOrException(FinalValidationDraftIdPage(id), draftId)
+      .setOrException(VerifyFinalValidationSourcePage(id), source)
+      .setOrException(VerifyFinalValidationModePage(id), mode)
+      .setOrException(VerifyFinalValidationContinuationPage(id), continuation)
+      .setOrException(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
 
   private def answersWithCorrectedName(
     answers: UserAnswers,
@@ -1253,6 +1285,284 @@ class ReviewSubcontractorDetailsControllerSpec extends SpecBase {
         expectedAnswers
           .get(VerificationBatchReadinessPage) mustBe
           Some(true)
+      }
+    }
+  }
+
+  // Multi-tab
+  "ReviewSubcontractorDetailsController.onPageLoadWithId" - {
+
+    "must render the scoped draft and scoped navigation" in {
+
+      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val sessionRepository           = mock[SessionRepository]
+
+      val answers =
+        scopedUserAnswers()
+          .setOrException(FinalValidationDraftIdPage, "legacy-draft-id")
+
+      when(
+        finalValidationDraftService.get(any[String], any[String])(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful(draft("Incomplete", "Complete"))
+      )
+
+      val application =
+        applicationWith(
+          userAnswers = Some(answers),
+          finalValidationDraftService = finalValidationDraftService,
+          sessionRepository = sessionRepository
+        )
+
+      running(application) {
+
+        val result =
+          route(application, FakeRequest(GET, scopedReviewRoute)).value
+
+        status(result) mustBe OK
+
+        contentAsString(result) must include("First Subcontractor")
+        contentAsString(result) must include("Second Subcontractor")
+
+        contentAsString(result) must include(
+          routes.UpdateSubcontractorDetailsController
+            .onPageLoadWithId(flowId, 1L)
+            .url
+        )
+
+        contentAsString(result) must include(
+          controllers.verify.routes.SelectSubcontractorController
+            .onPageLoadWithId(flowId, NormalMode)
+            .url
+        )
+
+        val cisIdCaptor   = ArgumentCaptor.forClass(classOf[String])
+        val draftIdCaptor = ArgumentCaptor.forClass(classOf[String])
+
+        verify(finalValidationDraftService)
+          .get(cisIdCaptor.capture(), draftIdCaptor.capture())(any[HeaderCarrier])
+
+        cisIdCaptor.getValue mustBe scopedCisId
+        draftIdCaptor.getValue mustBe draftId
+      }
+    }
+
+    "must redirect to Journey Recovery when the scoped draft id is missing but a legacy draft id exists" in {
+
+      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val sessionRepository           = mock[SessionRepository]
+
+      val answers =
+        scopedUserAnswers()
+          .remove(FinalValidationDraftIdPage(id))
+          .success
+          .value
+          .setOrException(FinalValidationDraftIdPage, "legacy-draft-id")
+
+      val application =
+        applicationWith(
+          userAnswers = Some(answers),
+          finalValidationDraftService = finalValidationDraftService,
+          sessionRepository = sessionRepository
+        )
+
+      running(application) {
+
+        val result =
+          route(application, FakeRequest(GET, scopedReviewRoute)).value
+
+        status(result) mustBe SEE_OTHER
+
+        redirectLocation(result).value mustBe
+          controllers.routes.JourneyRecoveryController.onPageLoad().url
+
+        verifyNoInteractions(finalValidationDraftService, sessionRepository)
+      }
+    }
+  }
+
+  "ReviewSubcontractorDetailsController.onSubmitWithId" - {
+
+    "must redirect to the scoped review page when the draft is incomplete" in {
+
+      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val sessionRepository           = mock[SessionRepository]
+
+      when(
+        finalValidationDraftService.get(any[String], any[String])(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful(draft("Incomplete", "Complete"))
+      )
+
+      val application =
+        applicationWith(
+          userAnswers = Some(scopedUserAnswers()),
+          finalValidationDraftService = finalValidationDraftService,
+          sessionRepository = sessionRepository
+        )
+
+      running(application) {
+
+        val result =
+          route(application, FakeRequest(POST, scopedSubmitRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe scopedReviewRoute
+
+        verifyNoInteractions(sessionRepository)
+      }
+    }
+
+    "must commit the scoped draft, synchronise names and preserve other journeys" in {
+
+      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val sessionRepository           = mock[SessionRepository]
+
+      val answers =
+        scopedUserAnswers()
+          .setOrException(FinalValidationDraftIdPage, "legacy-draft-id")
+          .setOrException(FinalValidationDraftIdPage(otherId), "other-draft-id")
+          .setOrException(
+            SelectSubcontractorPage(id),
+            Set(SubcontractorViewModel("1", "Old Name"))
+          )
+          .setOrException(
+            SelectSubcontractorsToReverifyPage(id),
+            Set(SelectedSubcontractors("2", "Old Reverify Name"))
+          )
+          .setOrException(
+            SelectSubcontractorPage(otherId),
+            Set(SubcontractorViewModel("1", "Other Tab Name"))
+          )
+          .setOrException(
+            SelectSubcontractorPage,
+            Set(SubcontractorViewModel("1", "Legacy Name"))
+          )
+          .setOrException(VerificationBatchReadinessPage(id), true)
+
+      when(
+        finalValidationDraftService.get(any[String], any[String])(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful(draft("Complete", "Complete"))
+      )
+
+      when(
+        finalValidationDraftService.commit(any[String], any[String])(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful(())
+      )
+
+      when(sessionRepository.set(any[UserAnswers]))
+        .thenReturn(Future.successful(true))
+
+      val application =
+        applicationWith(
+          userAnswers = Some(answers),
+          finalValidationDraftService = finalValidationDraftService,
+          sessionRepository = sessionRepository
+        )
+
+      running(application) {
+
+        val result =
+          route(application, FakeRequest(POST, scopedSubmitRoute)).value
+
+        status(result) mustBe SEE_OTHER
+
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.ContractorEmailConfirmationStoredController
+            .onPageLoadAfterFinalValidationWithId(flowId, NormalMode)
+            .url
+
+        val cisIdCaptor   = ArgumentCaptor.forClass(classOf[String])
+        val draftIdCaptor = ArgumentCaptor.forClass(classOf[String])
+
+        verify(finalValidationDraftService)
+          .commit(cisIdCaptor.capture(), draftIdCaptor.capture())(any[HeaderCarrier])
+
+        cisIdCaptor.getValue mustBe scopedCisId
+        draftIdCaptor.getValue mustBe draftId
+
+        val answersCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
+
+        verify(sessionRepository).set(answersCaptor.capture())
+
+        val updatedAnswers = answersCaptor.getValue
+
+        updatedAnswers.get(FinalValidationDraftIdPage(id)) mustBe None
+        updatedAnswers.get(VerifyFinalValidationSourcePage(id)) mustBe None
+        updatedAnswers.get(VerifyFinalValidationModePage(id)) mustBe None
+        updatedAnswers.get(FinalValidationContextPage(id)) mustBe None
+        updatedAnswers.get(VerifyFinalValidationContinuationPage(id)) mustBe None
+
+        updatedAnswers.get(FinalValidationDraftIdPage) mustBe Some("legacy-draft-id")
+        updatedAnswers.get(FinalValidationDraftIdPage(otherId)) mustBe Some("other-draft-id")
+
+        updatedAnswers.get(VerifyCisIdQuery(id)) mustBe Some(scopedCisId)
+        updatedAnswers.get(VerificationBatchReadinessPage(id)) mustBe Some(true)
+
+        updatedAnswers.get(SelectSubcontractorPage(id)) mustBe Some(
+          Set(SubcontractorViewModel("1", "First Subcontractor"))
+        )
+
+        updatedAnswers.get(SelectSubcontractorsToReverifyPage(id)) mustBe Some(
+          Set(SelectedSubcontractors("2", "Second Subcontractor"))
+        )
+
+        updatedAnswers.get(SelectSubcontractorPage(otherId)) mustBe Some(
+          Set(SubcontractorViewModel("1", "Other Tab Name"))
+        )
+
+        updatedAnswers.get(SelectSubcontractorPage) mustBe Some(
+          Set(SubcontractorViewModel("1", "Legacy Name"))
+        )
+      }
+    }
+
+    "must continue to the scoped email not stored page in CheckMode" in {
+
+      val finalValidationDraftService = mock[FinalValidationDraftService]
+      val sessionRepository           = mock[SessionRepository]
+
+      val answers =
+        scopedUserAnswers(
+          continuation = VerifyFinalValidationContinuation.ContractorEmailConfirmationNotStored,
+          mode = "CheckMode"
+        )
+
+      when(
+        finalValidationDraftService.get(any[String], any[String])(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful(draft("Complete", "Complete"))
+      )
+
+      when(
+        finalValidationDraftService.commit(any[String], any[String])(any[HeaderCarrier])
+      ).thenReturn(
+        Future.successful(())
+      )
+
+      when(sessionRepository.set(any[UserAnswers]))
+        .thenReturn(Future.successful(true))
+
+      val application =
+        applicationWith(
+          userAnswers = Some(answers),
+          finalValidationDraftService = finalValidationDraftService,
+          sessionRepository = sessionRepository
+        )
+
+      running(application) {
+
+        val result =
+          route(application, FakeRequest(POST, scopedSubmitRoute)).value
+
+        status(result) mustBe SEE_OTHER
+
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.ContractorEmailConfirmationNotStoredController
+            .onPageLoadAfterFinalValidationWithId(flowId, CheckMode)
+            .url
       }
     }
   }

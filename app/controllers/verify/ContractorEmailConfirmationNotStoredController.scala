@@ -18,15 +18,15 @@ package controllers.verify
 
 import controllers.actions.*
 import forms.verify.ContractorEmailConfirmationNotStoredFormProvider
-import models.Mode
-import models.UserAnswers
-import models.finalvalidation.{FinalValidationDraftRequestBuilder, VerifyFinalValidationContinuation}
+import models.{Mode, UserAnswers}
+import models.JourneyNamespace.SubcontractorFinalValidation
+import models.finalvalidation.{FinalValidationContext, FinalValidationDraftRequestBuilder, VerifyFinalValidationContinuation}
 import navigation.Navigator
-import pages.finalvalidation.{FinalValidationDraftIdPage, VerifyFinalValidationContinuationPage, VerifyFinalValidationModePage}
+import pages.finalvalidation.{FinalValidationContextPage, FinalValidationDraftIdPage, VerifyFinalValidationContinuationPage, VerifyFinalValidationModePage}
 import pages.verify.{ContractorEmailConfirmationNotStoredPage, ContractorEmailConfirmationStoredPage, NewestVerificationBatchResponsePage}
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Result}
-import queries.VerifyCisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.VerifyFinalValidationService
 import services.finalvalidation.FinalValidationDraftService
@@ -191,11 +191,15 @@ class ContractorEmailConfirmationNotStoredController @Inject() (
       }
     }
 
+  // Multi-tab
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>
         val id = flowId.toString
-        if (hasStoredEmail(request.userAnswers, Some(id))) {
+
+        if (request.userAnswers.get(NewestVerificationBatchResponsePage(id)).isEmpty) {
+          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        } else if (hasStoredEmail(request.userAnswers, Some(id))) {
           Future.successful(redirectToStored(mode, Some(flowId)))
         } else {
           request.userAnswers.get(VerifyCisIdQuery(id)) match {
@@ -209,17 +213,24 @@ class ContractorEmailConfirmationNotStoredController @Inject() (
                     for {
                       createRequest    <- Future.fromTry(finalValidationDraftRequestBuilder.build(cisId, validation))
                       draftId          <- finalValidationDraftService.create(createRequest)
+                      withCisId        <- Future.fromTry(
+                                            request.userAnswers.set(CisIdQuery(id, SubcontractorFinalValidation), cisId)
+                                          )
                       withContinuation <- Future.fromTry(
-                                            request.userAnswers.set(
-                                              VerifyFinalValidationContinuationPage,
+                                            withCisId.set(
+                                              VerifyFinalValidationContinuationPage(id),
                                               VerifyFinalValidationContinuation.ContractorEmailConfirmationNotStored
                                             )
                                           )
-                      withDraftId      <- Future.fromTry(withContinuation.set(FinalValidationDraftIdPage, draftId))
-                      withMode         <- Future.fromTry(withDraftId.set(VerifyFinalValidationModePage, mode.toString))
-                      _                <- sessionRepository.set(withMode)
+                      withDraftId      <- Future.fromTry(withContinuation.set(FinalValidationDraftIdPage(id), draftId))
+                      withMode         <- Future.fromTry(withDraftId.set(VerifyFinalValidationModePage(id), mode.toString))
+                      withContext      <-
+                        Future.fromTry(
+                          withMode.set(FinalValidationContextPage(id), FinalValidationContext.VerifySubcontractor)
+                        )
+                      _                <- sessionRepository.set(withContext)
                     } yield Redirect(
-                      controllers.finalvalidations.routes.ReviewSubcontractorDetailsController.onPageLoad()
+                      controllers.finalvalidations.routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId)
                     )
                   } else {
                     val preparedForm =
@@ -237,7 +248,10 @@ class ContractorEmailConfirmationNotStoredController @Inject() (
     (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>
         val id = flowId.toString
-        if (hasStoredEmail(request.userAnswers, Some(id))) {
+
+        if (request.userAnswers.get(NewestVerificationBatchResponsePage(id)).isEmpty) {
+          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        } else if (hasStoredEmail(request.userAnswers, Some(id))) {
           Future.successful(redirectToStored(mode, Some(flowId)))
         } else {
           form
@@ -260,4 +274,32 @@ class ContractorEmailConfirmationNotStoredController @Inject() (
             )
         }
     }
+
+  def onPageLoadAfterFinalValidationWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        val id = flowId.toString
+
+        if (request.userAnswers.get(NewestVerificationBatchResponsePage(id)).isEmpty) {
+          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        } else if (hasStoredEmail(request.userAnswers, Some(id))) {
+          Future.successful(redirectToStoredAfterFinalValidation(mode, flowId))
+        } else {
+          for {
+            updatedAnswers <- Future.fromTry(request.userAnswers.remove(VerifyFinalValidationContinuationPage(id)))
+            _              <- sessionRepository.set(updatedAnswers)
+          } yield {
+            val preparedForm =
+              updatedAnswers.get(ContractorEmailConfirmationNotStoredPage(id)).fold(form)(form.fill)
+
+            Ok(view(preparedForm, mode, notStoredSubmitAction(mode, Some(flowId))))
+          }
+        }
+    }
+
+  private def redirectToStoredAfterFinalValidation(mode: Mode, flowId: UUID): Result =
+    Redirect(
+      controllers.verify.routes.ContractorEmailConfirmationStoredController
+        .onPageLoadAfterFinalValidationWithId(flowId, mode)
+    )
 }

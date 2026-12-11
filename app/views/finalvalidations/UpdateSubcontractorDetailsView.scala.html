@@ -29,7 +29,11 @@
     customSummaryList: CustomSummaryList
 )
 
-@(model: UpdateSubcontractorDetailsPageModel)(implicit request: Request[_], messages: Messages)
+@(
+    model: UpdateSubcontractorDetailsPageModel,
+    submitAction: Option[Call] = None,
+    cancelAction: Option[Call] = None
+)(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("finalvalidations.updateSubcontractorDetails.title", model.subcontractorName))) {
 
@@ -63,7 +67,7 @@
     @buttonGroup {
 
         @helper.form(
-            action = controllers.finalvalidations.routes.UpdateSubcontractorDetailsController.onSubmit(model.subcontractorId),
+            action = submitAction.getOrElse(controllers.finalvalidations.routes.UpdateSubcontractorDetailsController.onSubmit(model.subcontractorId)),
             Symbol("class") -> "final-validation-action-form"
         ) {
             @helper.CSRF.formField
@@ -74,7 +78,7 @@
         }
 
         @helper.form(
-            action = controllers.finalvalidations.routes.UpdateSubcontractorDetailsController.onCancel(model.subcontractorId),
+            action = cancelAction.getOrElse(controllers.finalvalidations.routes.UpdateSubcontractorDetailsController.onCancel(model.subcontractorId)),
             Symbol("class") -> "final-validation-action-form"
         ) {
             @helper.CSRF.formField
