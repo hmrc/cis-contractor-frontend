@@ -19,18 +19,18 @@ package controllers.verify
 import base.WithFakeCisTaxpayer
 import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSource}
 import models.response.GetCurrentVerificationBatchResponse
+import models.UserAnswers
 import org.mockito.ArgumentCaptor
-import org.mockito.Mockito.*
 import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.finalvalidation.{FinalValidationContextPage, VerifyFinalValidationSourcePage}
 import pages.verify.CurrentVerificationBatchResponsePage
-import queries.VerifyCisIdQuery
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import queries.VerifyCisIdQuery
 import repositories.SessionRepository
-import models.UserAnswers
 
 import java.util.UUID
 import scala.concurrent.Future
@@ -93,9 +93,11 @@ class ReviewUnmatchedSubcontractorsControllerSpec extends WithFakeCisTaxpayer wi
           controllers.verify.routes.ContinueVerificationSubmissionController.onSubmit().url
 
         val savedAnswers = savedAnswersCaptor.getValue
+
         savedAnswers
           .get(VerifyFinalValidationSourcePage)
           .value mustEqual VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+
         savedAnswers.get(FinalValidationContextPage).value mustEqual FinalValidationContext.VerifySubcontractor
       }
     }

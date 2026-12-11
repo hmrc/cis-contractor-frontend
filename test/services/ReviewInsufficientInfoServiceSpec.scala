@@ -314,6 +314,35 @@ class ReviewInsufficientInfoServiceSpec extends SpecBase with BeforeAndAfterEach
           .url
     }
 
+    "must keep the id on the name link when a flow id is present" in {
+      val flowId = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val sub    =
+        mkSub(
+          id = 1L,
+          tradingName = Some("Acme Ltd"),
+          subcontractorType = Some("company"),
+          utr = None
+        )
+
+      val row = service
+        .buildViewModel(
+          GetCurrentVerificationBatchResponse(
+            subcontractors = Seq(sub),
+            verificationBatch = None,
+            verifications = Seq(mkVerification(sub.subcontractorId, Some(1111L)))
+          ),
+          Some(flowId.toString)
+        )
+        .success
+        .value
+        .missing
+        .head
+
+      row.nameLink.url mustBe controllers.info.routes.SubcontractorController
+        .onPageLoadWithId(100L, AmendJourneyType.InsufficientInfo.routeValue, flowId)
+        .url
+    }
+
     "must return empty lists for an empty batch" in {
       val vm = build().get
 

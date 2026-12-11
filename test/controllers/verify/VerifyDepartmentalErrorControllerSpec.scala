@@ -16,7 +16,7 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import models.UserAnswers
 import org.mockito.Mockito.*
@@ -28,10 +28,12 @@ import play.api.test.Helpers.*
 import repositories.SessionRepository
 import views.html.verify.VerifyDepartmentalErrorView
 
-import scala.concurrent.Future
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 
-class VerifyDepartmentalErrorControllerSpec extends SpecBase with MockitoSugar {
+import java.util.UUID
+import scala.concurrent.Future
+
+class VerifyDepartmentalErrorControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
 
   private val cisId = "12345"
 
@@ -114,6 +116,31 @@ class VerifyDepartmentalErrorControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual OK
         org.mockito.Mockito.verify(mockService).resetUserAnswers(ua)
+      }
+    }
+
+    "must return OK for this tab when the shared cis id is missing" in {
+      val flowId   = UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val ua       = emptyUserAnswers.set(VerifyCisIdQuery(flowId.toString), "AB12").success.value
+      val mockRepo = mock[SessionRepository]
+      when(mockRepo.set(any())).thenReturn(Future.successful(true))
+
+      val application =
+        applicationBuilder(userAnswers = Some(ua))
+          .overrides(bind[SessionRepository].toInstance(mockRepo))
+          .build()
+
+      running(application) {
+        val request =
+          FakeRequest(GET, controllers.verify.routes.VerifyDepartmentalErrorController.onPageLoadWithId(flowId).url)
+        val result  = route(application, request).value
+        val view    = application.injector.instanceOf[VerifyDepartmentalErrorView]
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual view(s"${applicationConfig.manageSubcontractorsUrl}/AB12")(
+          request,
+          messages(application)
+        ).toString
       }
     }
   }

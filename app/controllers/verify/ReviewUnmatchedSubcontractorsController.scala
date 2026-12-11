@@ -22,14 +22,14 @@ import pages.finalvalidation.{FinalValidationContextPage, VerifyFinalValidationS
 import pages.verify.CurrentVerificationBatchResponsePage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
 import repositories.SessionRepository
 import services.ReviewUnmatchedSubcontractorsService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.verify.ReviewUnmatchedSubcontractorsView
 
-import javax.inject.Inject
 import java.util.UUID
+import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.{Failure, Success}
 
@@ -37,110 +37,110 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
   override val messagesApi: MessagesApi,
   identify: IdentifierAction,
   getData: DataRetrievalAction,
-  multiTabAction: MultiTabAction,
   requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   sessionRepository: SessionRepository,
   reviewUnmatchedSubcontractorsService: ReviewUnmatchedSubcontractorsService,
   view: ReviewUnmatchedSubcontractorsView
 )(implicit ec: ExecutionContext)
-    extends FrontendBaseController
+  extends FrontendBaseController
     with I18nSupport
     with Logging {
 
   def onPageLoad: Action[AnyContent] =
     (identify andThen getData andThen requireData) { implicit request =>
-      request.userAnswers.get(CurrentVerificationBatchResponsePage) match {
-        case Some(currentBatch) =>
-          reviewUnmatchedSubcontractorsService.buildViewModel(currentBatch) match {
-            case Success(viewModel) =>
-              Ok(view(viewModel))
-
-            case Failure(e) =>
-              logger.error(
-                "[ReviewUnmatchedSubcontractorsController] Failed to build review unmatched subcontractors view model",
-                e
-              )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          }
-
-        case None =>
-          logger.error(
-            "[ReviewUnmatchedSubcontractorsController][onPageLoad] - CurrentVerificationBatchResponsePage missing from userAnswers"
-          )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }
+      showPage(
+        request.userAnswers.get(CurrentVerificationBatchResponsePage),
+        controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onSubmit(),
+        controllers.verify.routes.VerificationResultsController.onPageLoad().url,
+        None
+      )
     }
 
   def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) { implicit request =>
-      val subJourneyId = flowId.toString
-
-      request.userAnswers.get(CurrentVerificationBatchResponsePage(subJourneyId)) match {
-        case Some(currentBatch) =>
-          reviewUnmatchedSubcontractorsService
-            .buildViewModel(currentBatch, Some(flowId)) match {
-            case Success(viewModel) =>
-              Ok(view(viewModel))
-
-            case Failure(e) =>
-              logger.error(
-                "[ReviewUnmatchedSubcontractorsController] Failed to build review unmatched subcontractors view model",
-                e
-              )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          }
-
-        case None =>
-          logger.error(
-            "[ReviewUnmatchedSubcontractorsController][onPageLoadWithId] - CurrentVerificationBatchResponsePage missing from userAnswers"
-          )
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }
+      showPage(
+        request.userAnswers.get(CurrentVerificationBatchResponsePage(flowId.toString)),
+        controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onSubmitWithId(flowId),
+        controllers.verify.routes.VerificationResultsController.onPageLoadWithId(flowId).url,
+        Some(flowId)
+      )
     }
 
   def onSubmit: Action[AnyContent] =
     (identify andThen getData andThen requireData).async { implicit request =>
-      for {
-        withContext <- Future.fromTry(
-                         request.userAnswers.set(
-                           FinalValidationContextPage,
-                           FinalValidationContext.VerifySubcontractor
-                         )
-                       )
-        withSource  <- Future.fromTry(
-                         withContext.set(
-                           VerifyFinalValidationSourcePage,
-                           VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
-                         )
-                       )
-        _           <- sessionRepository.set(withSource)
-      } yield Redirect(
-        controllers.verify.routes.ContinueVerificationSubmissionController.onSubmit()
+      persistAndContinue(
+        request.userAnswers,
+        controllers.verify.routes.ContinueVerificationSubmissionController.onSubmit(),
+        None
       )
     }
 
   def onSubmitWithId(flowId: UUID): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
       implicit request =>
-        val id = flowId.toString
-        for {
-          withContext <- Future.fromTry(
-            request.userAnswers.set(
-              FinalValidationContextPage(id),
-              FinalValidationContext.VerifySubcontractor
-            )
-          )
-          withSource <- Future.fromTry(
-            withContext.set(
-              VerifyFinalValidationSourcePage(id),
-              VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
-            )
-          )
-          _ <- sessionRepository.set(withSource)
-        } yield Redirect(
-          controllers.verify.routes.ContinueVerificationSubmissionController
-            .onSubmitWithId(flowId)
+        persistAndContinue(
+          request.userAnswers,
+          controllers.verify.routes.ContinueVerificationSubmissionController.onSubmitWithId(flowId),
+          Some(flowId)
         )
     }
+
+  private def showPage(
+    currentBatch: Option[models.response.GetCurrentVerificationBatchResponse],
+    submitAction: Call,
+    backToResultsUrl: String,
+    flowId: Option[UUID]
+  )(implicit request: play.api.mvc.Request[?], messages: play.api.i18n.Messages) =
+    currentBatch match {
+      case Some(batch) =>
+        reviewUnmatchedSubcontractorsService.buildViewModel(batch, flowId) match {
+          case Success(viewModel) =>
+            Ok(view(viewModel, submitAction, backToResultsUrl))
+
+          case Failure(e) =>
+            logger.error(
+              "[ReviewUnmatchedSubcontractorsController] Failed to build review unmatched subcontractors view model",
+              e
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
+
+      case None =>
+        logger.error(
+          "[ReviewUnmatchedSubcontractorsController][onPageLoad] - CurrentVerificationBatchResponsePage missing from userAnswers"
+        )
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+    }
+
+  private def persistAndContinue(
+    userAnswers: models.UserAnswers,
+    continue: Call,
+    flowId: Option[UUID]
+  ): Future[play.api.mvc.Result] = {
+    val id = flowId.map(_.toString)
+
+    val contextPage =
+      id.map(FinalValidationContextPage.apply).getOrElse(FinalValidationContextPage)
+
+    val sourcePage =
+      id.map(VerifyFinalValidationSourcePage.apply).getOrElse(VerifyFinalValidationSourcePage)
+
+    for {
+      withContext <- Future.fromTry(
+        userAnswers.set(
+          contextPage,
+          FinalValidationContext.VerifySubcontractor
+        )
+      )
+      withSource  <- Future.fromTry(
+        withContext.set(
+          sourcePage,
+          VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+        )
+      )
+      _           <- sessionRepository.set(withSource)
+    } yield Redirect(continue)
+  }
 }
