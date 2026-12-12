@@ -59,7 +59,8 @@ class IndexController @Inject() (
       .flatMap(answers => withAgentClientChecks(request.userId, request.isAgent, answers))
       .map {
         case Left(redirect) => redirect
-        case Right(_)       => Redirect(addSubcontractorRoutes.TypeOfSubcontractorController.onPageLoad(NormalMode))
+        case Right(_)       =>
+          Redirect(addSubcontractorRoutes.TypeOfSubcontractorController.onPageLoad(NormalMode))
       }
       .recover { case NonFatal(e) =>
         logger.error("[IndexController] onPageLoad failed", e)
