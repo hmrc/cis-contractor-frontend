@@ -66,7 +66,7 @@ class SessionRepositorySpec
     appConfig      = mockAppConfig,
     clock          = stubClock,
     crypto         = fakeCrypto
-  )(scala.concurrent.ExecutionContext.Implicits.global)
+  )(productionLikeTestMdcExecutionContext)
 
   ".set" - {
 
