@@ -19,6 +19,7 @@ package controllers.verify
 import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import models.UserAnswers
+import models.requests.RequestUserType
 import org.mockito.Mockito.*
 import org.mockito.ArgumentMatchers.any
 import play.api.inject.bind
@@ -137,8 +138,10 @@ class VerifyDepartmentalErrorControllerSpec extends SpecBase with WithFakeCisTax
         val view    = application.injector.instanceOf[VerifyDepartmentalErrorView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(s"${applicationConfig.manageSubcontractorsUrl}/AB12")(
-          request,
+        contentAsString(result) mustEqual view(
+          s"${applicationConfig.manageSubcontractorsUrl}/AB12"
+        )(
+          request.addAttr(RequestUserType.CisIdKey, "AB12"),
           messages(application)
         ).toString
       }

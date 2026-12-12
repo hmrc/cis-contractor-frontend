@@ -21,6 +21,7 @@ import controllers.routes
 import forms.add.company.CompanyCrnFormProvider
 import models.{NormalMode, UserAnswers}
 import models.JourneyNamespace.AddSubcontractor
+import models.requests.RequestUserType
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
@@ -295,8 +296,12 @@ class CompanyCrnControllerSpec extends SpecBase with WithFakeCisTaxpayer with Mo
             form,
             NormalMode,
             companyName,
-            controllers.add.company.routes.CompanyCrnController.onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+            controllers.add.company.routes.CompanyCrnController
+              .onSubmitWithId(flowId, NormalMode)
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
 
@@ -360,8 +365,12 @@ class CompanyCrnControllerSpec extends SpecBase with WithFakeCisTaxpayer with Mo
             boundForm,
             NormalMode,
             companyName,
-            controllers.add.company.routes.CompanyCrnController.onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+            controllers.add.company.routes.CompanyCrnController
+              .onSubmitWithId(flowId, NormalMode)
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
 

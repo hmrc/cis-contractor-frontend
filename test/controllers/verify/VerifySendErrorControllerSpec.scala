@@ -19,6 +19,7 @@ package controllers.verify
 import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.actions.{FakeIdentifierAction, IdentifierAction}
 import models.UserAnswers
+import models.requests.RequestUserType
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
@@ -109,7 +110,10 @@ class VerifySendErrorControllerSpec extends SpecBase with WithFakeCisTaxpayer wi
         val page    = application.injector.instanceOf[VerifySendErrorView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual page("AB12")(request, messages(application)).toString
+        contentAsString(result) mustEqual page("AB12")(
+          request.addAttr(RequestUserType.CisIdKey, "AB12"),
+          messages(application)
+        ).toString
       }
     }
   }

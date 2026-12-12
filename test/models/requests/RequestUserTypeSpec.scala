@@ -26,16 +26,76 @@ class RequestUserTypeSpec extends AnyWordSpec with Matchers {
 
   "RequestUserType.isAgent" should {
     "be true for an agent identifier request" in {
-      RequestUserType.isAgent(IdentifierRequest(fake, "id", None, Some("arn"), isAgent = true)) mustBe true
+      RequestUserType.isAgent(
+        IdentifierRequest(fake, "id", None, Some("arn"), isAgent = true)
+      ) mustBe true
     }
+
     "be false for an organisation identifier request" in {
-      RequestUserType.isAgent(IdentifierRequest(fake, "id", None, None)) mustBe false
+      RequestUserType.isAgent(
+        IdentifierRequest(fake, "id", None, None)
+      ) mustBe false
     }
+
     "be true for an agent optional data request" in {
-      RequestUserType.isAgent(OptionalDataRequest(fake, "id", None, isAgent = true)) mustBe true
+      RequestUserType.isAgent(
+        OptionalDataRequest(fake, "id", None, isAgent = true)
+      ) mustBe true
     }
+
     "be false for an unauthenticated request" in {
       RequestUserType.isAgent(fake) mustBe false
+    }
+  }
+
+  "RequestUserType.cisId" should {
+
+    "return the CIS id attached to the request" in {
+      val request =
+        fake.addAttr(RequestUserType.CisIdKey, "123")
+
+      RequestUserType.cisId(request) mustBe Some("123")
+    }
+
+    "return None when no CIS id is attached to the request" in {
+      RequestUserType.cisId(fake) mustBe None
+    }
+
+    "return the CIS id from a wrapped identifier request" in {
+      val request = IdentifierRequest(
+        fake.addAttr(RequestUserType.CisIdKey, "123"),
+        "id",
+        None,
+        Some("arn"),
+        isAgent = true
+      )
+
+      RequestUserType.cisId(request) mustBe Some("123")
+      RequestUserType.isAgent(request) mustBe true
+    }
+
+    "return the CIS id from a wrapped optional data request" in {
+      val request = OptionalDataRequest(
+        fake.addAttr(RequestUserType.CisIdKey, "123"),
+        "id",
+        None,
+        isAgent = true
+      )
+
+      RequestUserType.cisId(request) mustBe Some("123")
+      RequestUserType.isAgent(request) mustBe true
+    }
+
+    "keep the CIS ids of separate requests independent" in {
+      val firstRequest =
+        fake.addAttr(RequestUserType.CisIdKey, "123")
+
+      val secondRequest =
+        fake.addAttr(RequestUserType.CisIdKey, "456")
+
+      RequestUserType.cisId(firstRequest) mustBe Some("123")
+      RequestUserType.cisId(secondRequest) mustBe Some("456")
+      RequestUserType.cisId(fake) mustBe None
     }
   }
 }

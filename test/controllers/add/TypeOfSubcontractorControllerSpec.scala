@@ -20,7 +20,7 @@ import base.SpecBase
 import controllers.routes
 import forms.add.TypeOfSubcontractorFormProvider
 import models.JourneyNamespace.AddSubcontractor
-import models.requests.IdentifierRequest
+import models.requests.{IdentifierRequest, RequestUserType}
 import models.response.CisTaxpayerResponse
 import models.{NormalMode, TypeOfSubcontractor, UserAnswers}
 import org.mockito.ArgumentCaptor
@@ -953,7 +953,7 @@ class TypeOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
           NormalMode,
           controllers.add.routes.TypeOfSubcontractorController.onSubmitStart(startCisId, NormalMode)
         )(
-          request,
+          request.addAttr(RequestUserType.CisIdKey, startCisId),
           messages(application)
         ).toString
       }
@@ -1015,7 +1015,7 @@ class TypeOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
           NormalMode,
           controllers.add.routes.TypeOfSubcontractorController.onSubmitWithId(flowId, NormalMode)
         )(
-          request,
+          request.addAttr(RequestUserType.CisIdKey, startCisId),
           messages(application)
         ).toString
       }
@@ -1055,7 +1055,7 @@ class TypeOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
           NormalMode,
           controllers.add.routes.TypeOfSubcontractorController.onSubmitWithId(flowId, NormalMode)
         )(
-          request,
+          request.addAttr(RequestUserType.CisIdKey, startCisId),
           messages(application)
         ).toString
       }
@@ -1313,7 +1313,7 @@ class TypeOfSubcontractorControllerSpec extends SpecBase with MockitoSugar {
           NormalMode,
           controllers.add.routes.TypeOfSubcontractorController.onSubmitWithId(flowId, NormalMode)
         )(
-          request,
+          request.addAttr(RequestUserType.CisIdKey, startCisId),
           messages(application)
         ).toString
       }

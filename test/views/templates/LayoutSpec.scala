@@ -18,6 +18,7 @@ package views.templates
 
 import base.SpecBase
 import config.FrontendAppConfig
+import models.requests.RequestUserType
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import play.api.i18n.{Lang, Messages, MessagesApi, MessagesImpl}
@@ -78,6 +79,92 @@ class LayoutSpec extends SpecBase {
       private val doc = render(viewRequest(FakeRequest(), isAgent = true), Lang("cy"))
 
       doc.select(".govuk-service-navigation a[href$=/agent/dashboard]").text mustBe "Yn ôl i’r gwasanaethau asiant"
+    }
+
+    "must include the scoped CIS id in the service home link for an agent" in new Setup {
+
+      private val cisId = "123"
+
+      private val request =
+        viewRequest(
+          FakeRequest().addAttr(RequestUserType.CisIdKey, cisId),
+          isAgent = true
+        )
+
+      private val doc = render(request)
+
+      private val expectedUrl =
+        controllers.routes.ServiceHomeController
+          .onPageLoad(Some(cisId))
+          .url
+
+      private val links =
+        doc.select(s""".govuk-service-navigation a[href="$expectedUrl"]""")
+
+      links.size must be > 0
+      links.text must include(messages("service.name"))
+    }
+
+    "must render the unscoped service home link when no CIS id is attached" in new Setup {
+
+      private val doc =
+        render(viewRequest(FakeRequest(), isAgent = true))
+
+      private val expectedUrl =
+        controllers.routes.ServiceHomeController.onPageLoad().url
+
+      private val links =
+        doc.select(s""".govuk-service-navigation a[href="$expectedUrl"]""")
+
+      links.size must be > 0
+      links.text must include(messages("service.name"))
+    }
+
+    "must preserve different service home links for different client requests" in new Setup {
+
+      private val firstCisId  = "123"
+      private val secondCisId = "456"
+
+      private val firstRequest =
+        viewRequest(
+          FakeRequest().addAttr(RequestUserType.CisIdKey, firstCisId),
+          isAgent = true
+        )
+
+      private val secondRequest =
+        viewRequest(
+          FakeRequest().addAttr(RequestUserType.CisIdKey, secondCisId),
+          isAgent = true
+        )
+
+      private val firstDoc  = render(firstRequest)
+      private val secondDoc = render(secondRequest)
+
+      private val firstUrl =
+        controllers.routes.ServiceHomeController
+          .onPageLoad(Some(firstCisId))
+          .url
+
+      private val secondUrl =
+        controllers.routes.ServiceHomeController
+          .onPageLoad(Some(secondCisId))
+          .url
+
+      firstDoc
+        .select(s""".govuk-service-navigation a[href="$firstUrl"]""")
+        .size must be > 0
+
+      firstDoc
+        .select(s""".govuk-service-navigation a[href="$secondUrl"]""")
+        .size mustBe 0
+
+      secondDoc
+        .select(s""".govuk-service-navigation a[href="$secondUrl"]""")
+        .size must be > 0
+
+      secondDoc
+        .select(s""".govuk-service-navigation a[href="$firstUrl"]""")
+        .size mustBe 0
     }
   }
 

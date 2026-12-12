@@ -19,6 +19,7 @@ package controllers.contractordetails
 import base.WithFakeCisTaxpayer
 import forms.contractordetails.AddEmailAddressYesNoFormProvider
 import models.{NormalMode, UserAnswers}
+import models.requests.RequestUserType
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
@@ -227,7 +228,10 @@ class AddEmailAddressYesNoControllerSpec extends WithFakeCisTaxpayer with Mockit
           NormalMode,
           controllers.contractordetails.routes.AddEmailAddressYesNoController
             .onSubmitWithId(uuid, NormalMode)
-        )(request, messages(application)).toString
+        )(
+          request.addAttr(RequestUserType.CisIdKey, "AB12"),
+          messages(application)
+        ).toString
       }
     }
 

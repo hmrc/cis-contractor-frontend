@@ -19,7 +19,7 @@ package controllers.actions
 import base.SpecBase
 import models.JourneyNamespace.{AddSubcontractor, AmendSubcontractor}
 import models.{EmployerReference, UserAnswers}
-import models.requests.{DataRequest, IdentifierRequest}
+import models.requests.{DataRequest, IdentifierRequest, RequestUserType}
 import models.response.CisTaxpayerResponse
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.when
@@ -78,7 +78,10 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
         .forStart(cisId)
         .invokeBlock(
           organisationRequest,
-          _ => Future.successful(Results.Ok)
+          request => {
+            RequestUserType.cisId(request) mustBe Some(cisId)
+            Future.successful(Results.Ok)
+          }
         )
 
       status(result) mustBe OK
@@ -109,7 +112,10 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
         .forStart(cisId)
         .invokeBlock(
           agentRequest,
-          _ => Future.successful(Results.Ok)
+          request => {
+            RequestUserType.cisId(request) mustBe Some(cisId)
+            Future.successful(Results.Ok)
+          }
         )
 
       status(result) mustBe OK
@@ -145,7 +151,10 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
         .forJourney(flowId, AddSubcontractor)
         .invokeBlock(
           journeyRequest(answers),
-          _ => Future.successful(Results.Ok)
+          request => {
+            RequestUserType.cisId(request) mustBe Some(cisId)
+            Future.successful(Results.Ok)
+          }
         )
 
       status(result) mustBe OK
@@ -201,7 +210,10 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
         .forContractorDetailsJourney(flowId)
         .invokeBlock(
           journeyRequest(answers),
-          _ => Future.successful(Results.Ok)
+          request => {
+            RequestUserType.cisId(request) mustBe Some(cisId)
+            Future.successful(Results.Ok)
+          }
         )
 
       status(result) mustBe OK
@@ -239,7 +251,10 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
         .forVerifyJourney(flowId)
         .invokeBlock(
           journeyRequest(answers),
-          _ => Future.successful(Results.Ok)
+          request => {
+            RequestUserType.cisId(request) mustBe Some(cisId)
+            Future.successful(Results.Ok)
+          }
         )
 
       status(result) mustBe OK
@@ -279,7 +294,10 @@ class MultiTabActionSpec extends SpecBase with MockitoSugar {
         .forJourney(flowId, AmendSubcontractor)
         .invokeBlock(
           journeyRequest(answers),
-          _ => Future.successful(Results.Ok)
+          request => {
+            RequestUserType.cisId(request) mustBe Some(cisId)
+            Future.successful(Results.Ok)
+          }
         )
 
       status(result) mustBe OK

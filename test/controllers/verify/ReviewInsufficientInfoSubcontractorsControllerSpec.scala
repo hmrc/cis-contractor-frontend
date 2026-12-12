@@ -23,6 +23,7 @@ import models.contractordetails.{ContractorDetailsFinalValidation, ContractorDet
 import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSource}
 import models.response.GetCurrentVerificationBatchResponse
 import models.*
+import models.requests.RequestUserType
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, verify, when}
@@ -390,7 +391,10 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with W
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(viewModel)(request, messages(application)).toString
+          view(viewModel)(
+            request.addAttr(RequestUserType.CisIdKey, cisId),
+            messages(application)
+          ).toString
       }
     }
 

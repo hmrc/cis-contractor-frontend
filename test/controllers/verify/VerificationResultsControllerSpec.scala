@@ -19,6 +19,7 @@ package controllers.verify
 import base.{SpecBase, WithFakeCisTaxpayer}
 import models.response.GetLastSubmittedVerificationBatchResponse
 import models.{SubcontractorLastVerification, UserAnswers, VerificationLastVerification}
+import models.requests.RequestUserType
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{verify, when}
@@ -151,8 +152,12 @@ class VerificationResultsControllerSpec extends SpecBase with MockitoSugar with 
         val expectedViewModels = VerificationResultsViewModel.from(batchResponse)(messages(application))
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(expectedViewModels, manageSubcontractorsUrl, unmatchedReviewUrl)(
-          request,
+        contentAsString(result) mustEqual view(
+          expectedViewModels,
+          manageSubcontractorsUrl,
+          unmatchedReviewUrl
+        )(
+          request.addAttr(RequestUserType.CisIdKey, "AB12"),
           messages(application)
         ).toString
       }

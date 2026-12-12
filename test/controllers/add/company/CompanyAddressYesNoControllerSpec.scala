@@ -21,6 +21,7 @@ import controllers.routes
 import forms.add.company.CompanyAddressYesNoFormProvider
 import models.{NormalMode, UserAnswers}
 import models.JourneyNamespace.AddSubcontractor
+import models.requests.RequestUserType
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
@@ -318,7 +319,10 @@ class CompanyAddressYesNoControllerSpec extends SpecBase with WithFakeCisTaxpaye
             companyName,
             controllers.add.company.routes.CompanyAddressYesNoController
               .onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
 
@@ -343,7 +347,10 @@ class CompanyAddressYesNoControllerSpec extends SpecBase with WithFakeCisTaxpaye
             companyName,
             controllers.add.company.routes.CompanyAddressYesNoController
               .onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
 
@@ -432,7 +439,10 @@ class CompanyAddressYesNoControllerSpec extends SpecBase with WithFakeCisTaxpaye
             companyName,
             controllers.add.company.routes.CompanyAddressYesNoController
               .onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
     }
