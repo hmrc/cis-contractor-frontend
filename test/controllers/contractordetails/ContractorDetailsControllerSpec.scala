@@ -26,6 +26,7 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.ContractorDetailsCisIdQuery
 import models.Scheme
+import models.requests.RequestUserType
 import pages.contractordetails.ContractorSchemePage
 import services.ContractorDetailsService
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
@@ -144,7 +145,7 @@ class ContractorDetailsControllerSpec extends WithFakeCisTaxpayer with MockitoSu
           view(
             routes.ContractorDetailsController.onSubmitStart(cisId)
           )(
-            request,
+            request.addAttr(RequestUserType.CisIdKey, cisId),
             messages(application)
           ).toString
       }

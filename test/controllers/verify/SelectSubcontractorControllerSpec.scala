@@ -21,6 +21,7 @@ import forms.verify.SelectSubcontractorFormProvider
 import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSource}
 import models.response.GetNewestVerificationBatchResponse
 import models.{CheckMode, Mode, NormalMode, Subcontractor, SubcontractorViewModel, UserAnswers, Verification}
+import models.requests.RequestUserType
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
@@ -292,7 +293,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
       running(application) {
         val request = FakeRequest(GET, url())
-        val result = route(application, request).value
+        val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
@@ -387,7 +388,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
         val view = application.injector.instanceOf[SelectSubcontractorView]
 
-        val allItems = SubcontractorViewModel.checkboxItems(allSubs)
+        val allItems         = SubcontractorViewModel.checkboxItems(allSubs)
         val paginationResult = paginationService.paginateCheckboxItems(allItems, 1)
 
         val result = route(application, request).value
@@ -1321,8 +1322,8 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
         running(application) {
           val request = FakeRequest(GET, scopedUrl())
-          val result = route(application, request).value
-          val view = application.injector.instanceOf[SelectSubcontractorView]
+          val result  = route(application, request).value
+          val view    = application.injector.instanceOf[SelectSubcontractorView]
 
           val paginationResult =
             paginationService.paginateCheckboxItems(
@@ -1342,7 +1343,10 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
             paginationResult.totalCount,
             paginationResult.totalPages,
             scopedSubmitAction()
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, cisId),
+            messages(application)
+          ).toString
 
           verifyNoInteractions(mockSessionRepository)
         }
@@ -1389,7 +1393,10 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
             paginationResult.totalCount,
             paginationResult.totalPages,
             scopedSubmitAction()
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, cisId),
+            messages(application)
+          ).toString
 
           verify(mockVerificationPreSelectionService)
             .preSelectedSubcontractorIds(
@@ -1431,7 +1438,10 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
             paginationResult.totalCount,
             paginationResult.totalPages,
             scopedSubmitAction()
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, cisId),
+            messages(application)
+          ).toString
         }
       }
 
@@ -1482,7 +1492,10 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
             paginationResult.totalCount,
             paginationResult.totalPages,
             scopedSubmitAction()
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, cisId),
+            messages(application)
+          ).toString
         }
       }
 
@@ -1782,7 +1795,10 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
             paginationResult.totalCount,
             paginationResult.totalPages,
             scopedSubmitAction()
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, cisId),
+            messages(application)
+          ).toString
         }
       }
 
@@ -2364,7 +2380,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
             val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
             verify(mockSessionRepository).set(captor.capture())
-            val saved = captor.getValue
+            val saved  = captor.getValue
 
             saved.get(SelectSubcontractorPage(scopedId)) mustEqual
               Some(Set(allSubs.head))
@@ -2424,7 +2440,7 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
 
           val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
           verify(mockSessionRepository).set(captor.capture())
-          val saved = captor.getValue
+          val saved  = captor.getValue
 
           saved.get(SelectSubcontractorPage(scopedId)) mustEqual
             Some(Set(allSubs.head))

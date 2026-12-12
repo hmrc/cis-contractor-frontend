@@ -22,6 +22,7 @@ import play.api.test.Helpers.*
 import queries.{CisIdQuery, VerifyCisIdQuery}
 import models.MonthlyReturn
 import models.MonthlyReturnSubmission
+import models.requests.RequestUserType
 import models.response.GetNewestVerificationBatchResponse
 import pages.verify.NewestVerificationBatchResponsePage
 import views.html.verify.InactiveSchemeWarningView
@@ -164,7 +165,10 @@ class InactiveSchemeWarningControllerSpec extends SpecBase with WithFakeCisTaxpa
         status(result) mustEqual OK
 
         contentAsString(result) mustEqual
-          view(manageSubcontractorsUrl, continueUrl)(request, messages(application)).toString
+          view(manageSubcontractorsUrl, continueUrl)(
+            request.addAttr(RequestUserType.CisIdKey, cisId),
+            messages(application)
+          ).toString
       }
     }
   }

@@ -22,6 +22,7 @@ import controllers.unmatched.routes as unmatchedRoutes
 import forms.unmatched.ProceedSubcontractorVerifyRequestFormProvider
 import models.response.GetCurrentVerificationBatchResponse
 import models.{SubcontractorCurrentVerification, UserAnswers, VerificationBatchCurrentVerification, VerificationCurrentVerification}
+import models.requests.RequestUserType
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
@@ -415,8 +416,13 @@ class ProceedSubcontractorVerifyRequestControllerSpec extends SpecBase with With
           val view   = application.injector.instanceOf[ProceedSubcontractorVerifyRequestView]
 
           status(result) mustEqual OK
-          contentAsString(result) mustEqual view(form, subcontractorName, subcontractorId, Some(flowId))(
-            request,
+          contentAsString(result) mustEqual view(
+            form,
+            subcontractorName,
+            subcontractorId,
+            Some(flowId)
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
             messages(application)
           ).toString
         }

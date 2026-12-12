@@ -21,6 +21,7 @@ import controllers.routes
 import forms.add.company.AddCompanyContactMethodsYesNoFormProvider
 import models.{NormalMode, UserAnswers}
 import models.JourneyNamespace.AddSubcontractor
+import models.requests.RequestUserType
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
@@ -304,7 +305,10 @@ class AddCompanyContactMethodsYesNoControllerSpec extends SpecBase with WithFake
             companyName,
             controllers.add.company.routes.AddCompanyContactMethodsYesNoController
               .onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
 
@@ -329,7 +333,10 @@ class AddCompanyContactMethodsYesNoControllerSpec extends SpecBase with WithFake
             companyName,
             controllers.add.company.routes.AddCompanyContactMethodsYesNoController
               .onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
 
@@ -431,7 +438,10 @@ class AddCompanyContactMethodsYesNoControllerSpec extends SpecBase with WithFake
             companyName,
             controllers.add.company.routes.AddCompanyContactMethodsYesNoController
               .onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
     }

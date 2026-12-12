@@ -17,8 +17,13 @@
 package models.requests
 
 import play.api.mvc.RequestHeader
+import play.api.libs.typedmap.TypedKey
 
 object RequestUserType {
+
+  val CisIdKey: TypedKey[String] = TypedKey[String]("serviceHomeCisId")
+
+  def cisId(rh: RequestHeader): Option[String] = rh.attrs.get(CisIdKey)
 
   def isAgent(rh: RequestHeader): Boolean = rh match {
     case r: IdentifierRequest[?]   => r.isAgent

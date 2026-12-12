@@ -17,6 +17,7 @@
 package controllers
 
 import base.{SpecBase, WithFakeCisTaxpayer}
+import models.requests.RequestUserType
 import play.api.test.FakeRequest
 import play.api.test.Helpers._
 import queries.VerifyCisIdQuery
@@ -74,8 +75,13 @@ class UnmatchedSubcontractorsControllerSpec extends SpecBase with WithFakeCisTax
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(
-          controllers.verify.routes.CheckVerificationResultsController.onPageLoadWithId(flowId).url
-        )(request, messages(application)).toString
+          controllers.verify.routes.CheckVerificationResultsController
+            .onPageLoadWithId(flowId)
+            .url
+        )(
+          request.addAttr(RequestUserType.CisIdKey, cisId),
+          messages(application)
+        ).toString
       }
     }
   }

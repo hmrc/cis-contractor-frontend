@@ -23,6 +23,7 @@ import controllers.unmatched.routes as unmatchedRoutes
 import forms.unmatched.RemoveSubcontractorVerifyRequestFormProvider
 import models.response.{DeleteVerificationResponse, GetCurrentVerificationBatchResponse}
 import models.{SubcontractorCurrentVerification, UserAnswers, VerificationBatchCurrentVerification, VerificationCurrentVerification}
+import models.requests.RequestUserType
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
@@ -543,8 +544,13 @@ class RemoveSubcontractorVerifyRequestControllerSpec extends SpecBase with WithF
         val rendered = application.injector.instanceOf[RemoveSubcontractorVerifyRequestView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual rendered(form, subcontractorName, subcontractorId, Some(flowId))(
-          request,
+        contentAsString(result) mustEqual rendered(
+          form,
+          subcontractorName,
+          subcontractorId,
+          Some(flowId)
+        )(
+          request.addAttr(RequestUserType.CisIdKey, "AB12"),
           messages(application)
         ).toString
       }

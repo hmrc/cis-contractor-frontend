@@ -20,6 +20,7 @@ import base.WithFakeCisTaxpayer
 import controllers.routes
 import forms.contractordetails.ContractorUtrFormProvider
 import models.{CheckMode, NormalMode}
+import models.requests.RequestUserType
 import pages.contractordetails.ContractorUtrPage
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
@@ -346,7 +347,7 @@ class ContractorUtrControllerSpec extends WithFakeCisTaxpayer {
               controllers.contractordetails.routes.ContractorUtrController
                 .onSubmitWithId(flowId, NormalMode)
             )(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, "AB12"),
               applicationConfig,
               messages(application)
             ).toString
@@ -377,7 +378,7 @@ class ContractorUtrControllerSpec extends WithFakeCisTaxpayer {
               controllers.contractordetails.routes.ContractorUtrController
                 .onSubmitWithId(flowId, NormalMode)
             )(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, "AB12"),
               applicationConfig,
               messages(application)
             ).toString
@@ -441,7 +442,7 @@ class ContractorUtrControllerSpec extends WithFakeCisTaxpayer {
               controllers.contractordetails.routes.ContractorUtrController
                 .onSubmitWithId(flowId, NormalMode)
             )(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, "AB12"),
               applicationConfig,
               messages(application)
             ).toString
@@ -470,7 +471,7 @@ class ContractorUtrControllerSpec extends WithFakeCisTaxpayer {
               controllers.contractordetails.routes.ContractorUtrController
                 .onSubmitWithId(flowId, NormalMode)
             )(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, "AB12"),
               applicationConfig,
               messages(application)
             ).toString
@@ -501,7 +502,7 @@ class ContractorUtrControllerSpec extends WithFakeCisTaxpayer {
               controllers.contractordetails.routes.ContractorUtrController
                 .onSubmitWithId(flowId, NormalMode)
             )(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, "AB12"),
               applicationConfig,
               messages(application)
             ).toString
@@ -532,7 +533,7 @@ class ContractorUtrControllerSpec extends WithFakeCisTaxpayer {
               controllers.contractordetails.routes.ContractorUtrController
                 .onSubmitWithId(flowId, NormalMode)
             )(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, "AB12"),
               applicationConfig,
               messages(application)
             ).toString

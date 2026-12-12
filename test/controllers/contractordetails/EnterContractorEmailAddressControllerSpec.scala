@@ -20,6 +20,7 @@ import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import forms.contractordetails.EnterContractorEmailAddressFormProvider
 import models.{NormalMode, UserAnswers}
+import models.requests.RequestUserType
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
@@ -247,7 +248,10 @@ class EnterContractorEmailAddressControllerSpec extends SpecBase with WithFakeCi
           NormalMode,
           controllers.contractordetails.routes.EnterContractorEmailAddressController
             .onSubmitWithId(flowId, NormalMode)
-        )(request, messages(application)).toString
+        )(
+          request.addAttr(RequestUserType.CisIdKey, cisId),
+          messages(application)
+        ).toString
       }
     }
 
@@ -273,7 +277,10 @@ class EnterContractorEmailAddressControllerSpec extends SpecBase with WithFakeCi
           NormalMode,
           controllers.contractordetails.routes.EnterContractorEmailAddressController
             .onSubmitWithId(flowId, NormalMode)
-        )(request, messages(application)).toString
+        )(
+          request.addAttr(RequestUserType.CisIdKey, cisId),
+          messages(application)
+        ).toString
       }
     }
 
@@ -322,7 +329,10 @@ class EnterContractorEmailAddressControllerSpec extends SpecBase with WithFakeCi
           NormalMode,
           controllers.contractordetails.routes.EnterContractorEmailAddressController
             .onSubmitWithId(flowId, NormalMode)
-        )(request, messages(application)).toString
+        )(
+          request.addAttr(RequestUserType.CisIdKey, cisId),
+          messages(application)
+        ).toString
       }
     }
 
