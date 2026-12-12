@@ -26,7 +26,16 @@ object RequestUserType {
   /** Marks a request as coming from an agent on pages that are not behind an identifier action (e.g. error pages). */
   val IsAgentKey: TypedKey[Boolean] = TypedKey[Boolean]("isAgent")
 
-  def cisId(rh: RequestHeader): Option[String] = rh.attrs.get(CisIdKey)
+  /** The client the request is working on: the id set by MultiTabAction, or failing that the one a CisIdDataRequest
+    * already carries. The service home controller re-checks the id against the agent's authorised clients.
+    */
+  def cisId(rh: RequestHeader): Option[String] =
+    rh.attrs.get(CisIdKey).orElse {
+      rh match {
+        case r: CisIdDataRequest[?] => Some(r.cisId)
+        case _                      => None
+      }
+    }
 
   def isAgent(rh: RequestHeader): Boolean = rh match {
     case r: IdentifierRequest[?]   => r.isAgent

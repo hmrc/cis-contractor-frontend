@@ -17,6 +17,7 @@
 package controllers
 
 import base.SpecBase
+import models.UserAnswers
 import models.JourneyNamespace.AddSubcontractor
 import models.requests.IdentifierRequest
 import models.response.CisTaxpayerResponse
@@ -100,6 +101,35 @@ class ServiceHomeControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
           applicationConfig.constructionIndustryOrgAccountUrl
+      }
+    }
+
+    "must redirect a legacy agent to the agent CIS account using a CIS id held only under a sub-journey" in {
+
+      val nestedAnswers = UserAnswers(
+        userAnswersId,
+        play.api.libs.json.Json.obj(
+          "addSubcontractor" -> play.api.libs.json.Json.obj(
+            "flow-1" -> play.api.libs.json.Json.obj("cisId" -> "7")
+          )
+        )
+      )
+
+      val application =
+        applicationBuilder(userAnswers = Some(nestedAnswers), isAgent = true)
+          .configure("features.multi-tab-enabled" -> false)
+          .build()
+
+      running(application) {
+
+        val request =
+          FakeRequest(GET, routes.ServiceHomeController.onPageLoad().url)
+
+        val result = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual
+          s"${applicationConfig.constructionIndustryAgentAccountUrl}7"
       }
     }
 

@@ -120,7 +120,7 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(form, NormalMode, testEmail, submitAction)(
-          request,
+          request.addAttr(RequestUserType.CisIdKey, "123"),
           messages(application)
         ).toString
       }
@@ -152,7 +152,7 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
           NormalMode,
           testEmail,
           submitAction
-        )(request, messages(application)).toString
+        )(request.addAttr(RequestUserType.CisIdKey, "123"), messages(application)).toString
       }
     }
 

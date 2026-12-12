@@ -171,7 +171,7 @@ class ContractorEmailConfirmationNotStoredControllerSpec extends WithFakeCisTaxp
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(form, NormalMode, submitAction)(request, messages(application)).toString
+          view(form, NormalMode, submitAction)(request.addAttr(RequestUserType.CisIdKey, "123"), messages(application)).toString
       }
     }
 
@@ -203,7 +203,7 @@ class ContractorEmailConfirmationNotStoredControllerSpec extends WithFakeCisTaxp
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(form.fill(true), NormalMode, submitAction)(request, messages(application)).toString
+          view(form.fill(true), NormalMode, submitAction)(request.addAttr(RequestUserType.CisIdKey, "123"), messages(application)).toString
       }
     }
 

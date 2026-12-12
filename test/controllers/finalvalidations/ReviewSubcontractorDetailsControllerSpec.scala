@@ -20,6 +20,7 @@ import base.WithFakeCisTaxpayer
 import models.{CheckMode, NormalMode, SubcontractorViewModel, UserAnswers}
 import models.finalvalidation.*
 import models.RichJsObject
+import models.requests.RequestUserType
 import models.verify.SelectedSubcontractors
 import models.JourneyNamespace.SubcontractorFinalValidation
 import pages.verify.{SelectSubcontractorPage, SelectSubcontractorsToReverifyPage, VerificationBatchReadinessPage}
@@ -358,7 +359,7 @@ class ReviewSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
         contentAsString(result) mustBe
           view(expectedModel)(
-            request,
+            request.addAttr(RequestUserType.CisIdKey, "1"),
             messages(application)
           ).toString
 
@@ -442,7 +443,7 @@ class ReviewSubcontractorDetailsControllerSpec extends WithFakeCisTaxpayer {
 
         contentAsString(result) mustBe
           view(expectedModel)(
-            request,
+            request.addAttr(RequestUserType.CisIdKey, "1"),
             messages(application)
           ).toString
       }

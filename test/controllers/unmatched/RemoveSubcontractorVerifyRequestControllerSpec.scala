@@ -433,7 +433,7 @@ class RemoveSubcontractorVerifyRequestControllerSpec extends SpecBase with WithF
 
         status(result) mustEqual BAD_REQUEST
         contentAsString(result) mustEqual view(boundForm, subcontractorName, subcontractorId)(
-          request,
+          request.addAttr(RequestUserType.CisIdKey, "12345"),
           messages(application)
         ).toString
       }

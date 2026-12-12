@@ -95,7 +95,7 @@ class VerificationResultsControllerSpec extends SpecBase with MockitoSugar with 
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(expectedViewModels, manageSubcontractorsUrl)(
-          request,
+          request.addAttr(RequestUserType.CisIdKey, "1"),
           messages(application)
         ).toString
 

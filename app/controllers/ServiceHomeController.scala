@@ -18,9 +18,11 @@ package controllers
 
 import config.FrontendAppConfig
 import controllers.actions.{DataRetrievalAction, IdentifierAction}
+import models.UserAnswers
 import pages.CisIdPage
 import play.api.Logging
 import play.api.i18n.I18nSupport
+import play.api.libs.json.JsObject
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import play.utils.UriEncoding
 import services.CisTaxpayerService
@@ -71,12 +73,25 @@ class ServiceHomeController @Inject() (
             Redirect(appConfig.agentClientListUrl)
           } else {
             request.userAnswers
-              .flatMap(_.get(CisIdPage))
+              .flatMap(cisIdFromAnswers)
               .filterNot(_.isBlank)
               .map(id => Redirect(agentAccountUrl(id)))
               .getOrElse(Redirect(appConfig.agentClientListUrl))
           }
         }
+    }
+
+  /** The CIS id is normally held in CisIdPage, but journeys that only ever set it under their own namespace (e.g.
+    * addSubcontractor.<flowId>.cisId) still need to resolve the agent's account when multi-tab is disabled.
+    */
+  private def cisIdFromAnswers(answers: UserAnswers): Option[String] =
+    answers.get(CisIdPage).orElse {
+      (answers.data \ "addSubcontractor")
+        .asOpt[JsObject]
+        .toSeq
+        .flatMap(_.values)
+        .collectFirst { case obj: JsObject => (obj \ "cisId").asOpt[String] }
+        .flatten
     }
 
   private def agentAccountUrl(cisId: String): String =

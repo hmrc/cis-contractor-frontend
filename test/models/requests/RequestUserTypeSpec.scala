@@ -16,6 +16,7 @@
 
 package models.requests
 
+import models.UserAnswers
 import org.scalatest.matchers.must.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import play.api.test.FakeRequest
@@ -80,6 +81,19 @@ class RequestUserTypeSpec extends AnyWordSpec with Matchers {
 
       RequestUserType.cisId(request) mustBe Some("123")
       RequestUserType.isAgent(request) mustBe true
+    }
+
+    "return the CIS id carried by a CisIdDataRequest that has no attribute" in {
+      val request = CisIdDataRequest(fake, "id", UserAnswers("id"), "789", isAgent = true)
+
+      RequestUserType.cisId(request) mustBe Some("789")
+    }
+
+    "prefer the attribute set by MultiTabAction over the CisIdDataRequest id" in {
+      val request =
+        CisIdDataRequest(fake.addAttr(RequestUserType.CisIdKey, "123"), "id", UserAnswers("id"), "789", isAgent = true)
+
+      RequestUserType.cisId(request) mustBe Some("123")
     }
 
     "return the CIS id from a wrapped optional data request" in {
