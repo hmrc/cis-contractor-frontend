@@ -43,7 +43,10 @@ class NoVerificationResultsControllerSpec extends SpecBase with WithFakeCisTaxpa
         val view = application.injector.instanceOf[NoVerificationResultsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(manageSubcontractorsUrl)(request.addAttr(RequestUserType.CisIdKey, "1"), messages(application)).toString
+        contentAsString(result) mustEqual view(manageSubcontractorsUrl)(
+          request.addAttr(RequestUserType.CisIdKey, "1"),
+          messages(application)
+        ).toString
       }
     }
 

@@ -65,7 +65,10 @@ class VerifySendErrorControllerSpec extends SpecBase with WithFakeCisTaxpayer wi
       val result  = route(app, request).value
 
       status(result) mustEqual OK
-      contentAsString(result) mustEqual view(cisId)(request.addAttr(RequestUserType.CisIdKey, cisId), messages(app)).toString
+      contentAsString(result) mustEqual view(cisId)(
+        request.addAttr(RequestUserType.CisIdKey, cisId),
+        messages(app)
+      ).toString
     }
 
     "must reset the user answers when the page is rendered" in {
