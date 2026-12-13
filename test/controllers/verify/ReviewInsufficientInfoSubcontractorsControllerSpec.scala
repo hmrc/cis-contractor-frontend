@@ -34,7 +34,7 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
-import services.{ContractorDetailsFinalValidationService, ReviewInsufficientInfoService}
+import services.{ContractorDetailsFinalValidationService, ReviewInsufficientInfoService, VerificationService}
 import uk.gov.hmrc.http.HeaderCarrier
 import views.html.verify.ReviewInsufficientInfoSubcontractorsView
 
@@ -122,6 +122,18 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with W
   private val readySub =
     mkSub(id = 2L, tradingName = Some("Acme Ltd"), subcontractorType = Some("company"), utr = Some("1234567890"))
 
+  /** The page re-fetches the current batch from the backend; by default the backend matches the session. */
+  private def verificationServiceReturning(
+    refreshed: Option[UserAnswers] => UserAnswers => UserAnswers = _ => identity
+  )(answers: Option[UserAnswers]): VerificationService = {
+    val mockVerificationService = mock[VerificationService]
+    when(mockVerificationService.getCurrentVerificationBatch(any[UserAnswers])(any[HeaderCarrier]))
+      .thenAnswer(inv => Future.successful(refreshed(answers)(inv.getArgument[UserAnswers](0))))
+    when(mockVerificationService.getCurrentVerificationBatch(any[UserAnswers], any[Option[String]])(any[HeaderCarrier]))
+      .thenAnswer(inv => Future.successful(refreshed(answers)(inv.getArgument[UserAnswers](0))))
+    mockVerificationService
+  }
+
   private def applicationWithFinalValidation(
     userAnswers: Option[UserAnswers],
     validation: ContractorDetailsFinalValidation = ContractorDetailsFinalValidation(true, true, true)
@@ -142,6 +154,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with W
 
     applicationBuilder(userAnswers = userAnswers)
       .overrides(bind[ContractorDetailsFinalValidationService].toInstance(mockFinalValidationService))
+      .overrides(bind[VerificationService].toInstance(verificationServiceReturning()(userAnswers)))
   }
 
   // ---- scoped (flowId) helpers -------------------------------------------------------------
@@ -165,7 +178,8 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with W
   private def applicationWithScopedFinalValidation(
     userAnswers: Option[UserAnswers],
     validation: ContractorDetailsFinalValidation = ContractorDetailsFinalValidation(true, true, true),
-    mockFinalValidationService: ContractorDetailsFinalValidationService = mock[ContractorDetailsFinalValidationService]
+    mockFinalValidationService: ContractorDetailsFinalValidationService = mock[ContractorDetailsFinalValidationService],
+    backendAnswers: Option[UserAnswers] => UserAnswers => UserAnswers = _ => identity
   ) = {
     userAnswers.foreach { answers =>
       when(
@@ -181,6 +195,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with W
 
     applicationBuilder(userAnswers = userAnswers)
       .overrides(bind[ContractorDetailsFinalValidationService].toInstance(mockFinalValidationService))
+      .overrides(bind[VerificationService].toInstance(verificationServiceReturning(backendAnswers)(userAnswers)))
   }
 
   "ReviewInsufficientInfoSubcontractorsController" - {
@@ -432,6 +447,36 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with W
           eqTo(ContractorDetailsValidationTarget.VerifySubcontractors),
           eqTo(Some(scopedId))
         )(any[HeaderCarrier])
+      }
+    }
+
+    "must show the batch currently held by the backend, not a stale copy from this tab" in {
+
+      val stale   = scopedAnswers(batchOf(missingSub))
+      val current = scopedAnswers(batchOf(readySub, missingSub.copy(subcontractorId = 3L)))
+
+      val application =
+        applicationWithScopedFinalValidation(Some(stale), backendAnswers = _ => _ => current).build()
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, scopedPageUrl)).value
+
+        status(result) mustEqual OK
+        val viewModel =
+          application.injector
+            .instanceOf[ReviewInsufficientInfoService]
+            .buildViewModel(batchOf(readySub, missingSub.copy(subcontractorId = 3L)), Some(scopedId))(
+              messages(application)
+            )
+            .get
+        contentAsString(result) mustEqual
+          application.injector
+            .instanceOf[views.html.verify.ReviewInsufficientInfoSubcontractorsView]
+            .apply(
+              viewModel,
+              Some(controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onSubmitWithId(flowId))
+            )(FakeRequest(GET, scopedPageUrl), messages(application))
+            .toString
       }
     }
 

@@ -44,7 +44,7 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
   reviewUnmatchedSubcontractorsService: ReviewUnmatchedSubcontractorsService,
   view: ReviewUnmatchedSubcontractorsView
 )(implicit ec: ExecutionContext)
-  extends FrontendBaseController
+    extends FrontendBaseController
     with I18nSupport
     with Logging {
 
@@ -129,17 +129,17 @@ class ReviewUnmatchedSubcontractorsController @Inject() (
 
     for {
       withContext <- Future.fromTry(
-        userAnswers.set(
-          contextPage,
-          FinalValidationContext.VerifySubcontractor
-        )
-      )
+                       userAnswers.set(
+                         contextPage,
+                         FinalValidationContext.VerifySubcontractor
+                       )
+                     )
       withSource  <- Future.fromTry(
-        withContext.set(
-          sourcePage,
-          VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
-        )
-      )
+                       withContext.set(
+                         sourcePage,
+                         VerifyFinalValidationSource.ReviewUnmatchedSubcontractors
+                       )
+                     )
       _           <- sessionRepository.set(withSource)
     } yield Redirect(continue)
   }
