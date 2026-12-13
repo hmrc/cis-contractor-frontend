@@ -18,7 +18,7 @@ package controllers.verify
 
 import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.actions.FormpRdsReconcileAction
-import models.{CheckMode, SubcontractorViewModel, UserAnswers}
+import models.{SubcontractorViewModel, UserAnswers}
 import models.requests.DataRequest
 import models.response.*
 import models.verify.GovTalkErrorStatus.{DepartmentalError, FatalError}
@@ -548,7 +548,7 @@ class SubmissionSendingControllerSpec extends SpecBase with WithFakeCisTaxpayer 
       }
     }
 
-    "must return to choose subcontractors to reverify when there is no open verification batch" in {
+    "must restart from the newest verification batch when there is no open verification batch (reverify selections)" in {
       val mockService = mock[VerificationService]
       val ua          = emptyUserAnswers
         .set(SelectSubcontractorsToReverifyPage, Set(SelectedSubcontractors("31001", "One")))
@@ -570,11 +570,11 @@ class SubmissionSendingControllerSpec extends SpecBase with WithFakeCisTaxpayer 
 
         status(result) mustBe SEE_OTHER
         redirectLocation(result).value mustBe
-          controllers.verify.routes.SelectSubcontractorsToReverifyController.onPageLoad(CheckMode).url
+          controllers.verify.routes.NewestVerificationBatchController.onPageLoad().url
       }
     }
 
-    "must return to choose subcontractors to verify when only those selections exist" in {
+    "must restart from the newest verification batch when there is no open verification batch (verify selections)" in {
       val mockService = mock[VerificationService]
       val ua          = emptyUserAnswers
         .set(SelectSubcontractorPage, Set(SubcontractorViewModel("31001", "One")))
@@ -596,11 +596,11 @@ class SubmissionSendingControllerSpec extends SpecBase with WithFakeCisTaxpayer 
 
         status(result) mustBe SEE_OTHER
         redirectLocation(result).value mustBe
-          controllers.verify.routes.SelectSubcontractorController.onPageLoad(CheckMode).url
+          controllers.verify.routes.NewestVerificationBatchController.onPageLoad().url
       }
     }
 
-    "must return to this tab's reverify page when that tab has no open verification batch" in {
+    "must restart this tab from the newest verification batch for its cisId when that tab has no open verification batch" in {
       val mockService = mock[VerificationService]
       val ua          = userAnswersWithVerifyCisId
         .set(SelectSubcontractorsToReverifyPage(flowId.toString), Set(SelectedSubcontractors("31001", "One")))
@@ -622,13 +622,11 @@ class SubmissionSendingControllerSpec extends SpecBase with WithFakeCisTaxpayer 
 
         status(result) mustBe SEE_OTHER
         redirectLocation(result).value mustBe
-          controllers.verify.routes.SelectSubcontractorsToReverifyController
-            .onPageLoadWithId(flowId, CheckMode)
-            .url
+          controllers.verify.routes.NewestVerificationBatchController.onPageLoadStart("AB12").url
       }
     }
 
-    "must redirect to recovery when there is no open verification batch and nothing is selected" in {
+    "must restart from the newest verification batch when there is no open verification batch and nothing is selected" in {
       val mockService = mock[VerificationService]
 
       when(
@@ -646,7 +644,7 @@ class SubmissionSendingControllerSpec extends SpecBase with WithFakeCisTaxpayer 
 
         status(result) mustBe SEE_OTHER
         redirectLocation(result).value mustBe
-          controllers.routes.JourneyRecoveryController.onPageLoad().url
+          controllers.verify.routes.NewestVerificationBatchController.onPageLoad().url
       }
     }
 
