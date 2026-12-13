@@ -25,7 +25,7 @@ import play.api.Logging
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
-import services.{ContractorDetailsFinalValidationService, ReviewInsufficientInfoService}
+import services.{ContractorDetailsFinalValidationService, ReviewInsufficientInfoService, VerificationService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.verify.ReviewInsufficientInfoSubcontractorsView
 
@@ -39,6 +39,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   reviewInsufficientInfoService: ReviewInsufficientInfoService,
+  verificationService: VerificationService,
   contractorDetailsFinalValidationService: ContractorDetailsFinalValidationService,
   val controllerComponents: MessagesControllerComponents,
   sessionRepository: SessionRepository,
@@ -53,62 +54,65 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
     (identify andThen getData andThen requireData).async { implicit request =>
       contractorDetailsFinalValidationService
         .refreshAndValidate(request.userAnswers, ContractorDetailsValidationTarget.VerifySubcontractors)
-        .flatMap { case (validatedAnswers, validation) =>
+        .flatMap { case (staleAnswers, validation) =>
           if (!validation.allComplete) {
             Future.successful(
               Redirect(controllers.finalvalidations.routes.ContractorDetailsFinalValidationController.onPageLoad())
             )
           } else {
-            validatedAnswers.get(CurrentVerificationBatchResponsePage) match {
+            // Refresh from the backend: another tab may have changed the shared batch since this tab last loaded it.
+            verificationService.getCurrentVerificationBatch(staleAnswers).flatMap { validatedAnswers =>
+              validatedAnswers.get(CurrentVerificationBatchResponsePage) match {
 
-              case Some(batch) =>
-                reviewInsufficientInfoService.buildViewModel(batch) match {
+                case Some(batch) =>
+                  reviewInsufficientInfoService.buildViewModel(batch) match {
 
-                  case Success(viewModel) =>
-                    if (viewModel.hasMissing || viewModel.hasReady) {
-                      for {
-                        updatedAnswers <-
-                          Future.fromTry(
-                            validatedAnswers.set(
-                              VerificationBatchReadinessPage,
-                              viewModel.allReady
+                    case Success(viewModel) =>
+                      if (viewModel.hasMissing || viewModel.hasReady) {
+                        for {
+                          updatedAnswers <-
+                            Future.fromTry(
+                              validatedAnswers.set(
+                                VerificationBatchReadinessPage,
+                                viewModel.allReady
+                              )
                             )
+                          _              <- sessionRepository.set(updatedAnswers)
+                        } yield Ok(view(viewModel))
+                      } else {
+                        logger.error(
+                          "[ReviewInsufficientInfoSubcontractorsController][onPageLoad] - no missing or ready subcontractors in view model"
+                        )
+                        Future.successful(
+                          Redirect(
+                            controllers.routes.JourneyRecoveryController.onPageLoad()
                           )
-                        _              <- sessionRepository.set(updatedAnswers)
-                      } yield Ok(view(viewModel))
-                    } else {
+                        )
+                      }
+
+                    case Failure(error) =>
                       logger.error(
-                        "[ReviewInsufficientInfoSubcontractorsController][onPageLoad] - no missing or ready subcontractors in view model"
+                        "[ReviewInsufficientInfoSubcontractorsController.onPageLoad] Failed to build view model",
+                        error
                       )
+
                       Future.successful(
                         Redirect(
                           controllers.routes.JourneyRecoveryController.onPageLoad()
                         )
                       )
-                    }
+                  }
 
-                  case Failure(error) =>
-                    logger.error(
-                      "[ReviewInsufficientInfoSubcontractorsController.onPageLoad] Failed to build view model",
-                      error
-                    )
-
-                    Future.successful(
-                      Redirect(
-                        controllers.routes.JourneyRecoveryController.onPageLoad()
-                      )
-                    )
-                }
-
-              case None =>
-                logger.error(
-                  "[ReviewInsufficientInfoSubcontractorsController][onPageLoad] - CurrentVerificationBatchResponsePage missing from userAnswers"
-                )
-                Future.successful(
-                  Redirect(
-                    controllers.routes.JourneyRecoveryController.onPageLoad()
+                case None =>
+                  logger.error(
+                    "[ReviewInsufficientInfoSubcontractorsController][onPageLoad] - CurrentVerificationBatchResponsePage missing from userAnswers"
                   )
-                )
+                  Future.successful(
+                    Redirect(
+                      controllers.routes.JourneyRecoveryController.onPageLoad()
+                    )
+                  )
+              }
             }
           }
         }
@@ -152,7 +156,7 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
             ContractorDetailsValidationTarget.VerifySubcontractors,
             Some(id)
           )
-          .flatMap { case (validatedAnswers, validation) =>
+          .flatMap { case (staleAnswers, validation) =>
             if (!validation.allComplete) {
               Future.successful(
                 Redirect(
@@ -161,64 +165,67 @@ class ReviewInsufficientInfoSubcontractorsController @Inject() (
                 )
               )
             } else {
-              validatedAnswers.get(CurrentVerificationBatchResponsePage(id)) match {
+              // Refresh from the backend: another tab may have changed the shared batch since this tab last loaded it.
+              verificationService.getCurrentVerificationBatch(staleAnswers, Some(id)).flatMap { validatedAnswers =>
+                validatedAnswers.get(CurrentVerificationBatchResponsePage(id)) match {
 
-                case Some(batch) =>
-                  reviewInsufficientInfoService.buildViewModel(batch, Some(id)) match {
+                  case Some(batch) =>
+                    reviewInsufficientInfoService.buildViewModel(batch, Some(id)) match {
 
-                    case Success(viewModel) =>
-                      if (viewModel.hasMissing || viewModel.hasReady) {
-                        for {
-                          updatedAnswers <-
-                            Future.fromTry(
-                              validatedAnswers.set(
-                                VerificationBatchReadinessPage(id),
-                                viewModel.allReady
+                      case Success(viewModel) =>
+                        if (viewModel.hasMissing || viewModel.hasReady) {
+                          for {
+                            updatedAnswers <-
+                              Future.fromTry(
+                                validatedAnswers.set(
+                                  VerificationBatchReadinessPage(id),
+                                  viewModel.allReady
+                                )
+                              )
+                            _              <- sessionRepository.set(updatedAnswers)
+                          } yield Ok(
+                            view(
+                              viewModel,
+                              Some(
+                                controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController
+                                  .onSubmitWithId(flowId)
                               )
                             )
-                          _              <- sessionRepository.set(updatedAnswers)
-                        } yield Ok(
-                          view(
-                            viewModel,
-                            Some(
-                              controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController
-                                .onSubmitWithId(flowId)
+                          )
+                        } else {
+                          logger.error(
+                            "[ReviewInsufficientInfoSubcontractorsController][onPageLoadWithId] - no missing or ready subcontractors in view model"
+                          )
+                          Future.successful(
+                            Redirect(
+                              controllers.routes.JourneyRecoveryController.onPageLoad()
                             )
                           )
-                        )
-                      } else {
+                        }
+
+                      case Failure(error) =>
                         logger.error(
-                          "[ReviewInsufficientInfoSubcontractorsController][onPageLoadWithId] - no missing or ready subcontractors in view model"
+                          "[ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId] Failed to build view model",
+                          error
                         )
+
                         Future.successful(
                           Redirect(
                             controllers.routes.JourneyRecoveryController.onPageLoad()
                           )
                         )
-                      }
+                    }
 
-                    case Failure(error) =>
-                      logger.error(
-                        "[ReviewInsufficientInfoSubcontractorsController.onPageLoadWithId] Failed to build view model",
-                        error
-                      )
-
-                      Future.successful(
-                        Redirect(
-                          controllers.routes.JourneyRecoveryController.onPageLoad()
-                        )
-                      )
-                  }
-
-                case None =>
-                  logger.error(
-                    "[ReviewInsufficientInfoSubcontractorsController][onPageLoadWithId] - CurrentVerificationBatchResponsePage missing from userAnswers"
-                  )
-                  Future.successful(
-                    Redirect(
-                      controllers.routes.JourneyRecoveryController.onPageLoad()
+                  case None =>
+                    logger.error(
+                      "[ReviewInsufficientInfoSubcontractorsController][onPageLoadWithId] - CurrentVerificationBatchResponsePage missing from userAnswers"
                     )
-                  )
+                    Future.successful(
+                      Redirect(
+                        controllers.routes.JourneyRecoveryController.onPageLoad()
+                      )
+                    )
+                }
               }
             }
           }

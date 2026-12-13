@@ -18,7 +18,6 @@ package controllers.verify
 
 import config.FrontendAppConfig
 import controllers.actions.*
-import models.CheckMode
 import models.verify.SubmissionStatus
 import models.verify.SubmissionStatus.*
 import models.response.{ChrisPollResponse, ChrisSubmissionResponse}
@@ -27,6 +26,7 @@ import pages.verify.VerificationSubmissionDetailsPage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Request, Result}
+import queries.VerifyCisIdQuery
 import services.{MissingOpenVerificationBatchException, VerificationService}
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -202,19 +202,30 @@ class SubmissionSendingController @Inject() (
       .map(id => controllers.verify.routes.VerifySendErrorController.onPageLoadWithId(id))
       .getOrElse(controllers.verify.routes.VerifySendErrorController.onPageLoad())
 
+  // The open batch is gone (e.g. another tab already submitted). This tab's saved copy of the newest batch is
+  // stale, so restart from the newest-batch lookup, which refetches it and shows "Verification in progress"
+  // when a request is pending, rather than letting the user pick subcontractors and create another batch.
   private def redirectWhenVerificationBatchMissing(
     userAnswers: models.UserAnswers,
     flowId: Option[UUID]
   ): Result =
-    ChooseSubcontractors.call(userAnswers, flowId, CheckMode) match {
-      case Some(choose) =>
+    flowId match {
+      case None     =>
         logger.warn(
-          "[SubmissionSendingController.onPageLoad] Verification batch not found; returning to choose subcontractors"
+          "[SubmissionSendingController.onPageLoad] Verification batch not found; restarting from newest verification batch"
         )
-        Redirect(choose)
-      case None         =>
-        logger.error("[SubmissionSendingController.onPageLoad] Verification batch not found")
-        recovery
+        Redirect(controllers.verify.routes.NewestVerificationBatchController.onPageLoad())
+      case Some(id) =>
+        userAnswers.get(VerifyCisIdQuery(id.toString)) match {
+          case Some(cisId) =>
+            logger.warn(
+              "[SubmissionSendingController.onPageLoad] Verification batch not found; restarting from newest verification batch"
+            )
+            Redirect(controllers.verify.routes.NewestVerificationBatchController.onPageLoadStart(cisId))
+          case None        =>
+            logger.error("[SubmissionSendingController.onPageLoad] Verification batch not found and cisId missing")
+            recovery
+        }
     }
 
   private def redirectToPoll(flowId: Option[UUID]): Result =
