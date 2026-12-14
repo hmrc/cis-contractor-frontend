@@ -22,7 +22,6 @@ import controllers.amend.AmendControllerUtils
 import controllers.helpers.SubcontractorNameDisplayHelper
 import controllers.routes
 import models.JourneyNamespace.AmendSubcontractor
-import models.amend.partnership.AmendPartnershipRemoveDetail
 import models.add.partnership.ValidatedPartnership
 import models.amend.AmendJourneyType
 import models.requests.{CisIdDataRequest, DataRequest}

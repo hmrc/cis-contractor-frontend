@@ -19,7 +19,7 @@ package controllers.contractordetails
 import controllers.AgentClientChecks
 import controllers.actions.*
 import controllers.helpers.ContractorDetailsPopulator
-import models.{NormalMode, Scheme, UserAnswers}
+import models.{Scheme, UserAnswers}
 import pages.contractordetails.{ContractorDetailsCheckAnswersTargetPage, ContractorDetailsValidationFlowIdPage, ContractorDetailsValidationTargetPage, ContractorSchemePage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}

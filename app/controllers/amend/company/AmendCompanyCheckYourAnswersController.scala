@@ -24,7 +24,6 @@ import models.JourneyNamespace.AmendSubcontractor
 import queries.*
 import models.add.company.ValidatedCompany
 import models.amend.AmendJourneyType
-import models.amend.company.AmendCompanyRemoveDetail
 import models.requests.{CisIdDataRequest, DataRequest}
 import models.{AmendMode, UserAnswers}
 import pages.add.*

@@ -91,44 +91,56 @@ class NoSubcontractorsAddedControllerSpec extends SpecBase with WithFakeCisTaxpa
       }
     }
 
-    "must return OK for a GET with nested answers" in {
+    Seq(true, false).foreach { multiTabEnabled =>
+      s"must return OK and the correct add subcontractors link when multi-tab is $multiTabEnabled" in {
 
-      val cisId  = "AB12"
-      val flowId = UUID.randomUUID()
+        val cisId  = "AB12"
+        val flowId = UUID.randomUUID()
 
-      val userAnswers =
-        emptyUserAnswers.set(VerifyCisIdQuery(flowId.toString), cisId).success.value
+        val userAnswers =
+          emptyUserAnswers
+            .set(CisIdQuery, "other-client")
+            .success
+            .value
+            .set(VerifyCisIdQuery(flowId.toString), cisId)
+            .success
+            .value
 
-      val application =
-        applicationBuilder(userAnswers = Some(userAnswers)).build()
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers))
+            .configure("features.multi-tab-enabled" -> multiTabEnabled)
+            .build()
 
-      val addSubcontractorsUrl =
-        controllers.add.routes.TypeOfSubcontractorController
-          .onPageLoad(NormalMode)
-          .url
+        val addSubcontractorsUrl =
+          if (multiTabEnabled) {
+            controllers.add.routes.TypeOfSubcontractorController.onPageLoadStart(cisId, NormalMode).url
+          } else {
+            controllers.add.routes.TypeOfSubcontractorController.onPageLoad(NormalMode).url
+          }
 
-      val manageSubcontractorsUrl =
-        s"${applicationConfig.manageSubcontractorsUrl}/$cisId"
+        val manageSubcontractorsUrl =
+          s"${applicationConfig.manageSubcontractorsUrl}/$cisId"
 
-      running(application) {
+        running(application) {
 
-        val request =
-          FakeRequest(
-            GET,
-            controllers.verify.routes.NoSubcontractorsAddedController.onPageLoadWithId(flowId).url
-          )
+          val request =
+            FakeRequest(
+              GET,
+              controllers.verify.routes.NoSubcontractorsAddedController.onPageLoadWithId(flowId).url
+            )
 
-        val result = route(application, request).value
+          val result = route(application, request).value
 
-        val view =
-          application.injector.instanceOf[NoSubcontractorsAddedView]
+          val view =
+            application.injector.instanceOf[NoSubcontractorsAddedView]
 
-        status(result) mustEqual OK
-        contentAsString(result) mustEqual
-          view(addSubcontractorsUrl, manageSubcontractorsUrl)(
-            request.addAttr(RequestUserType.CisIdKey, cisId),
-            messages(application)
-          ).toString
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual
+            view(addSubcontractorsUrl, manageSubcontractorsUrl)(
+              request.addAttr(RequestUserType.CisIdKey, cisId),
+              messages(application)
+            ).toString
+        }
       }
     }
   }
