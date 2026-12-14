@@ -17,6 +17,7 @@
 package controllers
 
 import base.{SpecBase, WithFakeCisTaxpayer}
+import models.requests.RequestUserType
 import play.api.test.FakeRequest
 import play.api.test.Helpers._
 import play.utils.UriEncoding
@@ -101,7 +102,10 @@ class NoUnmatchedSubcontractorsControllerSpec extends SpecBase with WithFakeCisT
         val view = application.injector.instanceOf[NoUnmatchedSubcontractorsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(manageSubcontractorsUrl)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(manageSubcontractorsUrl)(
+          request.addAttr(RequestUserType.CisIdKey, cisId),
+          messages(application)
+        ).toString
       }
     }
   }

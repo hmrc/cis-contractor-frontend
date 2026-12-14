@@ -16,11 +16,11 @@
 
 package controllers.actions
 
-import models.requests.{DataRequest, IdentifierRequest}
 import models.JourneyNamespace
+import models.requests.{DataRequest, IdentifierRequest, RequestUserType}
 import play.api.Logging
-import play.api.mvc.{ActionFilter, Result, Results}
-import queries.*
+import play.api.mvc.{ActionRefiner, Result, Results}
+import queries.{CisIdQuery, ContractorDetailsCisIdQuery, Gettable, VerifyCisIdQuery}
 import services.CisTaxpayerService
 
 import java.util.UUID
@@ -31,39 +31,46 @@ import scala.util.control.NonFatal
 @Singleton
 class MultiTabAction @Inject() (cisTaxpayerService: CisTaxpayerService)(using ec: ExecutionContext) extends Logging {
 
-  def forStart(cisId: String): ActionFilter[IdentifierRequest] =
-    new ActionFilter[IdentifierRequest] {
+  def forStart(cisId: String): ActionRefiner[IdentifierRequest, IdentifierRequest] =
+    new ActionRefiner[IdentifierRequest, IdentifierRequest] {
+
       override protected def executionContext: ExecutionContext = ec
 
-      override protected def filter[A](request: IdentifierRequest[A]): Future[Option[Result]] =
+      override protected def refine[A](request: IdentifierRequest[A]): Future[Either[Result, IdentifierRequest[A]]] =
         isAuthorised(cisId)(using request).map {
-          case true  => None
-          case false => Some(Results.Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+          case true  => Right(request.copy(request = request.request.addAttr(RequestUserType.CisIdKey, cisId)))
+          case false => Left(Results.Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
         }
     }
 
-  def forJourney(flowId: UUID, namespace: JourneyNamespace): ActionFilter[DataRequest] =
+  def forJourney(flowId: UUID, namespace: JourneyNamespace): ActionRefiner[DataRequest, DataRequest] =
     authorisedJourney(flowId, id => CisIdQuery(id, namespace))
 
-  def forContractorDetailsJourney(flowId: UUID): ActionFilter[DataRequest] =
+  def forContractorDetailsJourney(flowId: UUID): ActionRefiner[DataRequest, DataRequest] =
     authorisedJourney(flowId, ContractorDetailsCisIdQuery.apply)
 
-  def forVerifyJourney(flowId: UUID): ActionFilter[DataRequest] =
+  def forVerifyJourney(flowId: UUID): ActionRefiner[DataRequest, DataRequest] =
     authorisedJourney(flowId, VerifyCisIdQuery.apply)
 
-  private def authorisedJourney(flowId: UUID, cisIdQuery: String => Gettable[String]): ActionFilter[DataRequest] =
-    new ActionFilter[DataRequest] {
+  private def authorisedJourney(
+    flowId: UUID,
+    cisIdQuery: String => Gettable[String]
+  ): ActionRefiner[DataRequest, DataRequest] =
+    new ActionRefiner[DataRequest, DataRequest] {
+
       override protected def executionContext: ExecutionContext = ec
 
-      override protected def filter[A](request: DataRequest[A]): Future[Option[Result]] =
+      override protected def refine[A](
+        request: DataRequest[A]
+      ): Future[Either[Result, DataRequest[A]]] =
         request.userAnswers.get(cisIdQuery(flowId.toString)) match {
           case None        =>
-            Future.successful(Some(Results.Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())))
+            Future.successful(Left(Results.Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())))
           case Some(cisId) =>
             given IdentifierRequest[A] = request.toIdentifierRequest
             isAuthorised(cisId).map {
-              case true  => None
-              case false => Some(Results.Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+              case true  => Right(request.copy(request = request.request.addAttr(RequestUserType.CisIdKey, cisId)))
+              case false => Left(Results.Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
             }
         }
     }

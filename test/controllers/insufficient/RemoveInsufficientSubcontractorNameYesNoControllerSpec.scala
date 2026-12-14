@@ -24,6 +24,7 @@ import models.{NormalMode, Subcontractor, SubcontractorCurrentVerification, Subc
 import models.response.{DeleteVerificationResponse, GetCurrentVerificationBatchResponse}
 import models.verify.SelectedSubcontractors
 import models.JourneyNamespace
+import models.requests.RequestUserType
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, verify, when}
@@ -1699,7 +1700,7 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(form, mode, subcontractorName, verificationResourceRef, scopedFormAction())(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1726,7 +1727,7 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(form.fill(true), mode, subcontractorName, verificationResourceRef, scopedFormAction())(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1753,7 +1754,7 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(form, mode, subcontractorName, verificationResourceRef, scopedFormAction())(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1782,7 +1783,7 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(form, mode, subcontractorName, verificationResourceRef, scopedFormAction())(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1805,7 +1806,7 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(form, mode, expectedName, verificationResourceRef, scopedFormAction())(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1834,7 +1835,7 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(form, mode, expectedName, verificationResourceRef, scopedFormAction())(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1865,7 +1866,7 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
               unknownVerificationResourceRef,
               scopedFormAction(unknownVerificationResourceRef)
             )(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1894,7 +1895,7 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(form, mode, expectedName, -1L, scopedFormAction(-1L))(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1980,7 +1981,7 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(boundForm, mode, subcontractorName, verificationResourceRef, scopedFormAction())(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -2008,7 +2009,7 @@ class RemoveInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(boundForm, mode, expectedName, verificationResourceRef, scopedFormAction())(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }

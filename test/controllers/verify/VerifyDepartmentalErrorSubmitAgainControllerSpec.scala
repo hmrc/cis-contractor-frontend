@@ -17,6 +17,7 @@
 package controllers.verify
 
 import base.{SpecBase, WithFakeCisTaxpayer}
+import models.requests.RequestUserType
 import config.FrontendAppConfig
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
@@ -176,7 +177,10 @@ class VerifyDepartmentalErrorSubmitAgainControllerSpec extends SpecBase with Wit
           s"${application.injector.instanceOf[FrontendAppConfig].manageSubcontractorsUrl}/AB12"
 
         status(result) mustBe OK
-        contentAsString(result) mustBe view(manageSubcontractorsUrl)(request, messages(application)).toString
+        contentAsString(result) mustBe view(manageSubcontractorsUrl)(
+          request.addAttr(RequestUserType.CisIdKey, "AB12"),
+          messages(application)
+        ).toString
       }
     }
   }

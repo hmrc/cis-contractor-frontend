@@ -18,6 +18,7 @@ package controllers.verify
 
 import base.{SpecBase, WithFakeCisTaxpayer}
 import models.UserAnswers
+import models.requests.RequestUserType
 import org.mockito.ArgumentCaptor
 import org.mockito.Mockito.when
 import org.scalatest.matchers.must.Matchers
@@ -203,7 +204,10 @@ class NoSubcontractorsSelectedWarningControllerSpec
 
         status(result) mustBe Status.OK
         contentAsString(result) mustBe
-          view(expectedCancelUrl, expectedSelectUrl)(request, messages(application)).toString
+          view(expectedCancelUrl, expectedSelectUrl)(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
       }
     }
   }

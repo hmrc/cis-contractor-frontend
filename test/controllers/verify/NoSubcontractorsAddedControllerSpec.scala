@@ -18,6 +18,7 @@ package controllers.verify
 
 import base.{SpecBase, WithFakeCisTaxpayer}
 import models.NormalMode
+import models.requests.RequestUserType
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.{CisIdQuery, VerifyCisIdQuery}
@@ -125,7 +126,7 @@ class NoSubcontractorsAddedControllerSpec extends SpecBase with WithFakeCisTaxpa
         status(result) mustEqual OK
         contentAsString(result) mustEqual
           view(addSubcontractorsUrl, manageSubcontractorsUrl)(
-            request,
+            request.addAttr(RequestUserType.CisIdKey, cisId),
             messages(application)
           ).toString
       }

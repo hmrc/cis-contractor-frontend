@@ -96,6 +96,7 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   lazy val fileNilReturnUrl: String                          = configuration.get[String]("urls.fileNilReturn")
   lazy val findUtr: String                                   = configuration.get[String]("urls.findUtr")
   lazy val manageFrontendBaseUrl: String                     = configuration.get[String]("urls.manageFrontendBaseUrl")
+  lazy val agentClientListUrl: String                        = s"$manageFrontendBaseUrl/agent/your-clients"
   lazy val verificationHistoryUrl: String                    = s"$manageFrontendBaseUrl/verify/history/select-tax-year"
   lazy val verificationHistoryBaseUrl: String                = s"$manageFrontendBaseUrl/verify/history/select-tax-year"
   def verificationHistoryUrl(cisId: String): String          =

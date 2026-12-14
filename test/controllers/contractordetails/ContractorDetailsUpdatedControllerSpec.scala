@@ -27,7 +27,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import pages.CisIdPage
 import pages.contractordetails.ContractorSchemePage
 import play.api.inject.bind
-import play.api.mvc.{ActionFilter, Result}
+import play.api.mvc.{ActionRefiner, Result}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.SessionRepository
@@ -71,23 +71,24 @@ class ContractorDetailsUpdatedControllerSpec extends SpecBase with MockitoSugar 
 
   /*
    * The controller spec tests the controller, not MultiTabAction's
-   * authorisation logic. This filter allows the multi-tab request through.
+   * authorisation logic. This refiner allows the multi-tab request through.
    */
   private def allowMultiTabAction(): MultiTabAction = {
     val mockMultiTabAction = mock[MultiTabAction]
 
-    val allowFilter = new ActionFilter[DataRequest] {
+    val allowRefiner = new ActionRefiner[DataRequest, DataRequest] {
+
       override protected def executionContext: ExecutionContext =
         ExecutionContext.global
 
-      override protected def filter[A](
+      override protected def refine[A](
         request: DataRequest[A]
-      ): Future[Option[Result]] =
-        Future.successful(None)
+      ): Future[Either[Result, DataRequest[A]]] =
+        Future.successful(Right(request))
     }
 
     when(mockMultiTabAction.forContractorDetailsJourney(flowId))
-      .thenReturn(allowFilter)
+      .thenReturn(allowRefiner)
 
     mockMultiTabAction
   }

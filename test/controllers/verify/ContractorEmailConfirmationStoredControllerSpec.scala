@@ -24,6 +24,7 @@ import models.finalvalidation.*
 import models.verify.ContractorEmailConfirmationStored
 import models.{CheckMode, ContractorScheme, NormalMode, UserAnswers}
 import models.response.GetNewestVerificationBatchResponse
+import models.requests.RequestUserType
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentCaptor
@@ -119,7 +120,7 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(form, NormalMode, testEmail, submitAction)(
-          request,
+          request.addAttr(RequestUserType.CisIdKey, "123"),
           messages(application)
         ).toString
       }
@@ -151,7 +152,7 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
           NormalMode,
           testEmail,
           submitAction
-        )(request, messages(application)).toString
+        )(request.addAttr(RequestUserType.CisIdKey, "123"), messages(application)).toString
       }
     }
 
@@ -482,8 +483,13 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
         val view    = application.injector.instanceOf[ContractorEmailConfirmationStoredView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode, testEmail, scopedSubmitAction)(
-          request,
+        contentAsString(result) mustEqual view(
+          form,
+          NormalMode,
+          testEmail,
+          scopedSubmitAction
+        )(
+          request.addAttr(RequestUserType.CisIdKey, scopedCisId),
           messages(application)
         ).toString
 
@@ -627,7 +633,10 @@ class ContractorEmailConfirmationStoredControllerSpec extends WithFakeCisTaxpaye
           NormalMode,
           testEmail,
           scopedSubmitAction
-        )(request, messages(application)).toString
+        )(
+          request.addAttr(RequestUserType.CisIdKey, scopedCisId),
+          messages(application)
+        ).toString
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(captor.capture())

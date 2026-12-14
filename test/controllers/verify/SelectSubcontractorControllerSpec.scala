@@ -21,6 +21,7 @@ import forms.verify.SelectSubcontractorFormProvider
 import models.finalvalidation.{FinalValidationContext, VerifyFinalValidationSource}
 import models.response.GetNewestVerificationBatchResponse
 import models.{CheckMode, Mode, NormalMode, Subcontractor, SubcontractorViewModel, UserAnswers, Verification}
+import models.requests.RequestUserType
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
@@ -1342,7 +1343,10 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
             paginationResult.totalCount,
             paginationResult.totalPages,
             scopedSubmitAction()
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, cisId),
+            messages(application)
+          ).toString
 
           verifyNoInteractions(mockSessionRepository)
         }
@@ -1389,7 +1393,10 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
             paginationResult.totalCount,
             paginationResult.totalPages,
             scopedSubmitAction()
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, cisId),
+            messages(application)
+          ).toString
 
           verify(mockVerificationPreSelectionService)
             .preSelectedSubcontractorIds(
@@ -1431,7 +1438,10 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
             paginationResult.totalCount,
             paginationResult.totalPages,
             scopedSubmitAction()
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, cisId),
+            messages(application)
+          ).toString
         }
       }
 
@@ -1482,7 +1492,10 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
             paginationResult.totalCount,
             paginationResult.totalPages,
             scopedSubmitAction()
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, cisId),
+            messages(application)
+          ).toString
         }
       }
 
@@ -1782,7 +1795,10 @@ class SelectSubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpaye
             paginationResult.totalCount,
             paginationResult.totalPages,
             scopedSubmitAction()
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, cisId),
+            messages(application)
+          ).toString
         }
       }
 

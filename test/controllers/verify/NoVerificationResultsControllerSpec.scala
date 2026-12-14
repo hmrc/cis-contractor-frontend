@@ -17,6 +17,7 @@
 package controllers.verify
 
 import base.{SpecBase, WithFakeCisTaxpayer}
+import models.requests.RequestUserType
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.VerifyCisIdQuery
@@ -42,7 +43,10 @@ class NoVerificationResultsControllerSpec extends SpecBase with WithFakeCisTaxpa
         val view = application.injector.instanceOf[NoVerificationResultsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(manageSubcontractorsUrl)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(manageSubcontractorsUrl)(
+          request.addAttr(RequestUserType.CisIdKey, "1"),
+          messages(application)
+        ).toString
       }
     }
 
@@ -63,7 +67,10 @@ class NoVerificationResultsControllerSpec extends SpecBase with WithFakeCisTaxpa
         val view = application.injector.instanceOf[NoVerificationResultsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(manageSubcontractorsUrl)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(manageSubcontractorsUrl)(
+          request.addAttr(RequestUserType.CisIdKey, "AB12"),
+          messages(application)
+        ).toString
       }
     }
   }

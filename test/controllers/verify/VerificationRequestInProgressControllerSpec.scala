@@ -17,6 +17,7 @@
 package controllers.verify
 
 import base.{SpecBase, WithFakeCisTaxpayer}
+import models.requests.RequestUserType
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.{CisIdQuery, VerifyCisIdQuery}
@@ -141,7 +142,7 @@ class VerificationRequestInProgressControllerSpec extends SpecBase with WithFake
         status(result) mustEqual OK
         contentAsString(result) mustEqual
           view(expectedManageSubcontractorsUrl)(
-            request,
+            request.addAttr(RequestUserType.CisIdKey, cisId),
             applicationConfig,
             messages(application)
           ).toString

@@ -19,6 +19,7 @@ package controllers.contractordetails
 import base.{SpecBase, WithFakeCisTaxpayer}
 import forms.contractordetails.RemoveDetailYesNoFormProvider
 import models.UserAnswers
+import models.requests.RequestUserType
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
@@ -279,7 +280,7 @@ class RemoveDetailYesNoControllerSpec extends WithFakeCisTaxpayer with MockitoSu
               routes.RemoveDetailYesNoController
                 .onSubmitWithId(uuid, selectedDetail)
             )(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, "AB12"),
               messages(application)
             ).toString
           }
@@ -345,7 +346,7 @@ class RemoveDetailYesNoControllerSpec extends WithFakeCisTaxpayer with MockitoSu
               routes.RemoveDetailYesNoController
                 .onSubmitWithId(uuid, selectedDetail)
             )(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, "AB12"),
               messages(application)
             ).toString
           }

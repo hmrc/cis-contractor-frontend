@@ -24,6 +24,7 @@ import models.JourneyNamespace.SubcontractorFinalValidation
 import models.finalvalidation.*
 import models.verify.ContractorEmailConfirmationStored
 import models.response.GetNewestVerificationBatchResponse
+import models.requests.RequestUserType
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentCaptor
@@ -170,7 +171,10 @@ class ContractorEmailConfirmationNotStoredControllerSpec extends WithFakeCisTaxp
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(form, NormalMode, submitAction)(request, messages(application)).toString
+          view(form, NormalMode, submitAction)(
+            request.addAttr(RequestUserType.CisIdKey, "123"),
+            messages(application)
+          ).toString
       }
     }
 
@@ -202,7 +206,10 @@ class ContractorEmailConfirmationNotStoredControllerSpec extends WithFakeCisTaxp
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(form.fill(true), NormalMode, submitAction)(request, messages(application)).toString
+          view(form.fill(true), NormalMode, submitAction)(
+            request.addAttr(RequestUserType.CisIdKey, "123"),
+            messages(application)
+          ).toString
       }
     }
 
@@ -481,7 +488,10 @@ class ContractorEmailConfirmationNotStoredControllerSpec extends WithFakeCisTaxp
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(form, NormalMode, scopedSubmitAction)(request, messages(application)).toString
+          view(form, NormalMode, scopedSubmitAction)(
+            request.addAttr(RequestUserType.CisIdKey, scopedCisId),
+            messages(application)
+          ).toString
 
         verifyNoInteractions(draftService)
       }
@@ -616,7 +626,10 @@ class ContractorEmailConfirmationNotStoredControllerSpec extends WithFakeCisTaxp
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(form.fill(true), NormalMode, scopedSubmitAction)(request, messages(application)).toString
+          view(form.fill(true), NormalMode, scopedSubmitAction)(
+            request.addAttr(RequestUserType.CisIdKey, scopedCisId),
+            messages(application)
+          ).toString
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(captor.capture())

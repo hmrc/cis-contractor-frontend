@@ -18,6 +18,7 @@ package controllers.verify
 
 import base.{SpecBase, WithFakeCisTaxpayer}
 import models.UserAnswers
+import models.requests.RequestUserType
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatest.matchers.must.Matchers
@@ -147,7 +148,10 @@ class VerificationNotSubmittedWarningControllerSpec
         contentAsString(result) mustBe view(
           s"${applicationConfig.manageSubcontractorsUrl}/AB12",
           applicationConfig.cisGeneralEnquiries
-        )(request, messages(application)).toString
+        )(
+          request.addAttr(RequestUserType.CisIdKey, "AB12"),
+          messages(application)
+        ).toString
       }
     }
   }

@@ -22,6 +22,7 @@ import controllers.insufficient.routes as insufficientRoutes
 import forms.insufficient.ProceedInsufficientSubcontractorNameYesNoFormProvider
 import models.response.GetCurrentVerificationBatchResponse
 import models.{NormalMode, SubcontractorCurrentVerification, UserAnswers, VerificationBatchCurrentVerification, VerificationCurrentVerification}
+import models.requests.RequestUserType
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, verify, when}
@@ -1032,7 +1033,7 @@ class ProceedInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(form, mode, subcontractorName, subcontractorId, scopedFormAction)(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1060,7 +1061,7 @@ class ProceedInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(form.fill(false), mode, subcontractorName, subcontractorId, scopedFormAction)(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1088,7 +1089,7 @@ class ProceedInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(form.fill(true), mode, subcontractorName, subcontractorId, scopedFormAction)(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1116,7 +1117,7 @@ class ProceedInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(form, mode, subcontractorName, subcontractorId, scopedFormAction)(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1141,7 +1142,7 @@ class ProceedInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(form, mode, subcontractorName, subcontractorId, scopedFormAction)(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
@@ -1390,7 +1391,7 @@ class ProceedInsufficientSubcontractorNameYesNoControllerSpec
 
           contentAsString(result) mustEqual
             view(boundForm, mode, subcontractorName, subcontractorId, scopedFormAction)(
-              request,
+              request.addAttr(RequestUserType.CisIdKey, cisId),
               messages(application)
             ).toString
         }
