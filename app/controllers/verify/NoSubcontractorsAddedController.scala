@@ -53,19 +53,24 @@ class NoSubcontractorsAddedController @Inject() (
     }
 
   private def renderPage(userAnswers: UserAnswers, flowId: Option[UUID])(implicit request: Request[?]): Result = {
-    val addSubcontractorsUrl = controllers.add.routes.TypeOfSubcontractorController.onPageLoad(NormalMode).url
-    val cisId                =
+    val cisId =
       flowId
         .map(id => userAnswers.get(VerifyCisIdQuery(id.toString)))
         .getOrElse(userAnswers.get(CisIdQuery))
 
     cisId match {
       case Some(value) =>
+        val addSubcontractorsUrl =
+          if (appConfig.multiTabEnabled) {
+            controllers.add.routes.TypeOfSubcontractorController.onPageLoadStart(value, NormalMode).url
+          } else {
+            controllers.add.routes.TypeOfSubcontractorController.onPageLoad(NormalMode).url
+          }
+
         Ok(view(addSubcontractorsUrl, s"${appConfig.manageSubcontractorsUrl}/$value"))
-      case None        =>
-        logger.error(
-          "[NoSubcontractorsAddedController][onPageLoad] - CisIdQuery missing from userAnswers"
-        )
+
+      case None =>
+        logger.error("[NoSubcontractorsAddedController][onPageLoad] - CisIdQuery missing from userAnswers")
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
     }
   }

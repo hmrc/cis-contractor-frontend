@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.routes
 import models.JourneyNamespace.AmendSubcontractor
 import models.add.ValidatedSubcontractor
-import models.amend.{AmendIndividualRemoveDetail, AmendJourneyType, OriginalIndividualAnswers}
+import models.amend.{AmendJourneyType, OriginalIndividualAnswers}
 import models.requests.{CisIdDataRequest, DataRequest}
 import models.{AmendMode, UserAnswers}
 import pages.add.TypeOfSubcontractorPage

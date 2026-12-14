@@ -22,7 +22,6 @@ import pages.add.partnership.*
 import pages.add.company.*
 import pages.add.trust.*
 import pages.verify.*
-import queries.{VerifyCisIdQuery, VerifyEmployerReferenceQuery}
 
 import scala.util.{Success, Try}
 
