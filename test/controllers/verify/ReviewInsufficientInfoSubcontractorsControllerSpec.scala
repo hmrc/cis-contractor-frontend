@@ -479,7 +479,7 @@ class ReviewInsufficientInfoSubcontractorsControllerSpec extends SpecBase with W
             .apply(
               viewModel,
               Some(controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onSubmitWithId(flowId))
-            )(FakeRequest(GET, scopedPageUrl), messages(application))
+            )(FakeRequest(GET, scopedPageUrl).addAttr(RequestUserType.CisIdKey, cisId), messages(application))
             .toString
       }
     }
