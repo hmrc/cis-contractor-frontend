@@ -75,7 +75,7 @@ class ChrisVerificationRequestBuilder @Inject() (
     } yield ChrisVerificationRequest(
       instanceId = cisId,
       isAgent = isAgent,
-      clientTaxOfficeNumber = employerReference.taxOfficeNumber,
+      clientTaxOfficeNumber = EmployerReference.padTaxOfficeNumber(employerReference.taxOfficeNumber),
       clientTaxOfficeRef = employerReference.taxOfficeReference,
       contractorUTR = utr,
       contractorAORef = aoRef,

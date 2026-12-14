@@ -22,4 +22,13 @@ case class EmployerReference(taxOfficeNumber: String, taxOfficeReference: String
 
 object EmployerReference {
   implicit val format: OFormat[EmployerReference] = Json.format[EmployerReference]
+
+  // Tax office numbers are 3 digits (e.g. 064). Some upstream sources hold them as numbers, so 064 can arrive
+  // as "64". Left-pad all-digit values shorter than 3 so the leading zero is kept; anything else is unchanged.
+  def padTaxOfficeNumber(value: String): String =
+    if (value != null && value.nonEmpty && value.length < 3 && value.forall(_.isDigit)) {
+      value.reverse.padTo(3, '0').reverse
+    } else {
+      value
+    }
 }

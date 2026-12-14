@@ -46,5 +46,26 @@ class EmployerReferenceSpec extends SpecBase {
       val result      = json.as[EmployerReference]
       result mustBe employerRef
     }
+
+    "padTaxOfficeNumber" - {
+      "left-pad a 2 digit value to 3 digits" in {
+        EmployerReference.padTaxOfficeNumber("64") mustBe "064"
+      }
+      "left-pad a 1 digit value to 3 digits" in {
+        EmployerReference.padTaxOfficeNumber("7") mustBe "007"
+      }
+      "leave a 3 digit value unchanged" in {
+        EmployerReference.padTaxOfficeNumber("064") mustBe "064"
+        EmployerReference.padTaxOfficeNumber("120") mustBe "120"
+      }
+      "leave non-numeric, empty or longer values unchanged" in {
+        EmployerReference.padTaxOfficeNumber("A4") mustBe "A4"
+        EmployerReference.padTaxOfficeNumber("") mustBe ""
+        EmployerReference.padTaxOfficeNumber("1234") mustBe "1234"
+      }
+      "leave null unchanged" in {
+        EmployerReference.padTaxOfficeNumber(null) mustBe null
+      }
+    }
   }
 }
