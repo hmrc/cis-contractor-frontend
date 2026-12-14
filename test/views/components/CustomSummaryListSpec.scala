@@ -56,9 +56,9 @@ class CustomSummaryListSpec extends SpecBase {
       val result =
         view(
           rows = Seq(
-            "Test Person 1"   -> Seq.empty,
-            "Test Person 2"   -> Seq.empty,
-            "Test Person 3"   -> Seq.empty
+            "Test Person 1" -> Seq.empty,
+            "Test Person 2" -> Seq.empty,
+            "Test Person 3" -> Seq.empty
           )
         ).toString
 
