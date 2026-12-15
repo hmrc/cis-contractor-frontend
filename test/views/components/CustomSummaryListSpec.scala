@@ -46,5 +46,26 @@ class CustomSummaryListSpec extends SpecBase {
       result must include("""class="govuk-summary-list__value"""")
       result must include("""class="govuk-link"""")
     }
+
+    "must render a unique id for each row key" in {
+
+      implicit val msgs: Messages = messages(app)
+
+      val view = new CustomSummaryList()
+
+      val result =
+        view(
+          rows = Seq(
+            "Test Person 1" -> Seq.empty,
+            "Test Person 2" -> Seq.empty,
+            "Test Person 3" -> Seq.empty
+          )
+        ).toString
+
+      result must include("""id="name-label-1"""")
+      result must include("""id="name-label-2"""")
+      result must include("""id="name-label-3"""")
+      result must not include """id="name-label""""
+    }
   }
 }
