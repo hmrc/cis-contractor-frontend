@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add.partnership
 
+import models.JourneyNamespace
 import models.amend.partnership.AmendPartnershipRemoveDetail
 import models.info.partnership.PartnershipAnswers
 import models.{AmendMode, CheckMode, Mode, UserAnswers}
@@ -24,6 +25,7 @@ import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
+import viewmodels.checkAnswers.add.SummaryChangeLink
 
 object PartnershipNominatedPartnerNinoYesNoSummary {
 
@@ -34,7 +36,7 @@ object PartnershipNominatedPartnerNinoYesNoSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(PartnershipNominatedPartnerNinoYesNoPage(id)))
+      .map(id => answers.get(PartnershipNominatedPartnerNinoYesNoPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(PartnershipNominatedPartnerNinoYesNoPage))
       .map { answer =>
 
@@ -46,13 +48,20 @@ object PartnershipNominatedPartnerNinoYesNoSummary {
           actions = Seq(
             ActionItemViewModel(
               "site.change",
-              changeUrl.getOrElse(
+              SummaryChangeLink.url(
+                subJourneyId,
+                changeUrl,
                 if answer && mode == AmendMode then
                   controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
                     .onPageLoad(AmendPartnershipRemoveDetail.NominatedPartnerNino.key)
-                    .url
-                else
-                  controllers.add.partnership.routes.PartnershipNominatedPartnerNinoYesNoController.onPageLoad(mode).url
+                else controllers.add.partnership.routes.PartnershipNominatedPartnerNinoYesNoController.onPageLoad(mode),
+                flowId =>
+                  if answer && mode == AmendMode then
+                    controllers.amend.partnership.routes.AmendPartnershipRemoveDetailYesNoController
+                      .onPageLoadWithId(flowId, AmendPartnershipRemoveDetail.NominatedPartnerNino.key)
+                  else
+                    controllers.add.partnership.routes.PartnershipNominatedPartnerNinoYesNoController
+                      .onPageLoadWithId(flowId, mode)
               )
             )
               .withVisuallyHiddenText(messages("partnershipNominatedPartnerNinoYesNo.change.hidden"))

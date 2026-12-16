@@ -16,8 +16,17 @@
 
 package queries
 
+import models.JourneyNamespace
 import models.response.SubcontractorResponse
 import play.api.libs.json.JsPath
+
+case class OriginalSubcontractorQuery(id: String, namespace: JourneyNamespace)
+    extends Gettable[SubcontractorResponse]
+    with Settable[SubcontractorResponse] {
+
+  override def path: JsPath =
+    JsPath \ namespace.key \ id \ "originalSubcontractor"
+}
 
 case object OriginalSubcontractorQuery extends Gettable[SubcontractorResponse] with Settable[SubcontractorResponse] {
 

@@ -16,7 +16,16 @@
 
 package queries
 
+import models.JourneyNamespace
 import play.api.libs.json.JsPath
+
+case class AmendSubbieResourceRefQuery(id: String, namespace: JourneyNamespace)
+    extends Gettable[Long]
+    with Settable[Long] {
+
+  override def path: JsPath =
+    JsPath \ namespace.key \ id \ "amendSubbieResourceRef"
+}
 
 case object AmendSubbieResourceRefQuery extends Gettable[Long] with Settable[Long] {
 

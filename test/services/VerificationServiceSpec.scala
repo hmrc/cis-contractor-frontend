@@ -36,7 +36,7 @@ import play.api.i18n.Messages
 import play.api.libs.json.{JsPath, Writes}
 import play.api.mvc.AnyContent
 import play.api.test.FakeRequest
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery, VerifyEmployerReferenceQuery}
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -119,7 +119,8 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
       requestBuilder,
       repo,
       submissionUtils,
-      clock
+      clock,
+      mock[CisTaxpayerService]
     )
 
   private def currentSubcontractor(
@@ -302,7 +303,15 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
         manageService: CisManageService,
         requestBuilder: ChrisVerificationRequestBuilder
       )(implicit ec: ExecutionContext)
-          extends VerificationService(conn, manageService, requestBuilder, repo, submissionUtils, withinWindowClock) {
+          extends VerificationService(
+            conn,
+            manageService,
+            requestBuilder,
+            repo,
+            submissionUtils,
+            withinWindowClock,
+            mock[CisTaxpayerService]
+          ) {
 
         def refreshAndForceBadSet(ua: UserAnswers)(implicit hc: HeaderCarrier): Future[UserAnswers] =
           for {
@@ -466,6 +475,32 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
       ex.getMessage mustBe
         "Submitted verification request page cannot be accessed for submission status: missing"
     }
+
+    "must return nested updated answers when the latest submission status is SUBMITTED" in {
+      val mockConnector = mock[ConstructionIndustrySchemeConnector]
+      val mockRepo      = mock[SessionRepository]
+      val service       = buildService(mockConnector, mockRepo)
+      val flowId        = "11111111-1111-1111-1111-111111111111"
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(VerifyCisIdQuery(flowId), instanceId)
+          .success
+          .value
+
+      val response = responseWithSubmissionStatus(Some("SUBMITTED"))
+
+      when(mockConnector.getNewestVerificationBatch(eqTo(instanceId))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(response))
+
+      when(mockRepo.set(any[UserAnswers]))
+        .thenReturn(Future.successful(true))
+
+      val result = service.refreshSubmittedVerificationRequest(userAnswers, Some(flowId)).futureValue
+
+      result.get(NewestVerificationBatchResponsePage(flowId)) mustBe Some(response)
+      result.get(NewestVerificationBatchResponsePage) mustBe None
+    }
   }
 
   "VerificationService.getCurrentVerificationBatch" - {
@@ -568,7 +603,15 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
         manageService: CisManageService,
         requestBuilder: ChrisVerificationRequestBuilder
       )(implicit ec: ExecutionContext)
-          extends VerificationService(conn, manageService, requestBuilder, repo, submissionUtils, withinWindowClock) {
+          extends VerificationService(
+            conn,
+            manageService,
+            requestBuilder,
+            repo,
+            submissionUtils,
+            withinWindowClock,
+            mock[CisTaxpayerService]
+          ) {
 
         def refreshAndForceBadSet(ua: UserAnswers)(implicit hc: HeaderCarrier): Future[UserAnswers] =
           for {
@@ -683,6 +726,38 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
 
       verify(mockConnector).getLastSubmittedVerificationBatch(eqTo(instanceId))(any[HeaderCarrier])
       verify(mockRepo, never()).set(any[UserAnswers])
+      verifyNoMoreInteractions(mockConnector)
+    }
+
+    "must store the last submitted verification batch under the nested page when a sub journey id is provided" in {
+      val mockConnector = mock[ConstructionIndustrySchemeConnector]
+      val mockRepo      = mock[SessionRepository]
+      val service       = buildService(mockConnector, mockRepo)
+      val subJourneyId  = "11111111-1111-1111-1111-111111111111"
+
+      val ua =
+        emptyUserAnswers
+          .set(VerifyCisIdQuery(subJourneyId), instanceId)
+          .success
+          .value
+
+      when(mockConnector.getLastSubmittedVerificationBatch(eqTo(instanceId))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(response))
+
+      when(mockRepo.set(any[UserAnswers]))
+        .thenReturn(Future.successful(true))
+
+      val result = service.getLastSubmittedVerificationBatch(ua, Some(subJourneyId)).futureValue
+
+      result.get(LastSubmittedVerificationBatchResponsePage(subJourneyId)) mustBe Some(response)
+      result.get(LastSubmittedVerificationBatchResponsePage) mustBe None
+
+      verify(mockConnector).getLastSubmittedVerificationBatch(eqTo(instanceId))(any[HeaderCarrier])
+      verify(mockRepo).set(
+        org.mockito.ArgumentMatchers.argThat { (saved: UserAnswers) =>
+          saved.get(LastSubmittedVerificationBatchResponsePage(subJourneyId)).contains(response)
+        }
+      )
       verifyNoMoreInteractions(mockConnector)
     }
   }
@@ -1166,7 +1241,12 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
       ).thenReturn(Future.successful(CreateSubmissionForVerificationResponse(13602L)))
 
       when(
-        mockRequestBuilder.build(any[UserAnswers], eqTo(false), eqTo(EmployerReference("123", "AB456")))(
+        mockRequestBuilder.build(
+          any[UserAnswers],
+          eqTo(false),
+          eqTo(EmployerReference("123", "AB456")),
+          any[Option[String]]
+        )(
           any[HeaderCarrier],
           any[Messages]
         )
@@ -1286,7 +1366,12 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
         .thenReturn(Future.successful(currentBatch))
 
       when(
-        mockRequestBuilder.build(any[UserAnswers], eqTo(false), eqTo(EmployerReference("123", "AB456")))(
+        mockRequestBuilder.build(
+          any[UserAnswers],
+          eqTo(false),
+          eqTo(EmployerReference("123", "AB456")),
+          any[Option[String]]
+        )(
           any[HeaderCarrier],
           any[Messages]
         )
@@ -1369,7 +1454,12 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
         .thenReturn(Future.successful(currentBatch))
 
       when(
-        mockRequestBuilder.build(any[UserAnswers], eqTo(false), eqTo(EmployerReference("123", "AB456")))(
+        mockRequestBuilder.build(
+          any[UserAnswers],
+          eqTo(false),
+          eqTo(EmployerReference("123", "AB456")),
+          any[Option[String]]
+        )(
           any[HeaderCarrier],
           any[Messages]
         )
@@ -1386,6 +1476,108 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
       verify(mockConnector, never()).submitVerificationToChris(any[Long], any[ChrisVerificationRequest])(
         any[HeaderCarrier]
       )
+    }
+
+    "must fail before building the CHRIS request when the current batch has no verification batch" in {
+      val mockConnector      = mock[ConstructionIndustrySchemeConnector]
+      val mockRepo           = mock[SessionRepository]
+      val mockRequestBuilder = mock[ChrisVerificationRequestBuilder]
+      val service            = buildService(mockConnector, mockRepo, requestBuilder = mockRequestBuilder)
+
+      val currentBatch =
+        GetCurrentVerificationBatchResponse(
+          subcontractors = Seq(currentSubcontractor(10L, Some(1L))),
+          verificationBatch = None,
+          verifications = Seq.empty,
+          submission = None
+        )
+
+      val ua =
+        emptyUserAnswers
+          .set(CisIdQuery, instanceId)
+          .success
+          .value
+          .set(CurrentVerificationBatchResponsePage, currentBatch)
+          .success
+          .value
+
+      implicit val request: DataRequest[AnyContent] =
+        DataRequest(
+          request = FakeRequest(),
+          userId = "user-id",
+          userAnswers = ua,
+          employerReference = Some(EmployerReference("123", "AB456"))
+        )
+
+      when(mockConnector.getCurrentVerificationBatch(eqTo(instanceId))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(currentBatch))
+      when(mockRepo.set(any[UserAnswers])).thenReturn(Future.successful(true))
+
+      val failure = recoverToExceptionIf[MissingOpenVerificationBatchException] {
+        service.createSubmitAndPersistVerificationSubmission
+      }.futureValue
+
+      failure.getMessage mustBe "Verification batch not found"
+      verify(mockRequestBuilder, never()).build(
+        any[UserAnswers],
+        any[Boolean],
+        any[EmployerReference],
+        any[Option[String]]
+      )(any[HeaderCarrier], any[Messages])
+      verify(mockConnector, never()).createSubmissionForVerification(any[CreateSubmissionForVerificationRequest])(
+        any[HeaderCarrier]
+      )
+      verify(mockConnector, never()).submitVerificationToChris(any[Long], any[ChrisVerificationRequest])(
+        any[HeaderCarrier]
+      )
+    }
+
+    "must fail before building the CHRIS request when this tab's current batch has no verification batch" in {
+      val mockConnector      = mock[ConstructionIndustrySchemeConnector]
+      val mockRepo           = mock[SessionRepository]
+      val mockRequestBuilder = mock[ChrisVerificationRequestBuilder]
+      val service            = buildService(mockConnector, mockRepo, requestBuilder = mockRequestBuilder)
+      val subJourneyId       = "11111111-1111-1111-1111-111111111111"
+
+      val currentBatch =
+        GetCurrentVerificationBatchResponse(
+          subcontractors = Seq(currentSubcontractor(10L, Some(1L))),
+          verificationBatch = None,
+          verifications = Seq.empty,
+          submission = None
+        )
+
+      val ua =
+        emptyUserAnswers
+          .set(VerifyCisIdQuery(subJourneyId), instanceId)
+          .success
+          .value
+          .set(CurrentVerificationBatchResponsePage(subJourneyId), currentBatch)
+          .success
+          .value
+
+      implicit val request: DataRequest[AnyContent] =
+        DataRequest(
+          request = FakeRequest(),
+          userId = "user-id",
+          userAnswers = ua,
+          employerReference = Some(EmployerReference("123", "AB456"))
+        )
+
+      when(mockConnector.getCurrentVerificationBatch(eqTo(instanceId))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(currentBatch))
+      when(mockRepo.set(any[UserAnswers])).thenReturn(Future.successful(true))
+
+      recoverToExceptionIf[MissingOpenVerificationBatchException] {
+        service.createSubmitAndPersistVerificationSubmission(Some(subJourneyId))
+      }.futureValue.getMessage mustBe "Verification batch not found"
+
+      verify(mockRequestBuilder, never()).build(
+        any[UserAnswers],
+        any[Boolean],
+        any[EmployerReference],
+        any[Option[String]]
+      )(any[HeaderCarrier], any[Messages])
     }
 
     "must set agentId to the agent reference when the user is an agent" in {
@@ -1482,7 +1674,12 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
       ).thenReturn(Future.successful(CreateSubmissionForVerificationResponse(13602L)))
 
       when(
-        mockRequestBuilder.build(any[UserAnswers], eqTo(true), eqTo(EmployerReference("123", "AB456")))(
+        mockRequestBuilder.build(
+          any[UserAnswers],
+          eqTo(true),
+          eqTo(EmployerReference("123", "AB456")),
+          any[Option[String]]
+        )(
           any[HeaderCarrier],
           any[Messages]
         )
@@ -1501,6 +1698,134 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
 
       verify(mockConnector).createSubmissionForVerification(createRequestCaptor.capture())(any[HeaderCarrier])
       createRequestCaptor.getValue.agentId mustBe Some("A12345")
+    }
+
+    "must use the nested employer reference for an agent even when getAgentClient returns a different client" in {
+      val mockConnector      = mock[ConstructionIndustrySchemeConnector]
+      val mockRepo           = mock[SessionRepository]
+      val mockManage         = mock[CisManageService]
+      val mockRequestBuilder = mock[ChrisVerificationRequestBuilder]
+      val service            = buildService(
+        mockConnector,
+        mockRepo,
+        manageService = mockManage,
+        requestBuilder = mockRequestBuilder
+      )
+      val subJourneyId       = "11111111-1111-1111-1111-111111111111"
+      val nestedCisId        = "100"
+      val nestedEmployerRef  = EmployerReference("754", "EZ00100")
+
+      val currentBatch =
+        GetCurrentVerificationBatchResponse(
+          subcontractors = Seq.empty,
+          verificationBatch = Some(
+            VerificationBatchCurrentVerification(
+              verificationBatchId = 999L,
+              verifBatchResourceRef = Some(7777L)
+            )
+          ),
+          verifications = Seq(
+            VerificationCurrentVerification(
+              verificationId = 3001L,
+              verificationBatchId = Some(999L),
+              subcontractorId = Some(10L),
+              verificationResourceRef = Some(4001L),
+              subcontractorName = Some("Test Subcontractor"),
+              verificationNumber = None,
+              taxTreatment = None,
+              actionIndicator = None,
+              proceed = Some("Y"),
+              matched = None
+            )
+          ),
+          submission = None
+        )
+
+      val ua =
+        emptyUserAnswers
+          .set(VerifyCisIdQuery(subJourneyId), nestedCisId)
+          .success
+          .value
+          .set(VerifyEmployerReferenceQuery(subJourneyId), nestedEmployerRef)
+          .success
+          .value
+
+      implicit val request: DataRequest[AnyContent] =
+        DataRequest(
+          request = FakeRequest(),
+          userId = "user-id",
+          userAnswers = ua,
+          isAgent = true,
+          agentReference = Some("A12345")
+        )
+
+      val chrisRequest =
+        ChrisVerificationRequest(
+          instanceId = nestedCisId,
+          isAgent = true,
+          clientTaxOfficeNumber = "754",
+          clientTaxOfficeRef = "EZ00100",
+          contractorUTR = "1234567890",
+          contractorAORef = "AO123",
+          verificationBatchId = "999",
+          verificationBatchResourceRef = "7777",
+          emailRecipient = None,
+          language = None,
+          subcontractors = Seq.empty,
+          verifications = Seq.empty,
+          isResubmission = false
+        )
+
+      val chrisResponse =
+        ChrisSubmissionResponse(
+          submissionId = "13602",
+          status = "ACCEPTED",
+          hmrcMarkGenerated = "hmrc-mark",
+          correlationId = Some("corr-id"),
+          responseEndPoint = Some(ResponseEndPointDto("http://localhost/poll", 5)),
+          gatewayTimestamp = Some("2026-06-15T03:30:52")
+        )
+
+      when(mockConnector.getCurrentVerificationBatch(eqTo(nestedCisId))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(currentBatch))
+
+      when(mockManage.getAgentClient(eqTo("user-id"))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(Some(AgentClientData("754", "754", "EZ10800", None))))
+
+      when(
+        mockConnector.createSubmissionForVerification(any[CreateSubmissionForVerificationRequest])(any[HeaderCarrier])
+      ).thenReturn(Future.successful(CreateSubmissionForVerificationResponse(13602L)))
+
+      when(
+        mockRequestBuilder.build(
+          any[UserAnswers],
+          eqTo(true),
+          eqTo(nestedEmployerRef),
+          eqTo(Some(subJourneyId))
+        )(
+          any[HeaderCarrier],
+          any[Messages]
+        )
+      ).thenReturn(Future.successful(chrisRequest))
+
+      when(mockConnector.submitVerificationToChris(eqTo(13602L), eqTo(chrisRequest))(any[HeaderCarrier]))
+        .thenReturn(Future.successful(chrisResponse))
+
+      when(mockRepo.set(any[UserAnswers]))
+        .thenReturn(Future.successful(true))
+
+      service.createSubmitAndPersistVerificationSubmission(Some(subJourneyId)).futureValue mustBe chrisResponse
+
+      verify(mockRequestBuilder).build(
+        any[UserAnswers],
+        eqTo(true),
+        eqTo(nestedEmployerRef),
+        eqTo(Some(subJourneyId))
+      )(
+        any[HeaderCarrier],
+        any[Messages]
+      )
+      verify(mockManage, never()).getAgentClient(any[String])(any[HeaderCarrier])
     }
   }
 
@@ -2693,7 +3018,7 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
 
   "VerificationService.resetUserAnswers" - {
 
-    "must reset UserAnswers keeping only CisIdQuery and persist them" in {
+    "must reset verification answers keeping CisIdQuery and other journey answers and persist them" in {
       val mockConnector     = mock[ConstructionIndustrySchemeConnector]
       val mockRepo          = mock[SessionRepository]
       val service           = buildService(mockConnector, mockRepo)
@@ -2719,6 +3044,15 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
           .set(VerificationSubmissionDetailsPage, submissionDetails)
           .success
           .value
+          .set(VerificationBatchReadinessPage, true)
+          .success
+          .value
+          .set(CisIdQuery("add-flow-id", JourneyNamespace.AddSubcontractor), "1045")
+          .success
+          .value
+          .set(CisIdQuery("fv-flow-id", JourneyNamespace.SubcontractorFinalValidation), "800")
+          .success
+          .value
 
       when(mockRepo.set(any[UserAnswers]))
         .thenReturn(Future.successful(true))
@@ -2732,6 +3066,9 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
 
       resetAnswers.get(CisIdQuery) mustBe Some(instanceId)
       resetAnswers.get(VerificationSubmissionDetailsPage) mustBe None
+      resetAnswers.get(VerificationBatchReadinessPage) mustBe None
+      resetAnswers.get(CisIdQuery("add-flow-id", JourneyNamespace.AddSubcontractor)) mustBe Some("1045")
+      resetAnswers.get(CisIdQuery("fv-flow-id", JourneyNamespace.SubcontractorFinalValidation)) mustBe Some("800")
     }
 
     "must log and gracefully recover when CisIdQuery is missing and not persist UserAnswers" in {
@@ -2763,6 +3100,48 @@ final class VerificationServiceSpec extends SpecBase with MockitoSugar with Mode
       service.resetUserAnswers(userAnswers).futureValue mustBe ()
 
       verify(mockRepo).set(any[UserAnswers])
+    }
+
+    "must remove scoped verification answers while retaining journey context" in {
+      val mockConnector = mock[ConstructionIndustrySchemeConnector]
+      val mockRepo      = mock[SessionRepository]
+      val service       = buildService(mockConnector, mockRepo)
+      val id            = "flow-1"
+
+      val userAnswers =
+        emptyUserAnswers
+          .set(CisIdQuery, instanceId)
+          .success
+          .value
+          .set(VerifyCisIdQuery(id), instanceId)
+          .success
+          .value
+          .set(VerifyEmployerReferenceQuery(id), EmployerReference("754", "EZ00100"))
+          .success
+          .value
+          .set(SelectSubcontractorPage(id), Set.empty[models.SubcontractorViewModel])
+          .success
+          .value
+          .set(VerificationDeclarationPage(id), true)
+          .success
+          .value
+
+      when(mockRepo.set(any[UserAnswers]))
+        .thenReturn(Future.successful(true))
+
+      service.resetUserAnswers(userAnswers, Some(id)).futureValue
+
+      val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+      verify(mockRepo).set(captor.capture())
+
+      val resetAnswers = captor.getValue
+
+      resetAnswers.get(CisIdQuery) mustBe Some(instanceId)
+      resetAnswers.get(VerifyCisIdQuery(id)) mustBe Some(instanceId)
+      resetAnswers.get(VerifyEmployerReferenceQuery(id)) mustBe
+        Some(EmployerReference("754", "EZ00100"))
+      resetAnswers.get(SelectSubcontractorPage(id)) mustBe None
+      resetAnswers.get(VerificationDeclarationPage(id)) mustBe None
     }
   }
 }

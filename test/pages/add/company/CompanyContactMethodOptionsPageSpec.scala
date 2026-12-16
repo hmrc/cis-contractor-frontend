@@ -19,6 +19,7 @@ package pages.add.company
 import models.add.company.CompanyContactMethodOptions
 import models.contact.ContactMethodOptions
 import pages.behaviours.PageBehaviours
+import models.JourneyNamespace.AddSubcontractor
 
 class CompanyContactMethodOptionsPageSpec extends PageBehaviours {
   "CompanyContactMethodOptionsPage" - {
@@ -103,6 +104,106 @@ class CompanyContactMethodOptionsPageSpec extends PageBehaviours {
         updatedUserAnswers.get(CompanyEmailAddressPage) mustBe None
         updatedUserAnswers.get(CompanyPhoneNumberPage) mustBe Some("01234567890")
         updatedUserAnswers.get(CompanyMobileNumberPage) mustBe Some("1111111111")
+      }
+    }
+  }
+
+  "CompanyContactMethodOptionsPage with id" - {
+    val id        = "testId"
+    val namespace = AddSubcontractor
+
+    beRetrievable[Set[CompanyContactMethodOptions]](CompanyContactMethodOptionsPage(id, namespace))
+
+    beSettable[Set[CompanyContactMethodOptions]](CompanyContactMethodOptionsPage(id, namespace))
+
+    beRemovable[Set[CompanyContactMethodOptions]](CompanyContactMethodOptionsPage(id, namespace))
+
+    "cleanup" - {
+
+      val userAnswers = emptyUserAnswers
+        .set(CompanyEmailAddressPage(id, namespace), "old@email.com")
+        .success
+        .value
+        .set(CompanyPhoneNumberPage(id, namespace), "01234567890")
+        .success
+        .value
+        .set(CompanyMobileNumberPage(id, namespace), "1111111111")
+        .success
+        .value
+
+      "must remove CompanyPhoneNumberPage and CompanyMobileNumberPage when Email is selected" in {
+        val updatedUserAnswers =
+          userAnswers.set(CompanyContactMethodOptionsPage(id, namespace), Set(ContactMethodOptions.Email)).success.value
+
+        updatedUserAnswers.get(CompanyEmailAddressPage(id, namespace)) mustBe Some("old@email.com")
+        updatedUserAnswers.get(CompanyPhoneNumberPage(id, namespace)) mustBe None
+        updatedUserAnswers.get(CompanyMobileNumberPage(id, namespace)) mustBe None
+      }
+
+      "must remove CompanyEmailAddressPage and CompanyMobileNumberPage when Phone is selected" in {
+        val updatedUserAnswers =
+          userAnswers.set(CompanyContactMethodOptionsPage(id, namespace), Set(ContactMethodOptions.Phone)).success.value
+
+        updatedUserAnswers.get(CompanyEmailAddressPage(id, namespace)) mustBe None
+        updatedUserAnswers.get(CompanyPhoneNumberPage(id, namespace)) mustBe Some("01234567890")
+        updatedUserAnswers.get(CompanyMobileNumberPage(id, namespace)) mustBe None
+      }
+
+      "must remove CompanyEmailAddressPage and CompanyPhoneNumberPage when Mobile is selected" in {
+        val updatedUserAnswers =
+          userAnswers
+            .set(CompanyContactMethodOptionsPage(id, namespace), Set(ContactMethodOptions.Mobile))
+            .success
+            .value
+
+        updatedUserAnswers.get(CompanyEmailAddressPage(id, namespace)) mustBe None
+        updatedUserAnswers.get(CompanyPhoneNumberPage(id, namespace)) mustBe None
+        updatedUserAnswers.get(CompanyMobileNumberPage(id, namespace)) mustBe Some("1111111111")
+      }
+
+      "must remove CompanyMobileNumberPage when Email and Phone is selected" in {
+        val updatedUserAnswers =
+          userAnswers
+            .set(
+              CompanyContactMethodOptionsPage(id, namespace),
+              Set(ContactMethodOptions.Email, ContactMethodOptions.Phone)
+            )
+            .success
+            .value
+
+        updatedUserAnswers.get(CompanyEmailAddressPage(id, namespace)) mustBe Some("old@email.com")
+        updatedUserAnswers.get(CompanyPhoneNumberPage(id, namespace)) mustBe Some("01234567890")
+        updatedUserAnswers.get(CompanyMobileNumberPage(id, namespace)) mustBe None
+      }
+
+      "must remove CompanyPhoneNumberPage when Email and Mobile is selected" in {
+        val updatedUserAnswers =
+          userAnswers
+            .set(
+              CompanyContactMethodOptionsPage(id, namespace),
+              Set(ContactMethodOptions.Email, ContactMethodOptions.Mobile)
+            )
+            .success
+            .value
+
+        updatedUserAnswers.get(CompanyEmailAddressPage(id, namespace)) mustBe Some("old@email.com")
+        updatedUserAnswers.get(CompanyPhoneNumberPage(id, namespace)) mustBe None
+        updatedUserAnswers.get(CompanyMobileNumberPage(id, namespace)) mustBe Some("1111111111")
+      }
+
+      "must remove CompanyEmailAddressPage when Phone and Mobile is selected" in {
+        val updatedUserAnswers =
+          userAnswers
+            .set(
+              CompanyContactMethodOptionsPage(id, namespace),
+              Set(ContactMethodOptions.Phone, ContactMethodOptions.Mobile)
+            )
+            .success
+            .value
+
+        updatedUserAnswers.get(CompanyEmailAddressPage(id, namespace)) mustBe None
+        updatedUserAnswers.get(CompanyPhoneNumberPage(id, namespace)) mustBe Some("01234567890")
+        updatedUserAnswers.get(CompanyMobileNumberPage(id, namespace)) mustBe Some("1111111111")
       }
     }
   }

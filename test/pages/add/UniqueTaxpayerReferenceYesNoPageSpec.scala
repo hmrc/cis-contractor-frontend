@@ -17,6 +17,7 @@
 package pages.add
 
 import pages.behaviours.PageBehaviours
+import models.JourneyNamespace.AddSubcontractor
 
 class UniqueTaxpayerReferenceYesNoPageSpec extends PageBehaviours {
 
@@ -28,13 +29,35 @@ class UniqueTaxpayerReferenceYesNoPageSpec extends PageBehaviours {
 
     beRemovable[Boolean](UniqueTaxpayerReferenceYesNoPage)
 
-    // Need to update to correct page!
+    // TODO: Need to update to correct page!
     "cleanup: must remove SubcontractorsUniqueTaxpayerReferencePage userAnswers when No is selected" in {
       val userAnswers = emptyUserAnswers.set(SubcontractorsUniqueTaxpayerReferencePage, "1234567891").success.value
 
       val updatedUserAnswers = userAnswers.set(UniqueTaxpayerReferenceYesNoPage, false).success.value
 
       updatedUserAnswers.get(TradingNameOfSubcontractorPage) mustBe None
+    }
+
+  }
+
+  "UniqueTaxpayerReferenceYesNoPage with id" - {
+    val id        = "testId"
+    val namespace = AddSubcontractor
+
+    beRetrievable[Boolean](UniqueTaxpayerReferenceYesNoPage(id, namespace))
+
+    beSettable[Boolean](UniqueTaxpayerReferenceYesNoPage(id, namespace))
+
+    beRemovable[Boolean](UniqueTaxpayerReferenceYesNoPage(id, namespace))
+
+    // TODO: Need to update to correct page!
+    "cleanup: must remove SubcontractorsUniqueTaxpayerReferencePage userAnswers when No is selected" in {
+      val userAnswers =
+        emptyUserAnswers.set(SubcontractorsUniqueTaxpayerReferencePage(id, namespace), "1234567891").success.value
+
+      val updatedUserAnswers = userAnswers.set(UniqueTaxpayerReferenceYesNoPage(id, namespace), false).success.value
+
+      updatedUserAnswers.get(TradingNameOfSubcontractorPage(id, namespace)) mustBe None
     }
 
   }

@@ -44,8 +44,15 @@ class VerifyFinalValidationService @Inject() (
     instanceId: String,
     userAnswers: UserAnswers
   )(implicit hc: HeaderCarrier): Future[VerifyFinalValidationResult] =
+    validate(instanceId, userAnswers, None)
+
+  def validate(
+    instanceId: String,
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
+  )(implicit hc: HeaderCarrier): Future[VerifyFinalValidationResult] =
     Future
-      .fromTry(selectedReferences(userAnswers))
+      .fromTry(selectedReferences(userAnswers, subJourneyId))
       .flatMap { references =>
         Future
           .traverse(references) { reference =>
@@ -246,26 +253,31 @@ class VerifyFinalValidationService @Inject() (
   }
 
   private def selectedReferences(
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
   ): Try[Seq[SelectedReference]] =
     for {
-      selectedUnverified <- selectedUnverifiedReferences(userAnswers)
-      selectedReverify   <- selectedReverifyReferences(userAnswers)
+      selectedUnverified <- selectedUnverifiedReferences(userAnswers, subJourneyId)
+      selectedReverify   <- selectedReverifyReferences(userAnswers, subJourneyId)
     } yield (selectedUnverified ++ selectedReverify)
       .distinctBy(_.subcontractorId)
 
   private def selectedUnverifiedReferences(
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
   ): Try[Seq[SelectedReference]] = {
 
-    val selected = userAnswers.get(SelectSubcontractorPage).getOrElse(Set.empty)
+    val selectPage     = subJourneyId.map(SelectSubcontractorPage.apply).getOrElse(SelectSubcontractorPage)
+    val unverifiedPage =
+      subJourneyId.map(UnverifiedSubcontractorsPage.apply).getOrElse(UnverifiedSubcontractorsPage)
+    val selected       = userAnswers.get(selectPage).getOrElse(Set.empty)
 
     if (selected.isEmpty) {
       Success(Seq.empty)
     } else {
       for {
         available   <- userAnswers
-                         .get(UnverifiedSubcontractorsPage)
+                         .get(unverifiedPage)
                          .map(Success(_))
                          .getOrElse(Failure(new IllegalStateException("UnverifiedSubcontractorsPage not found")))
         selectedIds <- ids(selected.map(_.id))
@@ -283,17 +295,22 @@ class VerifyFinalValidationService @Inject() (
   }
 
   private def selectedReverifyReferences(
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    subJourneyId: Option[String]
   ): Try[Seq[SelectedReference]] = {
 
-    val selected = userAnswers.get(SelectSubcontractorsToReverifyPage).getOrElse(Set.empty)
+    val reverifyPage =
+      subJourneyId.map(SelectSubcontractorsToReverifyPage.apply).getOrElse(SelectSubcontractorsToReverifyPage)
+    val newestPage   =
+      subJourneyId.map(NewestVerificationBatchResponsePage.apply).getOrElse(NewestVerificationBatchResponsePage)
+    val selected     = userAnswers.get(reverifyPage).getOrElse(Set.empty)
 
     if (selected.isEmpty) {
       Success(Seq.empty)
     } else {
       for {
         response    <- userAnswers
-                         .get(NewestVerificationBatchResponsePage)
+                         .get(newestPage)
                          .map(Success(_))
                          .getOrElse(Failure(new IllegalStateException("NewestVerificationBatchResponsePage not found")))
         selectedIds <- ids(selected.map(_.id))

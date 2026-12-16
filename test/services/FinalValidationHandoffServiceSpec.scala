@@ -194,8 +194,8 @@ class FinalValidationHandoffServiceSpec extends SpecBase {
           )
         ).thenReturn(Success(userAnswers))
 
-        when(sessionRepository.set(any[UserAnswers]))
-          .thenReturn(Future.successful(true))
+        when(sessionRepository.get(any[String])).thenReturn(Future.successful(None))
+        when(sessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
 
         val result =
           service
@@ -287,6 +287,8 @@ class FinalValidationHandoffServiceSpec extends SpecBase {
           )(using any[HeaderCarrier])
         ).thenReturn(Future.successful(draft))
 
+        when(sessionRepository.get(any[String])).thenReturn(Future.successful(None))
+
         val exception =
           service
             .prepareMonthlyReturnJourney(
@@ -376,8 +378,8 @@ class FinalValidationHandoffServiceSpec extends SpecBase {
           )
         ).thenReturn(Success(userAnswers))
 
-        when(sessionRepository.set(any[UserAnswers]))
-          .thenReturn(Future.successful(false))
+        when(sessionRepository.get(any[String])).thenReturn(Future.successful(None))
+        when(sessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(false))
 
         val exception =
           service

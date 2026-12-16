@@ -18,11 +18,11 @@ package controllers.add.company
 
 import controllers.actions.*
 import controllers.add.AddressLookupJourneyController
-import forms.mappings.Constants.MaxLength35
-import models.{AmendMode, FinalValidationMode, Mode, NormalMode, UserAnswers}
-import models.address.{Address, MandatoryFieldsConfigModel}
+import models.JourneyNamespace.AmendSubcontractor
+import models.{AmendMode, CheckMode, FinalValidationMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
+import models.address.Address
 import models.address.AddressLookupJourneyIdentifier.companyQuestionsAddress
-import pages.add.company.{CompanyAddressPage, CompanyNamePage}
+import pages.add.company.CompanyAddressPage
 import play.api.Logging
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
@@ -41,8 +41,9 @@ class CompanyAddressController @Inject() (
   override protected val identify: IdentifierAction,
   override protected val getData: DataRetrievalAction,
   override protected val requireData: DataRequiredAction,
-  multiTabAction: MultiTabAction,
+  override protected val sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   override protected val addressLookupService: AddressLookupService,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents
 )(implicit override protected val executionContext: ExecutionContext)
     extends AddressLookupJourneyController
@@ -93,103 +94,66 @@ class CompanyAddressController @Inject() (
         }
     }
 
-  def redirectToAddressLookupWithId(
-    flowId: UUID,
-    changeRoute: Option[String] = None
-  ): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id = flowId.toString
+  // Multi-tab
+  override protected def addressPage(id: String, namespace: JourneyNamespace): Settable[Address] =
+    CompanyAddressPage(id, namespace)
 
-      val callback =
-        if (changeRoute.isDefined)
-          routes.CompanyAddressController.addressLookupCallbackChangeWithId(flowId, id = "")
-        else
-          routes.CompanyAddressController.addressLookupCallbackWithId(flowId, id = "")
+  override protected def subcontractorName(
+    userAnswers: UserAnswers,
+    mode: Mode,
+    id: String,
+    namespace: JourneyNamespace
+  )(implicit messages: Messages): Option[String] =
+    SubcontractorNameDisplayHelper.getCompanyDisplayName(userAnswers, mode, id, namespace)
 
-      request.userAnswers
-        .get(CompanyNamePage(id))
-        .map(_.trim)
-        .filter(_.nonEmpty) match {
-        case Some(name) =>
-          addressLookupService
-            .getJourneyUrl(
-              journeyId,
-              callback,
-              optName = Some(name),
-              mandatoryFieldsConfigModel = MandatoryFieldsConfigModel(
-                addressLine1 = Some(true),
-                town = Some(true),
-                postcode = Some(true)
-              ),
-              line1MaxLength = Some(MaxLength35),
-              line2MaxLength = Some(MaxLength35),
-              line3MaxLength = Some(MaxLength35),
-              townMaxLength = Some(MaxLength35)
-            )
-            .map(Redirect)
-            .recover { case ex =>
-              logger.error(
-                "[CompanyAddressController][redirectToAddressLookupWithId] - failed to get ALF journey URL",
-                ex
-              )
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-            }
+  override protected def standardCallback(mode: Mode, flowId: UUID): Call =
+    routes.CompanyAddressController.addressLookupCallbackWithId(flowId = flowId, id = "", mode = mode)
 
-        case None =>
-          logger.error(
-            "[CompanyAddressController][redirectToAddressLookupWithId] - CompanyNamePage missing from userAnswers"
-          )
-          Future.successful(
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          )
-      }
-    }
+  override protected def changeCallback(mode: Mode, flowId: UUID): Call =
+    routes.CompanyAddressController.addressLookupCallbackChangeWithId(flowId = flowId, id = "", mode = mode)
 
-  def addressLookupCallbackWithId(flowId: UUID, id: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      saveAddressAndRedirectWithId(
-        flowId.toString,
-        id,
+  override protected def onCompletion(mode: Mode, flowId: UUID): Call =
+    mode match {
+      case FinalValidationMode =>
+        controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case NormalMode          =>
         routes.AddCompanyContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode)
-      )
-    }
-
-  def addressLookupCallbackChangeWithId(flowId: UUID, id: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      saveAddressAndRedirectWithId(
-        flowId.toString,
-        id,
+      case CheckMode           =>
         routes.CompanyCheckYourAnswersController.onPageLoadWithId(flowId)
-      )
+      case AmendMode           =>
+        controllers.amend.company.routes.AmendCompanyCheckYourAnswersController.onPageLoadWithId(flowId)
+      case _                   =>
+        controllers.routes.JourneyRecoveryController.onPageLoad()
     }
 
-  private def saveAddressAndRedirectWithId(
-    subJourneyId: String,
-    addressId: String,
-    onSuccess: Call
-  )(implicit request: models.requests.DataRequest[AnyContent]) =
-    (for {
-      address <- addressLookupService.getAddressById(addressId)
-      updated <-
-        addressLookupService.saveAddressDetails(
-          address,
-          CompanyAddressPage(subJourneyId),
-          request.userAnswers
-        )
-    } yield
-      if (updated) {
-        Redirect(onSuccess)
-      } else {
-        logger.error(
-          "[CompanyAddressController][saveAddressAndRedirectWithId] - address not saved, update returned false"
-        )
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      })
-      .recover { case ex =>
-        logger.error(
-          "[CompanyAddressController][saveAddressAndRedirectWithId] - failed to retrieve or save address",
-          ex
-        )
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }
+  override protected def onChangeCompletion(mode: Mode, flowId: UUID): Call =
+    mode match {
+      case FinalValidationMode    =>
+        controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case AmendMode              =>
+        controllers.amend.company.routes.AmendCompanyCheckYourAnswersController.onPageLoadWithId(flowId)
+      case NormalMode | CheckMode =>
+        routes.CompanyCheckYourAnswersController.onPageLoadWithId(flowId)
+      case _                      =>
+        controllers.routes.JourneyRecoveryController.onPageLoad()
+    }
+
+  def redirectToAmendAddressLookupWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val id = flowId.toString
+        (for {
+          ua <- Future.fromTry(request.userAnswers.set(AddressLookupAmendReturnQuery(id, AmendSubcontractor), true))
+          _  <- sessionRepository.set(ua)
+        } yield Redirect(
+          routes.CompanyAddressController.redirectToAddressLookupWithId(flowId, AmendMode, Some("change"))
+        ))
+          .recover { case ex =>
+            logger.error(
+              "[CompanyAddressController][redirectToAmendAddressLookupWithId] - failed to set amend flag",
+              ex
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+    }
 }

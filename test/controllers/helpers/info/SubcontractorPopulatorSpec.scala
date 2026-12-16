@@ -140,6 +140,20 @@ class SubcontractorPopulatorSpec extends SpecBase with Matchers {
       answers.verificationNumber mustBe Some("VRN123456")
     }
 
+    "must store individual answers on the tab when an id is supplied" in {
+      val flowId = "11111111-1111-1111-1111-111111111111"
+      val result = SubcontractorPopulator.populate(
+        emptyUserAnswers,
+        Individualorsoletrader,
+        subcontractor,
+        Some(flowId)
+      )
+
+      result.isSuccess mustBe true
+      result.get.get(IndividualAnswersQuery(flowId, 123L)) mustBe defined
+      result.get.get(IndividualAnswersQuery) mustBe empty
+    }
+
     "must populate CompanyAnswers for a limited company" in {
 
       val companyResponse =

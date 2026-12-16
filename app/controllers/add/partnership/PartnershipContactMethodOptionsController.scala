@@ -41,7 +41,7 @@ class PartnershipContactMethodOptionsController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
-  multiTabAction: MultiTabAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: PartnershipContactMethodOptionsFormProvider,
   yesOrNoPageGuardService: YesOrNoPageGuardService,
   val controllerComponents: MessagesControllerComponents,
@@ -104,15 +104,23 @@ class PartnershipContactMethodOptionsController @Inject() (
   }
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id = flowId.toString
-      if (!request.userAnswers.get(AddPartnershipContactMethodsYesNoPage(id)).contains(true)) {
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+      val id                = flowId.toString
+      val yesOrNoPage       = AddPartnershipContactMethodsYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      if (!yesOrNoPageOption.contains(true)) {
+        yesOrNoPageGuardService.yesOrNoPageRoute(
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()),
+          yesOrNoPageOption,
+          yesOrNoPage,
+          mode
+        )
       } else {
         SubcontractorNameDisplayHelper
-          .getPartnershipDisplayName(request.userAnswers, mode, id)
+          .getPartnershipDisplayName(request.userAnswers, mode, id, namespace)
           .map { partnershipName =>
-            val page         = PartnershipContactMethodOptionsPage(id)
+            val page         = PartnershipContactMethodOptionsPage(id, namespace)
             val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
             Ok(
               view(
@@ -133,14 +141,24 @@ class PartnershipContactMethodOptionsController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.PartnershipContactMethodOptionsController.onSubmitWithId(flowId, mode)
-      if (!request.userAnswers.get(AddPartnershipContactMethodsYesNoPage(id)).contains(true)) {
-        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+      val id                = flowId.toString
+      val submitAction      = routes.PartnershipContactMethodOptionsController.onSubmitWithId(flowId, mode)
+      val yesOrNoPage       = AddPartnershipContactMethodsYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      if (!yesOrNoPageOption.contains(true)) {
+        Future.successful(
+          yesOrNoPageGuardService.yesOrNoPageRoute(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()),
+            yesOrNoPageOption,
+            yesOrNoPage,
+            mode
+          )
+        )
       } else {
         SubcontractorNameDisplayHelper
-          .getPartnershipDisplayName(request.userAnswers, mode, id)
+          .getPartnershipDisplayName(request.userAnswers, mode, id, namespace)
           .map { partnershipName =>
             form
               .bindFromRequest()
@@ -151,11 +169,11 @@ class PartnershipContactMethodOptionsController @Inject() (
                   for {
                     updatedAnswers <-
                       Future.fromTry(
-                        request.userAnswers.set(PartnershipContactMethodOptionsPage(id), value)
+                        request.userAnswers.set(PartnershipContactMethodOptionsPage(id, namespace), value)
                       )
                     _              <- sessionRepository.set(updatedAnswers)
                   } yield Redirect(
-                    navigator.nextPage(PartnershipContactMethodOptionsPage(id), mode, updatedAnswers)
+                    navigator.nextPage(PartnershipContactMethodOptionsPage(id, namespace), mode, updatedAnswers)
                   )
               )
           }

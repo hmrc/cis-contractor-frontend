@@ -19,17 +19,19 @@ package controllers.unmatched
 import config.FrontendAppConfig
 import controllers.actions.*
 import forms.unmatched.RemoveSubcontractorVerifyRequestFormProvider
-import models.Mode
+import models.{Mode, UserAnswers}
 import pages.unmatched.RemoveSubcontractorVerifyRequestPage
 import pages.verify.CurrentVerificationBatchResponsePage
 import play.api.Logging
-import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.i18n.{I18nSupport, Messages, MessagesApi}
+import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Request, Result}
+import queries.VerifyCisIdQuery
 import repositories.SessionRepository
 import services.{CheckUnmatchedSubcontractorsService, VerificationService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.unmatched.RemoveSubcontractorVerifyRequestView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -40,6 +42,7 @@ class RemoveSubcontractorVerifyRequestController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   requireCisId: CisIdRequiredAction,
+  multiTabAction: MultiTabAction,
   formProvider: RemoveSubcontractorVerifyRequestFormProvider,
   verificationService: VerificationService,
   val controllerComponents: MessagesControllerComponents,
@@ -56,132 +59,193 @@ class RemoveSubcontractorVerifyRequestController @Inject() (
 
   def onPageLoad(subcontractorId: Long, mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData) { implicit request =>
-      request.userAnswers.get(CurrentVerificationBatchResponsePage) match {
-        case Some(batch) =>
-          batch.verifications.find(_.subcontractorId.contains(subcontractorId)) match {
+      render(subcontractorId, request.userAnswers, None)
+    }
 
-            case Some(verification) if !CheckUnmatchedSubcontractorsService.isUnmatched(verification) =>
-              Redirect(controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onPageLoad())
-
-            case Some(_) =>
-              batch.subcontractors
-                .find(_.subcontractorId == subcontractorId)
-                .map { subcontractor =>
-                  val preparedForm =
-                    request.userAnswers
-                      .get(RemoveSubcontractorVerifyRequestPage(subcontractorId))
-                      .fold(form)(form.fill)
-
-                  Ok(view(preparedForm, subcontractor.displayName, subcontractorId))
-                }
-                .getOrElse {
-                  logger.error(
-                    "[RemoveSubcontractorVerifyRequestController][onPageLoad] - " +
-                      s"subcontractor not found in CurrentVerificationBatchResponsePage, subcontractorId=$subcontractorId"
-                  )
-                  recoveryRedirect
-                }
-
-            case None =>
-              logger.error(
-                "[RemoveSubcontractorVerifyRequestController][onPageLoad] - " +
-                  s"verification not found in CurrentVerificationBatchResponsePage, subcontractorId=$subcontractorId"
-              )
-              recoveryRedirect
-          }
-
-        case None =>
-          logger.error(
-            "[RemoveSubcontractorVerifyRequestController][onPageLoad] - CurrentVerificationBatchResponsePage missing from userAnswers"
-          )
-          recoveryRedirect
-      }
+  def onPageLoadWithId(flowId: UUID, subcontractorId: Long, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)) { implicit request =>
+      render(subcontractorId, request.userAnswers, Some(flowId))
     }
 
   def onSubmit(subcontractorId: Long, mode: Mode): Action[AnyContent] =
     (identify andThen getData andThen requireData andThen requireCisId).async { implicit request =>
+      submit(subcontractorId, request.userAnswers, None)
+    }
 
-      val result =
-        request.userAnswers.get(CurrentVerificationBatchResponsePage) match {
-          case Some(batch) =>
+  def onSubmitWithId(flowId: UUID, subcontractorId: Long, mode: Mode): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        submit(subcontractorId, request.userAnswers, Some(flowId))
+    }
+
+  private def render(subcontractorId: Long, userAnswers: UserAnswers, flowId: Option[UUID])(implicit
+    request: Request[?],
+    messages: Messages
+  ): Result = {
+    val action = if flowId.isDefined then "onPageLoadWithId" else "onPageLoad"
+    userAnswers.get(batchPage(flowId)) match {
+      case Some(batch) =>
+        batch.verifications.find(_.subcontractorId.contains(subcontractorId)) match {
+
+          case Some(verification) if !CheckUnmatchedSubcontractorsService.isUnmatched(verification) =>
+            Redirect(reviewCall(flowId))
+
+          case Some(_) =>
             batch.subcontractors
               .find(_.subcontractorId == subcontractorId)
               .map { subcontractor =>
-                form
-                  .bindFromRequest()
-                  .fold(
-                    formWithErrors =>
-                      Future.successful(BadRequest(view(formWithErrors, subcontractor.displayName, subcontractorId))),
-                    value =>
-                      if (value) {
-                        batch.verifications
-                          .find(_.subcontractorId.contains(subcontractorId))
-                          .flatMap(_.verificationResourceRef) match {
-                          case Some(verificationResourceRef) =>
-                            for {
-                              updatedAnswers <-
-                                Future.fromTry(
-                                  request.userAnswers.set(RemoveSubcontractorVerifyRequestPage(subcontractorId), value)
-                                )
-                              deleteResponse <-
-                                verificationService.deleteVerification(updatedAnswers, verificationResourceRef)
-                            } yield
-                              if (deleteResponse.verificationsCounter.exists(_ > 0)) {
-                                Redirect(
-                                  controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onPageLoad()
-                                )
-                              } else if (deleteResponse.verificationsCounter.contains(0L)) {
-                                Redirect(appConfig.retrieveSubcontractorListUrl)
-                              } else {
-                                logger.error(
-                                  "[RemoveSubcontractorVerifyRequestController][onSubmit] - " +
-                                    s"unexpected verificationsCounter after delete, subcontractorId=$subcontractorId"
-                                )
-                                recoveryRedirect
-                              }
+                val preparedForm =
+                  userAnswers
+                    .get(RemoveSubcontractorVerifyRequestPage(subcontractorId))
+                    .fold(form)(form.fill)
 
-                          case None =>
-                            logger.error(
-                              "[RemoveSubcontractorVerifyRequestController][onSubmit] - " +
-                                s"verificationResourceRef missing for subcontractorId=$subcontractorId"
-                            )
-                            Future.successful(recoveryRedirect)
-                        }
-                      } else {
-                        for {
-                          updatedAnswers <-
-                            Future.fromTry(
-                              request.userAnswers.set(RemoveSubcontractorVerifyRequestPage(subcontractorId), value)
-                            )
-
-                          _ <- sessionRepository.set(updatedAnswers)
-                        } yield Redirect(controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onPageLoad())
-                      }
-                  )
+                Ok(view(preparedForm, subcontractor.displayName, subcontractorId, flowId))
               }
               .getOrElse {
                 logger.error(
-                  "[RemoveSubcontractorVerifyRequestController][onSubmit] - " +
+                  s"[RemoveSubcontractorVerifyRequestController][$action] - " +
                     s"subcontractor not found in CurrentVerificationBatchResponsePage, subcontractorId=$subcontractorId"
                 )
-                Future.successful(recoveryRedirect)
+                recoveryRedirect
               }
 
           case None =>
             logger.error(
-              "[RemoveSubcontractorVerifyRequestController][onSubmit] - CurrentVerificationBatchResponsePage missing from userAnswers"
+              s"[RemoveSubcontractorVerifyRequestController][$action] - " +
+                s"verification not found in CurrentVerificationBatchResponsePage, subcontractorId=$subcontractorId"
             )
-            Future.successful(recoveryRedirect)
+            recoveryRedirect
         }
 
-      result.recover { case ex =>
+      case None =>
         logger.error(
-          s"[RemoveSubcontractorVerifyRequestController][onSubmit] " +
-            s"Failed to remove verification for subcontractorId=$subcontractorId",
-          ex
+          s"[RemoveSubcontractorVerifyRequestController][$action] - CurrentVerificationBatchResponsePage missing from userAnswers"
         )
-
         recoveryRedirect
-      }
     }
+  }
+
+  private def submit(subcontractorId: Long, userAnswers: UserAnswers, flowId: Option[UUID])(implicit
+    request: Request[AnyContent]
+  ): Future[Result] = {
+    val action = if flowId.isDefined then "onSubmitWithId" else "onSubmit"
+    val result =
+      userAnswers.get(batchPage(flowId)) match {
+        case Some(batch) =>
+          batch.subcontractors
+            .find(_.subcontractorId == subcontractorId)
+            .map { subcontractor =>
+              form
+                .bindFromRequest()
+                .fold(
+                  formWithErrors =>
+                    Future.successful(
+                      BadRequest(view(formWithErrors, subcontractor.displayName, subcontractorId, flowId))
+                    ),
+                  value =>
+                    if (value) {
+                      batch.verifications
+                        .find(_.subcontractorId.contains(subcontractorId))
+                        .flatMap(_.verificationResourceRef) match {
+                        case Some(verificationResourceRef) =>
+                          for {
+                            updatedAnswers <-
+                              Future.fromTry(
+                                userAnswers.set(RemoveSubcontractorVerifyRequestPage(subcontractorId), value)
+                              )
+                            deleteResponse <-
+                              flowId match {
+                                case Some(id) =>
+                                  verificationService.deleteVerification(
+                                    updatedAnswers,
+                                    verificationResourceRef,
+                                    Some(id.toString)
+                                  )
+                                case None     =>
+                                  verificationService.deleteVerification(updatedAnswers, verificationResourceRef)
+                              }
+                          } yield
+                            if (deleteResponse.verificationsCounter.exists(_ > 0)) {
+                              Redirect(reviewCall(flowId))
+                            } else if (deleteResponse.verificationsCounter.contains(0L)) {
+                              finishedBatchRedirect(userAnswers, flowId)
+                            } else {
+                              logger.error(
+                                s"[RemoveSubcontractorVerifyRequestController][$action] - " +
+                                  s"unexpected verificationsCounter after delete, subcontractorId=$subcontractorId"
+                              )
+                              recoveryRedirect
+                            }
+
+                        case None =>
+                          logger.error(
+                            s"[RemoveSubcontractorVerifyRequestController][$action] - " +
+                              s"verificationResourceRef missing for subcontractorId=$subcontractorId"
+                          )
+                          Future.successful(recoveryRedirect)
+                      }
+                    } else {
+                      for {
+                        updatedAnswers <-
+                          Future.fromTry(
+                            userAnswers.set(RemoveSubcontractorVerifyRequestPage(subcontractorId), value)
+                          )
+
+                        _ <- sessionRepository.set(updatedAnswers)
+                      } yield Redirect(reviewCall(flowId))
+                    }
+                )
+            }
+            .getOrElse {
+              logger.error(
+                s"[RemoveSubcontractorVerifyRequestController][$action] - " +
+                  s"subcontractor not found in CurrentVerificationBatchResponsePage, subcontractorId=$subcontractorId"
+              )
+              Future.successful(recoveryRedirect)
+            }
+
+        case None =>
+          logger.error(
+            s"[RemoveSubcontractorVerifyRequestController][$action] - CurrentVerificationBatchResponsePage missing from userAnswers"
+          )
+          Future.successful(recoveryRedirect)
+      }
+
+    result.recover { case ex =>
+      logger.error(
+        s"[RemoveSubcontractorVerifyRequestController][$action] " +
+          s"Failed to remove verification for subcontractorId=$subcontractorId",
+        ex
+      )
+
+      recoveryRedirect
+    }
+  }
+
+  private def finishedBatchRedirect(userAnswers: UserAnswers, flowId: Option[UUID]): Result =
+    flowId match {
+      case None     =>
+        Redirect(appConfig.retrieveSubcontractorListUrl)
+      case Some(id) =>
+        userAnswers.get(VerifyCisIdQuery(id.toString)) match {
+          case Some(cisId) =>
+            Redirect(appConfig.manageYourSubcontractorsUrl(cisId))
+          case None        =>
+            logger.error(
+              "[RemoveSubcontractorVerifyRequestController][onSubmitWithId] - " +
+                "VerifyCisIdQuery missing after removing the last subcontractor"
+            )
+            recoveryRedirect
+        }
+    }
+
+  private def batchPage(flowId: Option[UUID]) =
+    flowId
+      .map(id => CurrentVerificationBatchResponsePage(id.toString))
+      .getOrElse(CurrentVerificationBatchResponsePage)
+
+  private def reviewCall(flowId: Option[UUID]): Call =
+    flowId.fold(
+      controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onPageLoad()
+    )(id => controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onPageLoadWithId(id))
 }

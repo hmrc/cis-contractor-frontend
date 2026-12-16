@@ -18,14 +18,16 @@ package controllers.verify
 
 import config.FrontendAppConfig
 import controllers.actions.*
+import models.UserAnswers
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import queries.CisIdQuery
+import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Request, Result}
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import services.VerificationService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.verify.VerificationNotSubmittedWarningView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -35,6 +37,7 @@ class VerificationNotSubmittedWarningController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   verificationService: VerificationService,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   view: VerificationNotSubmittedWarningView,
   appConfig: FrontendAppConfig
@@ -44,12 +47,20 @@ class VerificationNotSubmittedWarningController @Inject() (
     with Logging {
 
   def onPageLoad: Action[AnyContent] = (identify andThen getData andThen requireData).async { implicit request =>
-    request.userAnswers.get(CisIdQuery) match {
-      case Some(cisId) =>
-        val manageSubcontractorsUrl = s"${appConfig.manageSubcontractorsUrl}/$cisId"
-        verificationService
-          .resetUserAnswers(request.userAnswers)
-          .map(_ => Ok(view(manageSubcontractorsUrl, appConfig.cisGeneralEnquiries)))
+    show(request.userAnswers, None)
+  }
+
+  def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        show(request.userAnswers, Some(flowId))
+    }
+
+  private def show(userAnswers: UserAnswers, flowId: Option[UUID])(implicit request: Request[?]): Future[Result] =
+    cisId(userAnswers, flowId) match {
+      case Some(value) =>
+        val manageSubcontractorsUrl = s"${appConfig.manageSubcontractorsUrl}/$value"
+        reset(userAnswers, flowId).map(_ => Ok(view(manageSubcontractorsUrl, appConfig.cisGeneralEnquiries)))
 
       case None =>
         logger.error(
@@ -57,5 +68,16 @@ class VerificationNotSubmittedWarningController @Inject() (
         )
         Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
     }
-  }
+
+  private def cisId(userAnswers: UserAnswers, flowId: Option[UUID]): Option[String] =
+    flowId match {
+      case Some(id) => userAnswers.get(VerifyCisIdQuery(id.toString))
+      case None     => userAnswers.get(CisIdQuery)
+    }
+
+  private def reset(userAnswers: UserAnswers, flowId: Option[UUID]): Future[Unit] =
+    flowId match {
+      case Some(id) => verificationService.resetUserAnswers(userAnswers, Some(id.toString))
+      case None     => verificationService.resetUserAnswers(userAnswers)
+    }
 }

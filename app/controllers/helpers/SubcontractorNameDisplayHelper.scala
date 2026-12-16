@@ -16,7 +16,8 @@
 
 package controllers.helpers
 
-import models.{AmendMode, FinalValidationMode, Mode, UserAnswers}
+import models.JourneyNamespace.AmendSubcontractor
+import models.{AmendMode, FinalValidationMode, JourneyNamespace, Mode, UserAnswers}
 import pages.QuestionPage
 import pages.add.company.CompanyNamePage
 import pages.add.partnership.{PartnershipNamePage, PartnershipNominatedPartnerNamePage}
@@ -26,25 +27,16 @@ import play.api.i18n.Messages
 object SubcontractorNameDisplayHelper {
 
   def getTrustDisplayName(userAnswers: UserAnswers, mode: Mode)(implicit messages: Messages): Option[String] =
-    getTrustDisplayName(userAnswers, mode, TrustNamePage)
+    getDisplayName(userAnswers, mode, TrustNamePage)
 
-  def getTrustDisplayName(userAnswers: UserAnswers, mode: Mode, id: String)(implicit
-    messages: Messages
-  ): Option[String] =
-    getTrustDisplayName(userAnswers, mode, TrustNamePage(id))
-
-  private def getTrustDisplayName(
+  // Multi-tab
+  def getTrustDisplayName(
     userAnswers: UserAnswers,
     mode: Mode,
-    page: QuestionPage[String]
+    id: String,
+    namespace: JourneyNamespace
   )(implicit messages: Messages): Option[String] =
-    userAnswers.get(page).map(_.trim).filter(_.nonEmpty).orElse {
-      if (mode == AmendMode || mode == FinalValidationMode) {
-        Some(messages("verify.noName"))
-      } else {
-        None
-      }
-    }
+    getDisplayName(userAnswers, mode, TrustNamePage(id, namespace))
 
   def trustDisplayName(userAnswers: UserAnswers, mode: Mode)(implicit messages: Messages): String =
     userAnswers
@@ -55,15 +47,29 @@ object SubcontractorNameDisplayHelper {
         if (mode == AmendMode || mode == FinalValidationMode) messages("verify.noName") else ""
       }
 
-  def getPartnershipDisplayName(userAnswers: UserAnswers, mode: Mode)(implicit messages: Messages): Option[String] =
-    getPartnershipDisplayName(userAnswers, mode, PartnershipNamePage)
-
-  def getPartnershipDisplayName(userAnswers: UserAnswers, mode: Mode, id: String)(implicit
+  def trustDisplayName(userAnswers: UserAnswers, mode: Mode, subJourneyId: String)(implicit
     messages: Messages
-  ): Option[String] =
-    getPartnershipDisplayName(userAnswers, mode, PartnershipNamePage(id))
+  ): String =
+    userAnswers
+      .get(TrustNamePage(subJourneyId, AmendSubcontractor))
+      .map(_.trim)
+      .filter(_.nonEmpty)
+      .getOrElse {
+        if (mode == AmendMode || mode == FinalValidationMode) messages("verify.noName") else ""
+      }
 
-  private def getPartnershipDisplayName(
+  def getPartnershipDisplayName(userAnswers: UserAnswers, mode: Mode)(implicit messages: Messages): Option[String] =
+    getDisplayName(userAnswers, mode, PartnershipNamePage)
+
+  def getPartnershipDisplayName(
+    userAnswers: UserAnswers,
+    mode: Mode,
+    id: String,
+    namespace: JourneyNamespace
+  )(implicit messages: Messages): Option[String] =
+    getDisplayName(userAnswers, mode, PartnershipNamePage(id, namespace))
+
+  private def getDisplayName(
     userAnswers: UserAnswers,
     mode: Mode,
     page: QuestionPage[String]
@@ -77,41 +83,51 @@ object SubcontractorNameDisplayHelper {
     }
 
   def getPartnerDisplayName(userAnswers: UserAnswers, mode: Mode)(implicit messages: Messages): Option[String] =
-    getPartnershipDisplayName(userAnswers, mode, PartnershipNominatedPartnerNamePage)
+    getDisplayName(userAnswers, mode, PartnershipNominatedPartnerNamePage)
 
-  def getPartnerDisplayName(userAnswers: UserAnswers, mode: Mode, id: String)(implicit
-    messages: Messages
-  ): Option[String] =
-    getPartnershipDisplayName(userAnswers, mode, PartnershipNominatedPartnerNamePage(id))
-
-  def partnershipDisplayName(userAnswers: UserAnswers, mode: Mode)(implicit messages: Messages): String =
-    userAnswers
-      .get(PartnershipNamePage)
-      .map(_.trim)
-      .filter(_.nonEmpty)
-      .orElse(userAnswers.get(PartnershipNominatedPartnerNamePage).map(_.trim).filter(_.nonEmpty))
-      .getOrElse {
-        if (mode == AmendMode || mode == FinalValidationMode) messages("verify.noName") else ""
-      }
-
-  def getCompanyDisplayName(userAnswers: UserAnswers, mode: Mode)(implicit messages: Messages): Option[String] =
-    getCompanyDisplayName(userAnswers, mode, CompanyNamePage)
-
-  def getCompanyDisplayName(userAnswers: UserAnswers, mode: Mode, id: String)(implicit
-    messages: Messages
-  ): Option[String] =
-    getCompanyDisplayName(userAnswers, mode, CompanyNamePage(id))
-
-  private def getCompanyDisplayName(
+  def getPartnerDisplayName(
     userAnswers: UserAnswers,
     mode: Mode,
-    page: QuestionPage[String]
+    id: String,
+    namespace: JourneyNamespace
   )(implicit messages: Messages): Option[String] =
-    userAnswers.get(page).map(_.trim).filter(_.nonEmpty).orElse {
-      if (mode == AmendMode || mode == FinalValidationMode) {
-        Some(messages("verify.noName"))
-      } else {
-        None
-      }
+    getDisplayName(userAnswers, mode, PartnershipNominatedPartnerNamePage(id, namespace))
+
+  def partnershipDisplayName(userAnswers: UserAnswers, mode: Mode, subJourneyId: Option[String] = None)(implicit
+    messages: Messages
+  ): String =
+    subJourneyId match {
+      case Some(id) =>
+        userAnswers
+          .get(PartnershipNamePage(id, AmendSubcontractor))
+          .map(_.trim)
+          .filter(_.nonEmpty)
+          .orElse(
+            userAnswers.get(PartnershipNominatedPartnerNamePage(id, AmendSubcontractor)).map(_.trim).filter(_.nonEmpty)
+          )
+          .getOrElse {
+            if (mode == AmendMode || mode == FinalValidationMode) messages("verify.noName") else ""
+          }
+      case None     =>
+        userAnswers
+          .get(PartnershipNamePage)
+          .map(_.trim)
+          .filter(_.nonEmpty)
+          .orElse(userAnswers.get(PartnershipNominatedPartnerNamePage).map(_.trim).filter(_.nonEmpty))
+          .getOrElse {
+            if (mode == AmendMode || mode == FinalValidationMode) messages("verify.noName") else ""
+          }
     }
+
+  def getCompanyDisplayName(userAnswers: UserAnswers, mode: Mode)(implicit messages: Messages): Option[String] =
+    getDisplayName(userAnswers, mode, CompanyNamePage)
+
+  // Multi-tab
+  def getCompanyDisplayName(
+    userAnswers: UserAnswers,
+    mode: Mode,
+    id: String,
+    namespace: JourneyNamespace
+  )(implicit messages: Messages): Option[String] =
+    getDisplayName(userAnswers, mode, CompanyNamePage(id, namespace))
 }

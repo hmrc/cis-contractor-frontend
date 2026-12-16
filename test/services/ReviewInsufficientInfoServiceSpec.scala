@@ -21,14 +21,13 @@ import models.amend.AmendJourneyType
 import models.response.GetCurrentVerificationBatchResponse
 import models.{SubcontractorCurrentVerification, VerificationCurrentVerification}
 import org.scalatest.BeforeAndAfterEach
-import org.scalatestplus.mockito.MockitoSugar
 import play.api.i18n.Messages
 import play.api.test.FakeRequest
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.ExecutionContext
 
-class ReviewInsufficientInfoServiceSpec extends SpecBase with MockitoSugar with BeforeAndAfterEach {
+class ReviewInsufficientInfoServiceSpec extends SpecBase with BeforeAndAfterEach {
 
   private implicit val messages: Messages =
     app.injector.instanceOf[play.api.i18n.MessagesApi].preferred(FakeRequest())
@@ -280,6 +279,30 @@ class ReviewInsufficientInfoServiceSpec extends SpecBase with MockitoSugar with 
           )
           .url
 
+      val flowId    = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val rowWithId = service
+        .buildViewModel(
+          GetCurrentVerificationBatchResponse(
+            subcontractors = Seq(sub),
+            verificationBatch = None,
+            verifications = Seq(mkVerification(sub.subcontractorId, Some(1111L)))
+          ),
+          Some(flowId.toString)
+        )
+        .get
+        .missing
+        .head
+
+      rowWithId.editLink.url mustBe
+        controllers.amend.routes.AmendSubcontractorController
+          .onPageLoadStart(
+            subbieResourceRef = 100L,
+            journeyType = AmendJourneyType.InsufficientInfo.routeValue,
+            cisId = None,
+            parentFlowId = Some(flowId)
+          )
+          .url
+
       row.proceedLink.url mustBe
         controllers.insufficient.routes.ProceedInsufficientSubcontractorNameYesNoController
           .onPageLoad(1L)
@@ -289,6 +312,35 @@ class ReviewInsufficientInfoServiceSpec extends SpecBase with MockitoSugar with 
         controllers.insufficient.routes.RemoveInsufficientSubcontractorNameYesNoController
           .onPageLoad(1111L)
           .url
+    }
+
+    "must keep the id on the name link when a flow id is present" in {
+      val flowId = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val sub    =
+        mkSub(
+          id = 1L,
+          tradingName = Some("Acme Ltd"),
+          subcontractorType = Some("company"),
+          utr = None
+        )
+
+      val row = service
+        .buildViewModel(
+          GetCurrentVerificationBatchResponse(
+            subcontractors = Seq(sub),
+            verificationBatch = None,
+            verifications = Seq(mkVerification(sub.subcontractorId, Some(1111L)))
+          ),
+          Some(flowId.toString)
+        )
+        .success
+        .value
+        .missing
+        .head
+
+      row.nameLink.url mustBe controllers.info.routes.SubcontractorController
+        .onPageLoadWithId(100L, AmendJourneyType.InsufficientInfo.routeValue, flowId)
+        .url
     }
 
     "must return empty lists for an empty batch" in {

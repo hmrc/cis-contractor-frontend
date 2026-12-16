@@ -16,8 +16,16 @@
 
 package pages.finalvalidation
 
+import models.JourneyNamespace.SubcontractorFinalValidation
 import pages.QuestionPage
 import play.api.libs.json.JsPath
+
+case class VerifyFinalValidationModePage(id: String) extends QuestionPage[String] {
+
+  override def path: JsPath = JsPath \ SubcontractorFinalValidation.key \ id \ toString
+
+  override def toString: String = "verifyFinalValidationMode"
+}
 
 case object VerifyFinalValidationModePage extends QuestionPage[String] {
 

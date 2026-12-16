@@ -41,7 +41,7 @@ class CompanyWorksReferenceController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
-  multiTabAction: MultiTabAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: CompanyWorksReferenceFormProvider,
   val controllerComponents: MessagesControllerComponents,
   yesOrNoPageGuardService: YesOrNoPageGuardService,
@@ -111,15 +111,23 @@ class CompanyWorksReferenceController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id = flowId.toString
-      if (!request.userAnswers.get(CompanyWorksReferenceYesNoPage(id)).contains(true)) {
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+      val id                = flowId.toString
+      val yesOrNoPage       = CompanyWorksReferenceYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      if (!yesOrNoPageOption.contains(true)) {
+        yesOrNoPageGuardService.yesOrNoPageRoute(
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()),
+          yesOrNoPageOption,
+          yesOrNoPage,
+          mode
+        )
       } else {
         SubcontractorNameDisplayHelper
-          .getCompanyDisplayName(request.userAnswers, mode, id)
+          .getCompanyDisplayName(request.userAnswers, mode, id, namespace)
           .map { companyName =>
-            val page         = CompanyWorksReferencePage(id)
+            val page         = CompanyWorksReferencePage(id, namespace)
             val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
             Ok(
               view(
@@ -140,14 +148,24 @@ class CompanyWorksReferenceController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.CompanyWorksReferenceController.onSubmitWithId(flowId, mode)
-      if (!request.userAnswers.get(CompanyWorksReferenceYesNoPage(id)).contains(true)) {
-        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+      val id                = flowId.toString
+      val submitAction      = routes.CompanyWorksReferenceController.onSubmitWithId(flowId, mode)
+      val yesOrNoPage       = CompanyWorksReferenceYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      if (!yesOrNoPageOption.contains(true)) {
+        Future.successful(
+          yesOrNoPageGuardService.yesOrNoPageRoute(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()),
+            yesOrNoPageOption,
+            yesOrNoPage,
+            mode
+          )
+        )
       } else {
         SubcontractorNameDisplayHelper
-          .getCompanyDisplayName(request.userAnswers, mode, id)
+          .getCompanyDisplayName(request.userAnswers, mode, id, namespace)
           .map { companyName =>
             form
               .bindFromRequest()
@@ -157,11 +175,11 @@ class CompanyWorksReferenceController @Inject() (
                   for {
                     updatedAnswers <-
                       Future.fromTry(
-                        request.userAnswers.set(CompanyWorksReferencePage(id), value)
+                        request.userAnswers.set(CompanyWorksReferencePage(id, namespace), value)
                       )
                     _              <- sessionRepository.set(updatedAnswers)
                   } yield Redirect(
-                    navigator.nextPage(CompanyWorksReferencePage(id), mode, updatedAnswers)
+                    navigator.nextPage(CompanyWorksReferencePage(id, namespace), mode, updatedAnswers)
                   )
               )
           }

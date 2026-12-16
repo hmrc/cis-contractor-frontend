@@ -24,6 +24,7 @@ import play.api.mvc.Request
 import play.api.test.FakeRequest
 import viewmodels.verify.*
 import views.html.verify.ReviewUnmatchedSubcontractorsView
+import java.util.UUID
 
 class ReviewUnmatchedSubcontractorsViewSpec extends SpecBase {
 
@@ -280,6 +281,42 @@ class ReviewUnmatchedSubcontractorsViewSpec extends SpecBase {
         document.select(
           s"a[href='${controllers.verify.routes.VerificationResultsController.onPageLoad().url}']"
         )
+
+      backToResults.size() mustBe 1
+      backToResults.text() mustBe
+        messagesImpl("verify.reviewUnmatched.backToResults.link")
+    }
+
+    // Multi-tab
+    "must render the scoped submit action and back to verification results link" in {
+
+      val flowId = UUID.randomUUID()
+
+      val scopedSubmitAction =
+        controllers.verify.routes.ReviewUnmatchedSubcontractorsController.onSubmitWithId(flowId)
+
+      // TODO DTR-9568: Replace the test URL with the scoped
+      // VerificationResultsController reverse route after merge.
+      val scopedBackUrl = s"/test/verification-results/$flowId"
+
+      val viewModel =
+        ReviewUnmatchedViewModel(
+          unmatched = Nil,
+          ready = Seq(readyRow)
+        )
+
+      val document = Jsoup.parse(
+        view(
+          viewModel,
+          scopedSubmitAction,
+          scopedBackUrl
+        ).body
+      )
+
+      document.select("form[method=POST]").attr("action") mustBe scopedSubmitAction.url
+
+      val backToResults =
+        document.select(s"a[href='$scopedBackUrl']")
 
       backToResults.size() mustBe 1
       backToResults.text() mustBe

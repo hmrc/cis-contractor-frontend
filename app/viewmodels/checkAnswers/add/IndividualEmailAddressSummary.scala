@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.IndividualEmailAddressPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -26,15 +26,32 @@ import models.info.IndividualAnswers
 
 object IndividualEmailAddressSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(IndividualEmailAddressPage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+
+    val individualEmailAddressPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(IndividualEmailAddressPage(id, namespace))
+      case _                           => answers.get(IndividualEmailAddressPage)
+    }
+
+    individualEmailAddressPage.map { answer =>
       SummaryListRowViewModel(
         key = "individualEmailAddress.checkYourAnswersLabel",
         value = ValueViewModel(answer),
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            controllers.add.routes.IndividualEmailAddressController.onPageLoad(mode).url
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              controllers.add.routes.IndividualEmailAddressController.onPageLoad(mode),
+              flowId => controllers.add.routes.IndividualEmailAddressController.onPageLoadWithId(flowId, mode)
+            )
           )
             .withVisuallyHiddenText(messages("individualEmailAddress.change.hidden"))
             .withAttribute("id" -> "individual-email-address")

@@ -18,6 +18,7 @@ package viewmodels.checkAnswers.add
 
 import controllers.add.routes
 import helpers.CyaEncodingSpecHelper
+import models.JourneyNamespace.AddSubcontractor
 import models.{AmendMode, CheckMode, UserAnswers}
 import org.scalatest.OptionValues.convertOptionToValuable
 import org.scalatest.TryValues.convertTryToSuccessOrFailure
@@ -28,6 +29,8 @@ import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.*
 import models.info.IndividualAnswers
+
+import java.util.UUID
 
 class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with Matchers with CyaEncodingSpecHelper {
 
@@ -137,6 +140,168 @@ class SubcontractorsUniqueTaxpayerReferenceSummarySpec extends AnyFreeSpec with 
         answers,
         mode = CheckMode,
         showActions = false
+      )
+
+      maybeRow shouldBe defined
+
+      val row = maybeRow.value
+
+      row.key.content.asHtml.toString should include(
+        messages("subcontractorsUniqueTaxpayerReference.checkYourAnswersLabel")
+      )
+
+      row.value.content.asHtml.toString should include(utr)
+
+      row.actions             shouldBe defined
+      row.actions.value.items shouldBe empty
+    }
+  }
+
+  "SubcontractorsUniqueTaxpayerReferenceSummary.row with id" - {
+
+    val flowId     = UUID.randomUUID()
+    val id         = flowId.toString
+    val testUrlStr = "testUrl"
+
+    "must return a SummaryListRow when the answer exists" in {
+      val answers =
+        UserAnswers("test-id")
+          .set(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor), "1234567890")
+          .success
+          .value
+
+      val maybeRow = SubcontractorsUniqueTaxpayerReferenceSummary.row(
+        answers,
+        mode = CheckMode,
+        showActions = true,
+        changeUrl = None,
+        Some(id),
+        Some(AddSubcontractor)
+      )
+      maybeRow shouldBe defined
+
+      val row = maybeRow.value
+
+      val expectedKeyText = messages("subcontractorsUniqueTaxpayerReference.checkYourAnswersLabel")
+      row.key.content.asHtml.toString should include(expectedKeyText)
+
+      row.value.content.asHtml.toString should include("1234567890")
+
+      row.actions shouldBe defined
+      val actions = row.actions.value.items
+      actions should have size 1
+
+      val changeAction       = actions.head
+      val expectedChangeText = messages("site.change")
+      val expectedHref       =
+        routes.SubcontractorsUniqueTaxpayerReferenceController
+          .onPageLoadWithId(flowId, CheckMode)
+          .url
+      val expectedHiddenText = messages("subcontractorsUniqueTaxpayerReference.change.hidden")
+
+      changeAction.content.asHtml.toString should include(expectedChangeText)
+      changeAction.href                  shouldBe expectedHref
+
+      changeAction.visuallyHiddenText.value shouldBe expectedHiddenText
+    }
+
+    "must return a SummaryListRow when the answer exists for amend journey" in {
+      val answers =
+        UserAnswers("test-id")
+          .set(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor), "1234567890")
+          .success
+          .value
+
+      val maybeRow = SubcontractorsUniqueTaxpayerReferenceSummary.row(
+        answers,
+        mode = AmendMode,
+        showActions = true,
+        changeUrl = None,
+        Some(id),
+        Some(AddSubcontractor)
+      )
+      maybeRow shouldBe defined
+
+      val row = maybeRow.value
+
+      val expectedKeyText = messages("subcontractorsUniqueTaxpayerReference.checkYourAnswersLabel")
+      row.key.content.asHtml.toString should include(expectedKeyText)
+
+      row.value.content.asHtml.toString should include("1234567890")
+
+      row.actions shouldBe defined
+      val actions = row.actions.value.items
+      actions should have size 1
+
+      val changeAction       = actions.head
+      val expectedChangeText = messages("site.change")
+      val expectedHref       =
+        routes.SubcontractorsUniqueTaxpayerReferenceController
+          .onPageLoadWithId(flowId, AmendMode)
+          .url
+      val expectedHiddenText = messages("subcontractorsUniqueTaxpayerReference.change.hidden")
+
+      changeAction.content.asHtml.toString should include(expectedChangeText)
+      changeAction.href                  shouldBe expectedHref
+
+      changeAction.visuallyHiddenText.value shouldBe expectedHiddenText
+    }
+
+    "must return None when the answer does not exist" in {
+      val answers = UserAnswers("test-id")
+      SubcontractorsUniqueTaxpayerReferenceSummary.row(
+        answers,
+        mode = CheckMode,
+        showActions = true,
+        changeUrl = Some(testUrlStr),
+        Some(id),
+        Some(AddSubcontractor)
+      ) shouldBe None
+    }
+
+    "must HTML-escape special characters correctly (single encoding only)" in {
+
+      val utr = "1234567890 & Ref'01"
+
+      val answers =
+        UserAnswers("id")
+          .set(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor), utr)
+          .success
+          .value
+
+      val row = SubcontractorsUniqueTaxpayerReferenceSummary
+        .row(
+          answers,
+          mode = CheckMode,
+          showActions = true,
+          changeUrl = Some(testUrlStr),
+          Some(id),
+          Some(AddSubcontractor)
+        )
+        .value
+
+      val html = extractHtml(row)
+
+      assertEscaped(html, "1234567890 &amp; Ref&#x27;01")
+      assertNoDoubleEncoding(html)
+    }
+
+    "must not include actions when showActions is false" in {
+      val utr = "1234567890"
+
+      val answers =
+        UserAnswers("test-id")
+          .set(SubcontractorsUniqueTaxpayerReferencePage(id, AddSubcontractor), utr)
+          .success
+          .value
+
+      val maybeRow = SubcontractorsUniqueTaxpayerReferenceSummary.row(
+        answers,
+        mode = CheckMode,
+        showActions = false,
+        changeUrl = Some(testUrlStr),
+        Some(id),
+        Some(AddSubcontractor)
       )
 
       maybeRow shouldBe defined

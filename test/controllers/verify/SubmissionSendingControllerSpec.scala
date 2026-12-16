@@ -16,37 +16,47 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.actions.FormpRdsReconcileAction
-import models.UserAnswers
+import models.{SubcontractorViewModel, UserAnswers}
 import models.requests.DataRequest
 import models.response.*
 import models.verify.GovTalkErrorStatus.{DepartmentalError, FatalError}
-import models.verify.{SubmissionStatus, VerificationSubmissionDetails}
+import models.verify.{SelectedSubcontractors, SubmissionStatus, VerificationSubmissionDetails}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.verify.VerificationSubmissionDetailsPage
+import pages.verify.{SelectSubcontractorPage, SelectSubcontractorsToReverifyPage, VerificationSubmissionDetailsPage}
 import play.api.i18n.Messages
 import play.api.inject.bind
 import play.api.mvc.Results.Redirect
 import play.api.mvc.{AnyContent, Result}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import services.VerificationService
+import queries.VerifyCisIdQuery
+import services.{MissingOpenVerificationBatchException, VerificationService}
 import uk.gov.hmrc.http.HeaderCarrier
 
 import java.time.LocalDateTime
+import java.util.UUID
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-class SubmissionSendingControllerSpec extends SpecBase with MockitoSugar {
+class SubmissionSendingControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
 
   private lazy val onPageLoadRoute =
     controllers.verify.routes.SubmissionSendingController.onPageLoad().url
 
   private lazy val onPollRoute =
     controllers.verify.routes.SubmissionSendingController.onPollAndRedirect.url
+
+  private val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
+
+  private lazy val onPageLoadWithIdRoute =
+    controllers.verify.routes.SubmissionSendingController.onPageLoadWithId(flowId).url
+
+  private lazy val onPollWithIdRoute =
+    controllers.verify.routes.SubmissionSendingController.onPollAndRedirectWithId(flowId).url
 
   private val submissionDetails =
     VerificationSubmissionDetails(
@@ -68,12 +78,39 @@ class SubmissionSendingControllerSpec extends SpecBase with MockitoSugar {
       .success
       .value
 
+  private def userAnswersWithNestedSubmissionDetails: UserAnswers =
+    emptyUserAnswers
+      .set(VerifyCisIdQuery(flowId.toString), "AB12")
+      .success
+      .value
+      .set(VerificationSubmissionDetailsPage(flowId.toString), submissionDetails)
+      .success
+      .value
+
+  private def userAnswersWithVerifyCisId: UserAnswers =
+    emptyUserAnswers
+      .set(VerifyCisIdQuery(flowId.toString), "AB12")
+      .success
+      .value
+
   private def mockInitialSubmission(
     mockService: VerificationService,
     response: ChrisSubmissionResponse
   ): Unit =
     when(
       mockService.createSubmitAndPersistVerificationSubmission(
+        any[DataRequest[AnyContent]],
+        any[HeaderCarrier],
+        any[Messages]
+      )
+    ).thenReturn(Future.successful(response))
+
+  private def mockInitialSubmissionWithId(
+    mockService: VerificationService,
+    response: ChrisSubmissionResponse
+  ): Unit =
+    when(
+      mockService.createSubmitAndPersistVerificationSubmission(any[Option[String]])(
         any[DataRequest[AnyContent]],
         any[HeaderCarrier],
         any[Messages]
@@ -91,6 +128,22 @@ class SubmissionSendingControllerSpec extends SpecBase with MockitoSugar {
       mockService.pollStatusAndPersist(
         any[UserAnswers],
         any[VerificationSubmissionDetails]
+      )(any[HeaderCarrier])
+    ).thenReturn(Future.successful(response))
+  }
+
+  private def mockPollResponseWithId(
+    mockService: VerificationService,
+    response: ChrisPollResponse
+  ): Unit = {
+    when(
+      mockService.isPollDue(any[VerificationSubmissionDetails], any[Int])
+    ).thenReturn(true)
+    when(
+      mockService.pollStatusAndPersist(
+        any[UserAnswers],
+        any[VerificationSubmissionDetails],
+        any[Option[String]]
       )(any[HeaderCarrier])
     ).thenReturn(Future.successful(response))
   }
@@ -171,6 +224,50 @@ class SubmissionSendingControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
+    "must redirect to the poll page with id when initial submission returns ACCEPTED" in {
+      val mockService = mock[VerificationService]
+
+      mockInitialSubmissionWithId(
+        mockService,
+        ChrisSubmissionResponse(
+          submissionId = "13602",
+          status = "ACCEPTED",
+          hmrcMarkGenerated = "hmrc-mark"
+        )
+      )
+
+      val application = applicationWith(mockService, userAnswersWithVerifyCisId)
+
+      running(application) {
+        val result =
+          route(application, FakeRequest(GET, onPageLoadWithIdRoute)).value
+
+        status(result) mustBe SEE_OTHER
+
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.SubmissionSendingController.onPollAndRedirectWithId(flowId).url
+      }
+    }
+
+    "must redirect to the poll page with id without creating again when nested submission details already exist" in {
+      val mockService = mock[VerificationService]
+      val application = applicationWith(mockService, userAnswersWithNestedSubmissionDetails)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPageLoadWithIdRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.SubmissionSendingController.onPollAndRedirectWithId(flowId).url
+
+        verify(mockService, never).createSubmitAndPersistVerificationSubmission(any[Option[String]])(
+          any[DataRequest[AnyContent]],
+          any[HeaderCarrier],
+          any[Messages]
+        )
+      }
+    }
+
     "must redirect to submitted page when initial submission returns SUBMITTED_NO_RECEIPT" in {
       val mockService = mock[VerificationService]
 
@@ -194,6 +291,33 @@ class SubmissionSendingControllerSpec extends SpecBase with MockitoSugar {
         redirectLocation(result).value mustBe
           controllers.verify.routes.VerificationRequestSubmittedController
             .onPageLoad()
+            .url
+      }
+    }
+
+    "must redirect to the submitted page with id when initial submission returns SUBMITTED_NO_RECEIPT" in {
+      val mockService = mock[VerificationService]
+
+      mockInitialSubmissionWithId(
+        mockService,
+        ChrisSubmissionResponse(
+          submissionId = "13602",
+          status = "SUBMITTED_NO_RECEIPT",
+          hmrcMarkGenerated = "hmrc-mark"
+        )
+      )
+
+      val application = applicationWith(mockService, userAnswersWithVerifyCisId)
+
+      running(application) {
+        val result =
+          route(application, FakeRequest(GET, onPageLoadWithIdRoute)).value
+
+        status(result) mustBe SEE_OTHER
+
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.VerificationRequestSubmittedController
+            .onPageLoadWithId(flowId)
             .url
       }
     }
@@ -424,6 +548,106 @@ class SubmissionSendingControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
+    "must restart from the newest verification batch when there is no open verification batch (reverify selections)" in {
+      val mockService = mock[VerificationService]
+      val ua          = emptyUserAnswers
+        .set(SelectSubcontractorsToReverifyPage, Set(SelectedSubcontractors("31001", "One")))
+        .success
+        .value
+
+      when(
+        mockService.createSubmitAndPersistVerificationSubmission(
+          any[DataRequest[AnyContent]],
+          any[HeaderCarrier],
+          any[Messages]
+        )
+      ).thenReturn(Future.failed(new MissingOpenVerificationBatchException))
+
+      val application = applicationWith(mockService, ua)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.NewestVerificationBatchController.onPageLoad().url
+      }
+    }
+
+    "must restart from the newest verification batch when there is no open verification batch (verify selections)" in {
+      val mockService = mock[VerificationService]
+      val ua          = emptyUserAnswers
+        .set(SelectSubcontractorPage, Set(SubcontractorViewModel("31001", "One")))
+        .success
+        .value
+
+      when(
+        mockService.createSubmitAndPersistVerificationSubmission(
+          any[DataRequest[AnyContent]],
+          any[HeaderCarrier],
+          any[Messages]
+        )
+      ).thenReturn(Future.failed(new MissingOpenVerificationBatchException))
+
+      val application = applicationWith(mockService, ua)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.NewestVerificationBatchController.onPageLoad().url
+      }
+    }
+
+    "must restart this tab from the newest verification batch for its cisId when that tab has no open verification batch" in {
+      val mockService = mock[VerificationService]
+      val ua          = userAnswersWithVerifyCisId
+        .set(SelectSubcontractorsToReverifyPage(flowId.toString), Set(SelectedSubcontractors("31001", "One")))
+        .success
+        .value
+
+      when(
+        mockService.createSubmitAndPersistVerificationSubmission(any[Option[String]])(
+          any[DataRequest[AnyContent]],
+          any[HeaderCarrier],
+          any[Messages]
+        )
+      ).thenReturn(Future.failed(new MissingOpenVerificationBatchException))
+
+      val application = applicationWith(mockService, ua)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPageLoadWithIdRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.NewestVerificationBatchController.onPageLoadStart("AB12").url
+      }
+    }
+
+    "must restart from the newest verification batch when there is no open verification batch and nothing is selected" in {
+      val mockService = mock[VerificationService]
+
+      when(
+        mockService.createSubmitAndPersistVerificationSubmission(
+          any[DataRequest[AnyContent]],
+          any[HeaderCarrier],
+          any[Messages]
+        )
+      ).thenReturn(Future.failed(new MissingOpenVerificationBatchException))
+
+      val application = applicationWith(mockService)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.NewestVerificationBatchController.onPageLoad().url
+      }
+    }
+
     "must redirect to recovery when service fails" in {
       val mockService = mock[VerificationService]
 
@@ -458,6 +682,7 @@ class SubmissionSendingControllerSpec extends SpecBase with MockitoSugar {
           Future.successful(
             Some(Redirect(controllers.routes.UnauthorisedOrganisationAffinityController.onPageLoad()))
           )
+        override def forVerifyJourney(flowId: UUID)                                       = this
         override protected def executionContext: ExecutionContext                         = scala.concurrent.ExecutionContext.Implicits.global
       }
 
@@ -975,6 +1200,117 @@ class SubmissionSendingControllerSpec extends SpecBase with MockitoSugar {
           any[UserAnswers],
           any[VerificationSubmissionDetails]
         )(any[HeaderCarrier])
+      }
+    }
+  }
+
+  "SubmissionSendingController.onPollAndRedirectWithId" - {
+
+    "must show the sending page when nested submission details exist and the first poll interval has not elapsed" in {
+      val mockService = mock[VerificationService]
+
+      when(
+        mockService.isPollDue(any[VerificationSubmissionDetails], any[Int])
+      ).thenReturn(false)
+
+      val application =
+        applicationWith(
+          mockService,
+          userAnswersWithNestedSubmissionDetails
+        )
+
+      running(application) {
+        val result =
+          route(application, FakeRequest(GET, onPollWithIdRoute)).value
+
+        status(result) mustBe OK
+        header("Refresh", result).value mustBe "10"
+
+        verify(mockService, never()).pollStatusAndPersist(
+          any[UserAnswers],
+          any[VerificationSubmissionDetails],
+          any[Option[String]]
+        )(any[HeaderCarrier])
+      }
+    }
+
+    "must redirect to recovery when nested submission details are missing" in {
+      val mockService = mock[VerificationService]
+      val application =
+        applicationWith(
+          mockService,
+          emptyUserAnswers.set(VerifyCisIdQuery(flowId.toString), "AB12").success.value
+        )
+
+      running(application) {
+        val result =
+          route(application, FakeRequest(GET, onPollWithIdRoute)).value
+
+        status(result) mustBe SEE_OTHER
+
+        redirectLocation(result).value mustBe
+          controllers.routes.JourneyRecoveryController
+            .onPageLoad()
+            .url
+      }
+    }
+
+    "must redirect to the submitted page with id when poll returns SUBMITTED" in {
+      val mockService = mock[VerificationService]
+
+      mockPollResponseWithId(
+        mockService,
+        pollResponse(SubmissionStatus.SUBMITTED)
+      )
+
+      val application =
+        applicationWith(
+          mockService,
+          userAnswersWithNestedSubmissionDetails
+        )
+
+      running(application) {
+        val result =
+          route(application, FakeRequest(GET, onPollWithIdRoute)).value
+
+        status(result) mustBe SEE_OTHER
+
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.VerificationRequestSubmittedController
+            .onPageLoadWithId(flowId)
+            .url
+      }
+    }
+
+    "must redirect to this tab's departmental error page when poll returns DEPARTMENTAL_ERROR" in {
+      val mockService = mock[VerificationService]
+      mockPollResponseWithId(mockService, pollResponse(SubmissionStatus.DEPARTMENTAL_ERROR))
+
+      val application =
+        applicationWith(mockService, userAnswersWithNestedSubmissionDetails)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPollWithIdRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.VerifyDepartmentalErrorController.onPageLoadWithId(flowId).url
+      }
+    }
+
+    "must redirect to this tab's send error page when poll returns SEND_ERROR" in {
+      val mockService = mock[VerificationService]
+      mockPollResponseWithId(mockService, pollResponse(SubmissionStatus.SEND_ERROR))
+
+      val application =
+        applicationWith(mockService, userAnswersWithNestedSubmissionDetails)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, onPollWithIdRoute)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe
+          controllers.verify.routes.VerifySendErrorController.onPageLoadWithId(flowId).url
       }
     }
   }

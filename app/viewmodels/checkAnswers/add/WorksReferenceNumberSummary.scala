@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers.add
 
-import models.{CheckMode, Mode, UserAnswers}
+import models.{CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.WorksReferenceNumberPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -26,15 +26,32 @@ import models.info.IndividualAnswers
 
 object WorksReferenceNumberSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(WorksReferenceNumberPage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
+
+    val worksReferenceNumberPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(WorksReferenceNumberPage(id, namespace))
+      case _                           => answers.get(WorksReferenceNumberPage)
+    }
+
+    worksReferenceNumberPage.map { answer =>
       SummaryListRowViewModel(
         key = "worksReferenceNumber.checkYourAnswersLabel",
         value = ValueViewModel(answer),
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            controllers.add.routes.WorksReferenceNumberController.onPageLoad(mode).url
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              controllers.add.routes.WorksReferenceNumberController.onPageLoad(mode),
+              flowId => controllers.add.routes.WorksReferenceNumberController.onPageLoadWithId(flowId, mode)
+            )
           )
             .withVisuallyHiddenText(messages("worksReferenceNumber.change.hidden"))
             .withAttribute("id" -> "works-reference-number")

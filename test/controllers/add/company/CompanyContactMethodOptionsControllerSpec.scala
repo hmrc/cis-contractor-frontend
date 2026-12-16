@@ -21,7 +21,9 @@ import controllers.routes
 import forms.add.company.CompanyContactMethodOptionsFormProvider
 import models.add.company.CompanyContactMethodOptions
 import models.contact.ContactMethodOptions
+import models.JourneyNamespace.AddSubcontractor
 import models.{CheckMode, NormalMode, UserAnswers}
+import models.requests.RequestUserType
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
@@ -406,13 +408,13 @@ class CompanyContactMethodOptionsControllerSpec extends SpecBase with WithFakeCi
       val id     = flowId.toString
 
       val minUaWithId = emptyUserAnswers
-        .set(queries.CisIdQuery(id), "AB12")
+        .set(queries.CisIdQuery(id, AddSubcontractor), "AB12")
         .success
         .value
-        .set(CompanyNamePage(id), companyName)
+        .set(CompanyNamePage(id, AddSubcontractor), companyName)
         .success
         .value
-        .set(AddCompanyContactMethodsYesNoPage(id), true)
+        .set(AddCompanyContactMethodsYesNoPage(id, AddSubcontractor), true)
         .success
         .value
 
@@ -440,8 +442,12 @@ class CompanyContactMethodOptionsControllerSpec extends SpecBase with WithFakeCi
             form,
             NormalMode,
             companyName,
-            controllers.add.company.routes.CompanyContactMethodOptionsController.onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+            controllers.add.company.routes.CompanyContactMethodOptionsController
+              .onSubmitWithId(flowId, NormalMode)
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
 
@@ -501,8 +507,12 @@ class CompanyContactMethodOptionsControllerSpec extends SpecBase with WithFakeCi
             boundForm,
             NormalMode,
             companyName,
-            controllers.add.company.routes.CompanyContactMethodOptionsController.onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+            controllers.add.company.routes.CompanyContactMethodOptionsController
+              .onSubmitWithId(flowId, NormalMode)
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
 

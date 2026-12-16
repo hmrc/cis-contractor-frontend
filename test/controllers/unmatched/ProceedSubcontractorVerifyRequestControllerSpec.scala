@@ -16,12 +16,13 @@
 
 package controllers.unmatched
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import controllers.unmatched.routes as unmatchedRoutes
 import forms.unmatched.ProceedSubcontractorVerifyRequestFormProvider
 import models.response.GetCurrentVerificationBatchResponse
 import models.{SubcontractorCurrentVerification, UserAnswers, VerificationBatchCurrentVerification, VerificationCurrentVerification}
+import models.requests.RequestUserType
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
@@ -31,7 +32,7 @@ import play.api.data.Form
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.VerificationService
 import uk.gov.hmrc.http.HeaderCarrier
@@ -39,7 +40,7 @@ import views.html.unmatched.ProceedSubcontractorVerifyRequestView
 
 import scala.concurrent.Future
 
-class ProceedSubcontractorVerifyRequestControllerSpec extends SpecBase with MockitoSugar {
+class ProceedSubcontractorVerifyRequestControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
 
   private val formProvider =
     new ProceedSubcontractorVerifyRequestFormProvider()
@@ -392,6 +393,68 @@ class ProceedSubcontractorVerifyRequestControllerSpec extends SpecBase with Mock
               .url
         }
       }
+
+      "must return OK for a GET with id and post back to the same id" in {
+        val flowId      = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val userAnswers = emptyUserAnswers
+          .set(CurrentVerificationBatchResponsePage(flowId.toString), currentBatchResponse)
+          .success
+          .value
+          .set(VerifyCisIdQuery(flowId.toString), "AB12")
+          .success
+          .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val request = FakeRequest(
+            GET,
+            unmatchedRoutes.ProceedSubcontractorVerifyRequestController.onPageLoadWithId(flowId, subcontractorId).url
+          )
+
+          val result = route(application, request).value
+          val view   = application.injector.instanceOf[ProceedSubcontractorVerifyRequestView]
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual view(
+            form,
+            subcontractorName,
+            subcontractorId,
+            Some(flowId)
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
+        }
+      }
+
+      "must redirect to the review page with id when the verification has already proceeded" in {
+        val flowId      = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val response    = currentBatchResponseWithProceed(Some("Y"))
+        val userAnswers = emptyUserAnswers
+          .set(CurrentVerificationBatchResponsePage(flowId.toString), response)
+          .success
+          .value
+          .set(VerifyCisIdQuery(flowId.toString), "AB12")
+          .success
+          .value
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+        running(application) {
+          val request = FakeRequest(
+            GET,
+            unmatchedRoutes.ProceedSubcontractorVerifyRequestController.onPageLoadWithId(flowId, subcontractorId).url
+          )
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.verify.routes.ReviewUnmatchedSubcontractorsController
+            .onPageLoadWithId(flowId)
+            .url
+        }
+      }
     }
 
     "onSubmit" - {
@@ -623,6 +686,38 @@ class ProceedSubcontractorVerifyRequestControllerSpec extends SpecBase with Mock
             routes.JourneyRecoveryController
               .onPageLoad()
               .url
+        }
+      }
+
+      "must redirect to the review page with id when the answer is No" in {
+        val flowId      = java.util.UUID.fromString("11111111-1111-1111-1111-111111111111")
+        val userAnswers = emptyUserAnswers
+          .set(CurrentVerificationBatchResponsePage(flowId.toString), currentBatchResponse)
+          .success
+          .value
+          .set(VerifyCisIdQuery(flowId.toString), "AB12")
+          .success
+          .value
+
+        val mockSessionRepository = mock[SessionRepository]
+        when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
+
+        val application = applicationBuilder(userAnswers = Some(userAnswers))
+          .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
+          .build()
+
+        running(application) {
+          val request = FakeRequest(
+            POST,
+            unmatchedRoutes.ProceedSubcontractorVerifyRequestController.onSubmitWithId(flowId, subcontractorId).url
+          ).withFormUrlEncodedBody("value" -> "false")
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.verify.routes.ReviewUnmatchedSubcontractorsController
+            .onPageLoadWithId(flowId)
+            .url
         }
       }
     }

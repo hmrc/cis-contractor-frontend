@@ -17,6 +17,7 @@
 package pages.verify
 
 import pages.behaviours.PageBehaviours
+import play.api.libs.json.JsPath
 
 class VerifyYourSubcontractorsYesNoPageSpec extends PageBehaviours {
 
@@ -27,5 +28,21 @@ class VerifyYourSubcontractorsYesNoPageSpec extends PageBehaviours {
     beSettable[Boolean](VerifyYourSubcontractorsYesNoPage)
 
     beRemovable[Boolean](VerifyYourSubcontractorsYesNoPage)
+  }
+
+  "must have the correct scoped path and string representation" in {
+    val page = VerifyYourSubcontractorsYesNoPage("uuid-1")
+
+    page.path mustBe (JsPath \ "verify" \ "uuid-1" \ "verifyYourSubcontractors")
+    page.toString mustBe "verifyYourSubcontractors"
+  }
+
+  "must store and retrieve the answer within the scoped journey" in {
+    val ua = emptyUserAnswers
+      .setOrException(VerifyYourSubcontractorsYesNoPage("uuid-1"), true)
+
+    ua.get(VerifyYourSubcontractorsYesNoPage("uuid-1")) mustBe Some(true)
+    ua.get(VerifyYourSubcontractorsYesNoPage("uuid-2")) mustBe None
+    ua.get(VerifyYourSubcontractorsYesNoPage) mustBe None
   }
 }

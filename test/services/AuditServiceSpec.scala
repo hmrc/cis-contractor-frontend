@@ -23,9 +23,10 @@ import models.address.{Address, Country}
 import models.audit.AuthFailureAuditEventModel
 import models.amend.OriginalIndividualAnswers
 import models.contact.ContactMethodOptions
+import models.JourneyNamespace.*
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.{reset, verify, when}
+import org.mockito.Mockito.*
 import org.scalatest.BeforeAndAfterEach
 import org.scalatestplus.mockito.MockitoSugar
 import pages.add.*
@@ -230,17 +231,17 @@ class AuditServiceSpec
         .set(CisIdQuery, "ROOT")
         .success
         .value
-        .set(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Limitedcompany)
+        .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Limitedcompany)
         .success
         .value
-        .set(CompanyNamePage(id), "Nested Company")
+        .set(CompanyNamePage(id, AddSubcontractor), "Nested Company")
         .success
         .value
-        .set(CisIdQuery(id), "AB12")
+        .set(CisIdQuery(id, AddSubcontractor), "AB12")
         .success
         .value
 
-      service.addSubcontractorEvent(ua, Some(id))
+      service.addSubcontractorEvent(ua, id)
 
       val detail = captureDetail()
       (detail \ "typeOfSubcontractor").as[String] mustBe "company"
@@ -276,17 +277,17 @@ class AuditServiceSpec
         .set(CisIdQuery, "ROOT")
         .success
         .value
-        .set(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Partnership)
+        .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Partnership)
         .success
         .value
-        .set(PartnershipNamePage(id), "Nested Partnership")
+        .set(PartnershipNamePage(id, AddSubcontractor), "Nested Partnership")
         .success
         .value
-        .set(CisIdQuery(id), "AB12")
+        .set(CisIdQuery(id, AddSubcontractor), "AB12")
         .success
         .value
 
-      service.addSubcontractorEvent(ua, Some(id))
+      service.addSubcontractorEvent(ua, id)
 
       val detail = captureDetail()
       (detail \ "typeOfSubcontractor").as[String] mustBe "partnership"
@@ -322,17 +323,17 @@ class AuditServiceSpec
         .set(CisIdQuery, "ROOT")
         .success
         .value
-        .set(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Trust)
+        .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Trust)
         .success
         .value
-        .set(TrustNamePage(id), "Nested Trust")
+        .set(TrustNamePage(id, AddSubcontractor), "Nested Trust")
         .success
         .value
-        .set(CisIdQuery(id), "AB12")
+        .set(CisIdQuery(id, AddSubcontractor), "AB12")
         .success
         .value
 
-      service.addSubcontractorEvent(ua, Some(id))
+      service.addSubcontractorEvent(ua, id)
 
       val detail = captureDetail()
       (detail \ "typeOfSubcontractor").as[String] mustBe "trust"
@@ -455,6 +456,85 @@ class AuditServiceSpec
 
       val detail = captureDetail()
       (detail \ "typeOfSubcontractor").as[String] mustBe "trust"
+    }
+  }
+
+  ".amendSubcontractorEvent with a scoped amendment" - {
+
+    val amendId = "amend-flow"
+
+    Seq[(TypeOfSubcontractor, pages.QuestionPage[String], String)](
+      (
+        TypeOfSubcontractor.Individualorsoletrader,
+        TradingNameOfSubcontractorPage(amendId, AmendSubcontractor),
+        "tradingNameOfSubcontractor"
+      ),
+      (
+        TypeOfSubcontractor.Limitedcompany,
+        CompanyNamePage(amendId, AmendSubcontractor),
+        "companyName"
+      ),
+      (
+        TypeOfSubcontractor.Partnership,
+        PartnershipNamePage(amendId, AmendSubcontractor),
+        "partnershipName"
+      ),
+      (
+        TypeOfSubcontractor.Trust,
+        TrustNamePage(amendId, AmendSubcontractor),
+        "trustName"
+      )
+    ).foreach { case (subcontractorType, namePage, detailField) =>
+      s"must audit the scoped $subcontractorType rather than legacy answers" in {
+
+        val ua = (for {
+          ua <- emptyUserAnswers.set(
+                  TypeOfSubcontractorPage,
+                  TypeOfSubcontractor.Limitedcompany
+                )
+          ua <- ua.set(CisIdQuery, "legacy-cis")
+          ua <- ua.set(AmendSubbieResourceRefQuery, 1001L)
+          ua <- ua.set(CompanyNamePage, "Legacy company")
+          ua <- ua.set(
+                  TypeOfSubcontractorPage(amendId, AmendSubcontractor),
+                  subcontractorType
+                )
+          ua <- ua.set(
+                  CisIdQuery(amendId, AmendSubcontractor),
+                  "scoped-cis"
+                )
+          ua <- ua.set(
+                  AmendSubbieResourceRefQuery(amendId, AmendSubcontractor),
+                  2002L
+                )
+          ua <- ua.set(namePage, "Scoped name")
+        } yield ua).success.value
+
+        service.amendSubcontractorEvent(ua, amendId)
+
+        val detail = captureDetail()
+
+        (detail \ "cisId").as[String] mustBe "scoped-cis"
+        (detail \ "subcontractorResourceRef").as[Long] mustBe 2002L
+        (detail \ "typeOfSubcontractor").as[String] mustBe subcontractorType.toString
+        (detail \ "updatedDetails" \ detailField).as[String] mustBe "Scoped name"
+      }
+    }
+
+    "must not fall back to the legacy subcontractor type" in {
+
+      val ua = emptyUserAnswers
+        .set(TypeOfSubcontractorPage, TypeOfSubcontractor.Limitedcompany)
+        .success
+        .value
+
+      intercept[IllegalStateException] {
+        service.amendSubcontractorEvent(ua, amendId)
+      }.getMessage must include(
+        "TypeOfSubcontractorPage not found in scoped session data"
+      )
+
+      verifyNoInteractions(mockAuditConnector)
     }
   }
 }

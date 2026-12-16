@@ -34,8 +34,7 @@
     appConfig: FrontendAppConfig
 )
 
-@(viewModel: ReviewInsufficientInfoViewModel)(implicit request: Request[_], messages: Messages)
-
+@(viewModel: ReviewInsufficientInfoViewModel,formAction: Option[Call] = None)(implicit request: Request[_], messages: Messages)
 @nameLink(vm: LinkViewModel, name: String) = {
     @link(
         linkText = name,
@@ -124,7 +123,9 @@
     }
 
     @if(viewModel.allReady) {
-    @formHelper(action = controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onSubmit()) {
+        @formHelper(
+            action = formAction.getOrElse(controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onSubmit())
+        ) {
             @govukButton(Button(
                 content = Text(messages("site.continue"))
             ))

@@ -17,6 +17,7 @@
 package controllers.helpers
 
 import controllers.amend.AmendControllerUtils.{setOptional, shouldShowVerificationDetails}
+import models.JourneyNamespace.AmendSubcontractor
 import models.TypeOfSubcontractor.{Individualorsoletrader, Limitedcompany, Partnership, Trust}
 import models.UserAnswers
 import models.add.{IndividualContactMethodOptions, IndividualNamesOptions, SubcontractorName}
@@ -43,7 +44,8 @@ object AmendSubcontractorPopulator {
     def populate(
       userAnswers: UserAnswers,
       cisId: String,
-      subcontractor: SubcontractorResponse
+      subcontractor: SubcontractorResponse,
+      subJourneyId: Option[String] = None
     ): Try[UserAnswers] = {
       val address    = SubcontractorPopulatorUtils.toAddress(subcontractor)
       val methods    = SubcontractorPopulatorUtils.contactMethods(subcontractor)
@@ -64,31 +66,94 @@ object AmendSubcontractorPopulator {
         name = name
       )
 
-      for {
-        updated <- userAnswers.set(TypeOfSubcontractorPage, Individualorsoletrader)
-        updated <- updated.set(IndividualNamesOptionsPage, individualNamesOptions)
-        updated <- setOptional(updated, TradingNameOfSubcontractorPage, subcontractor.tradingName)
-        updated <- setOptional(updated, SubcontractorNamePage, name)
-        updated <- updated.set(SubAddressYesNoPage, hasAddress)
-        updated <- setOptional(updated, AddressOfSubcontractorPage, address)
-        updated <- updated.set(AddIndividualContactMethodsYesNoPage, methods.nonEmpty)
-        updated <- if (methods.nonEmpty) { updated.set(IndividualContactMethodOptionsPage, methods) }
-                   else { Try(updated) }
-        updated <- setOptional(updated, IndividualEmailAddressPage, subcontractor.emailAddress)
-        updated <- setOptional(updated, IndividualPhoneNumberPage, subcontractor.phoneNumber)
-        updated <- setOptional(updated, IndividualMobileNumberPage, subcontractor.mobilePhoneNumber)
-        updated <- updated.set(OriginalSubcontractorQuery, subcontractor)
-        updated <- setOptionalQuery(updated, AmendSubbieResourceRefQuery, subcontractor.subbieResourceRef)
-        updated <- updated.set(UniqueTaxpayerReferenceYesNoPage, subcontractor.utr.isDefined)
-        updated <- setOptional(updated, SubcontractorsUniqueTaxpayerReferencePage, subcontractor.utr)
-        updated <- updated.set(NationalInsuranceNumberYesNoPage, subcontractor.nino.isDefined)
-        updated <- setOptional(updated, SubNationalInsuranceNumberPage, subcontractor.nino)
-        updated <- updated.set(WorksReferenceNumberYesNoPage, subcontractor.worksReferenceNumber.isDefined)
-        updated <- setOptional(updated, WorksReferenceNumberPage, subcontractor.worksReferenceNumber)
-        updated <- updated.set(ShowVerificationDetailsPage, shouldShowVerificationDetails(subcontractor))
-        updated <- updated.set(CisIdQuery, cisId)
-        updated <- updated.set(OriginalIndividualAnswersQuery, original)
-      } yield updated
+      subJourneyId match {
+        case Some(id) =>
+          for {
+            updated <- userAnswers.set(
+                         TypeOfSubcontractorPage(id, AmendSubcontractor),
+                         Individualorsoletrader
+                       )
+            updated <- updated.set(IndividualNamesOptionsPage(id, AmendSubcontractor), individualNamesOptions)
+            updated <-
+              setOptional(updated, TradingNameOfSubcontractorPage(id, AmendSubcontractor), subcontractor.tradingName)
+            updated <- setOptional(updated, SubcontractorNamePage(id, AmendSubcontractor), name)
+            updated <- updated.set(SubAddressYesNoPage(id, AmendSubcontractor), hasAddress)
+            updated <- setOptional(updated, AddressOfSubcontractorPage(id, AmendSubcontractor), address)
+            updated <- updated.set(AddIndividualContactMethodsYesNoPage(id, AmendSubcontractor), methods.nonEmpty)
+            updated <- if (methods.nonEmpty) {
+                         updated.set(IndividualContactMethodOptionsPage(id, AmendSubcontractor), methods)
+                       } else {
+                         Try(updated)
+                       }
+            updated <-
+              setOptional(updated, IndividualEmailAddressPage(id, AmendSubcontractor), subcontractor.emailAddress)
+            updated <-
+              setOptional(updated, IndividualPhoneNumberPage(id, AmendSubcontractor), subcontractor.phoneNumber)
+            updated <-
+              setOptional(updated, IndividualMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
+            updated <- updated.set(
+                         OriginalSubcontractorQuery(id, AmendSubcontractor),
+                         subcontractor
+                       )
+            updated <- setOptionalQuery(
+                         updated,
+                         AmendSubbieResourceRefQuery(id, AmendSubcontractor),
+                         subcontractor.subbieResourceRef
+                       )
+            updated <-
+              updated.set(UniqueTaxpayerReferenceYesNoPage(id, AmendSubcontractor), subcontractor.utr.isDefined)
+            updated <-
+              setOptional(updated, SubcontractorsUniqueTaxpayerReferencePage(id, AmendSubcontractor), subcontractor.utr)
+            updated <-
+              updated.set(NationalInsuranceNumberYesNoPage(id, AmendSubcontractor), subcontractor.nino.isDefined)
+            updated <- setOptional(updated, SubNationalInsuranceNumberPage(id, AmendSubcontractor), subcontractor.nino)
+            updated <- updated.set(
+                         WorksReferenceNumberYesNoPage(id, AmendSubcontractor),
+                         subcontractor.worksReferenceNumber.isDefined
+                       )
+            updated <-
+              setOptional(updated, WorksReferenceNumberPage(id, AmendSubcontractor), subcontractor.worksReferenceNumber)
+            updated <- updated.set(
+                         ShowVerificationDetailsPage(id, AmendSubcontractor),
+                         shouldShowVerificationDetails(subcontractor)
+                       )
+            updated <- updated.set(
+                         CisIdQuery(id, AmendSubcontractor),
+                         cisId
+                       )
+            updated <-
+              updated.set(OriginalIndividualAnswersQuery(id, AmendSubcontractor), original)
+          } yield updated
+        case None     =>
+          for {
+            updated <- userAnswers.set(TypeOfSubcontractorPage, Individualorsoletrader)
+            updated <- updated.set(IndividualNamesOptionsPage, individualNamesOptions)
+            updated <- setOptional(updated, TradingNameOfSubcontractorPage, subcontractor.tradingName)
+            updated <- setOptional(updated, SubcontractorNamePage, name)
+            updated <- updated.set(SubAddressYesNoPage, hasAddress)
+            updated <- setOptional(updated, AddressOfSubcontractorPage, address)
+            updated <- updated.set(AddIndividualContactMethodsYesNoPage, methods.nonEmpty)
+            updated <- if (methods.nonEmpty) {
+                         updated.set(IndividualContactMethodOptionsPage, methods)
+                       } else {
+                         Try(updated)
+                       }
+            updated <- setOptional(updated, IndividualEmailAddressPage, subcontractor.emailAddress)
+            updated <- setOptional(updated, IndividualPhoneNumberPage, subcontractor.phoneNumber)
+            updated <- setOptional(updated, IndividualMobileNumberPage, subcontractor.mobilePhoneNumber)
+            updated <- updated.set(OriginalSubcontractorQuery, subcontractor)
+            updated <- setOptionalQuery(updated, AmendSubbieResourceRefQuery, subcontractor.subbieResourceRef)
+            updated <- updated.set(UniqueTaxpayerReferenceYesNoPage, subcontractor.utr.isDefined)
+            updated <- setOptional(updated, SubcontractorsUniqueTaxpayerReferencePage, subcontractor.utr)
+            updated <- updated.set(NationalInsuranceNumberYesNoPage, subcontractor.nino.isDefined)
+            updated <- setOptional(updated, SubNationalInsuranceNumberPage, subcontractor.nino)
+            updated <- updated.set(WorksReferenceNumberYesNoPage, subcontractor.worksReferenceNumber.isDefined)
+            updated <- setOptional(updated, WorksReferenceNumberPage, subcontractor.worksReferenceNumber)
+            updated <- updated.set(ShowVerificationDetailsPage, shouldShowVerificationDetails(subcontractor))
+            updated <- updated.set(CisIdQuery, cisId)
+            updated <- updated.set(OriginalIndividualAnswersQuery, original)
+          } yield updated
+      }
     }
 
     private def originalAnswers(
@@ -123,7 +188,8 @@ object AmendSubcontractorPopulator {
     def populate(
       userAnswers: UserAnswers,
       cisId: String,
-      subcontractor: SubcontractorResponse
+      subcontractor: SubcontractorResponse,
+      subJourneyId: Option[String] = None
     ): Try[UserAnswers] = {
 
       val address    = SubcontractorPopulatorUtils.toAddress(subcontractor)
@@ -136,39 +202,86 @@ object AmendSubcontractorPopulator {
           address = address,
           methods = methods
         )
-
-      for {
-        updated <- userAnswers.set(TypeOfSubcontractorPage, Limitedcompany)
-        updated <- setOptional(updated, CompanyNamePage, subcontractor.tradingName)
-        updated <- updated.set(CompanyAddressYesNoPage, hasAddress)
-        updated <- setOptional(updated, CompanyAddressPage, address)
-        updated <- updated.set(AddCompanyContactMethodsYesNoPage, methods.nonEmpty)
-        updated <- if (methods.nonEmpty) updated.set(CompanyContactMethodOptionsPage, methods) else Try(updated)
-        updated <- setOptional(updated, CompanyEmailAddressPage, subcontractor.emailAddress)
-        updated <- setOptional(updated, CompanyPhoneNumberPage, subcontractor.phoneNumber)
-        updated <- setOptional(updated, CompanyMobileNumberPage, subcontractor.mobilePhoneNumber)
-        updated <- updated.set(CompanyUtrYesNoPage, subcontractor.utr.isDefined)
-        updated <- updated.set(OriginalSubcontractorQuery, subcontractor)
-        updated <- setOptionalQuery(updated, AmendSubbieResourceRefQuery, subcontractor.subbieResourceRef)
-        updated <- setOptional(updated, CompanyUtrPage, subcontractor.utr)
-        updated <- updated.set(CompanyCrnYesNoPage, subcontractor.crn.isDefined)
-        updated <- setOptional(updated, CompanyCrnPage, subcontractor.crn)
-        updated <- updated.set(
-                     CompanyWorksReferenceYesNoPage,
-                     subcontractor.worksReferenceNumber.isDefined
-                   )
-        updated <- setOptional(
-                     updated,
-                     CompanyWorksReferencePage,
-                     subcontractor.worksReferenceNumber
-                   )
-        updated <- updated.set(
-                     ShowVerificationDetailsPage,
-                     shouldShowVerificationDetails(subcontractor)
-                   )
-        updated <- updated.set(CisIdQuery, cisId)
-        updated <- updated.set(OriginalCompanyAnswersQuery, original)
-      } yield updated
+      subJourneyId match {
+        case Some(id) =>
+          for {
+            updated <- userAnswers.set(TypeOfSubcontractorPage(id, AmendSubcontractor), Limitedcompany)
+            updated <- setOptional(updated, CompanyNamePage(id, AmendSubcontractor), subcontractor.tradingName)
+            updated <- updated.set(CompanyAddressYesNoPage(id, AmendSubcontractor), hasAddress)
+            updated <- setOptional(updated, CompanyAddressPage(id, AmendSubcontractor), address)
+            updated <- updated.set(AddCompanyContactMethodsYesNoPage(id, AmendSubcontractor), methods.nonEmpty)
+            updated <- if (methods.nonEmpty)
+                         updated.set(CompanyContactMethodOptionsPage(id, AmendSubcontractor), methods)
+                       else Try(updated)
+            updated <- setOptional(updated, CompanyEmailAddressPage(id, AmendSubcontractor), subcontractor.emailAddress)
+            updated <- setOptional(updated, CompanyPhoneNumberPage(id, AmendSubcontractor), subcontractor.phoneNumber)
+            updated <-
+              setOptional(updated, CompanyMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
+            updated <- updated.set(CompanyUtrYesNoPage(id, AmendSubcontractor), subcontractor.utr.isDefined)
+            updated <- updated.set(
+                         OriginalSubcontractorQuery(id, AmendSubcontractor),
+                         subcontractor
+                       )
+            updated <- setOptionalQuery(
+                         updated,
+                         AmendSubbieResourceRefQuery(id, AmendSubcontractor),
+                         subcontractor.subbieResourceRef
+                       )
+            updated <- setOptional(updated, CompanyUtrPage(id, AmendSubcontractor), subcontractor.utr)
+            updated <- updated.set(CompanyCrnYesNoPage(id, AmendSubcontractor), subcontractor.crn.isDefined)
+            updated <- setOptional(updated, CompanyCrnPage(id, AmendSubcontractor), subcontractor.crn)
+            updated <- updated.set(
+                         CompanyWorksReferenceYesNoPage(id, AmendSubcontractor),
+                         subcontractor.worksReferenceNumber.isDefined
+                       )
+            updated <- setOptional(
+                         updated,
+                         CompanyWorksReferencePage(id, AmendSubcontractor),
+                         subcontractor.worksReferenceNumber
+                       )
+            updated <- updated.set(
+                         ShowVerificationDetailsPage(id, AmendSubcontractor),
+                         shouldShowVerificationDetails(subcontractor)
+                       )
+            updated <-
+              updated.set(CisIdQuery(id, AmendSubcontractor), cisId)
+            updated <-
+              updated.set(OriginalCompanyAnswersQuery(id, AmendSubcontractor), original)
+          } yield updated
+        case None     =>
+          for {
+            updated <- userAnswers.set(TypeOfSubcontractorPage, Limitedcompany)
+            updated <- setOptional(updated, CompanyNamePage, subcontractor.tradingName)
+            updated <- updated.set(CompanyAddressYesNoPage, hasAddress)
+            updated <- setOptional(updated, CompanyAddressPage, address)
+            updated <- updated.set(AddCompanyContactMethodsYesNoPage, methods.nonEmpty)
+            updated <- if (methods.nonEmpty) updated.set(CompanyContactMethodOptionsPage, methods) else Try(updated)
+            updated <- setOptional(updated, CompanyEmailAddressPage, subcontractor.emailAddress)
+            updated <- setOptional(updated, CompanyPhoneNumberPage, subcontractor.phoneNumber)
+            updated <- setOptional(updated, CompanyMobileNumberPage, subcontractor.mobilePhoneNumber)
+            updated <- updated.set(CompanyUtrYesNoPage, subcontractor.utr.isDefined)
+            updated <- updated.set(OriginalSubcontractorQuery, subcontractor)
+            updated <- setOptionalQuery(updated, AmendSubbieResourceRefQuery, subcontractor.subbieResourceRef)
+            updated <- setOptional(updated, CompanyUtrPage, subcontractor.utr)
+            updated <- updated.set(CompanyCrnYesNoPage, subcontractor.crn.isDefined)
+            updated <- setOptional(updated, CompanyCrnPage, subcontractor.crn)
+            updated <- updated.set(
+                         CompanyWorksReferenceYesNoPage,
+                         subcontractor.worksReferenceNumber.isDefined
+                       )
+            updated <- setOptional(
+                         updated,
+                         CompanyWorksReferencePage,
+                         subcontractor.worksReferenceNumber
+                       )
+            updated <- updated.set(
+                         ShowVerificationDetailsPage,
+                         shouldShowVerificationDetails(subcontractor)
+                       )
+            updated <- updated.set(CisIdQuery, cisId)
+            updated <- updated.set(OriginalCompanyAnswersQuery, original)
+          } yield updated
+      }
     }
 
     private def originalAnswers(
@@ -200,7 +313,8 @@ object AmendSubcontractorPopulator {
     def populate(
       userAnswers: UserAnswers,
       cisId: String,
-      subcontractor: SubcontractorResponse
+      subcontractor: SubcontractorResponse,
+      subJourneyId: Option[String] = None
     ): Try[UserAnswers] = {
 
       val address    = SubcontractorPopulatorUtils.toAddress(subcontractor)
@@ -218,30 +332,70 @@ object AmendSubcontractorPopulator {
         methods = methods,
         trustName = trustName
       )
-
-      for {
-        updated <- userAnswers.set(TypeOfSubcontractorPage, Trust)
-        updated <- setOptional(updated, TrustNamePage, trustName)
-        updated <- updated.set(TrustAddressYesNoPage, hasAddress)
-        updated <- setOptional(updated, TrustAddressPage, address)
-        updated <- updated.set(AddTrustContactMethodsYesNoPage, methods.nonEmpty)
-        updated <- if (methods.nonEmpty) updated.set(TrustContactMethodOptionsPage, methods) else Try(updated)
-        updated <- setOptional(updated, TrustEmailAddressPage, subcontractor.emailAddress)
-        updated <- setOptional(updated, TrustPhoneNumberPage, subcontractor.phoneNumber)
-        updated <- setOptional(updated, TrustMobileNumberPage, subcontractor.mobilePhoneNumber)
-        updated <- updated.set(OriginalSubcontractorQuery, subcontractor)
-        updated <- setOptionalQuery(updated, AmendSubbieResourceRefQuery, subcontractor.subbieResourceRef)
-        updated <- updated.set(TrustUtrYesNoPage, subcontractor.utr.isDefined)
-        updated <- setOptional(updated, TrustUtrPage, subcontractor.utr)
-        updated <- updated.set(TrustWorksReferenceYesNoPage, subcontractor.worksReferenceNumber.isDefined)
-        updated <- setOptional(updated, TrustWorksReferencePage, subcontractor.worksReferenceNumber)
-        updated <- updated.set(
-                     ShowVerificationDetailsPage,
-                     shouldShowVerificationDetails(subcontractor)
-                   )
-        updated <- updated.set(CisIdQuery, cisId)
-        updated <- updated.set(OriginalTrustAnswersQuery, original)
-      } yield updated
+      subJourneyId match {
+        case Some(id) =>
+          for {
+            updated <- userAnswers.set(TypeOfSubcontractorPage(id, AmendSubcontractor), Trust)
+            updated <- setOptional(updated, TrustNamePage(id, AmendSubcontractor), trustName)
+            updated <- updated.set(TrustAddressYesNoPage(id, AmendSubcontractor), hasAddress)
+            updated <- setOptional(updated, TrustAddressPage(id, AmendSubcontractor), address)
+            updated <- updated.set(AddTrustContactMethodsYesNoPage(id, AmendSubcontractor), methods.nonEmpty)
+            updated <- if (methods.nonEmpty) updated.set(TrustContactMethodOptionsPage(id, AmendSubcontractor), methods)
+                       else Try(updated)
+            updated <- setOptional(updated, TrustEmailAddressPage(id, AmendSubcontractor), subcontractor.emailAddress)
+            updated <- setOptional(updated, TrustPhoneNumberPage(id, AmendSubcontractor), subcontractor.phoneNumber)
+            updated <-
+              setOptional(updated, TrustMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
+            updated <- updated.set(
+                         OriginalSubcontractorQuery(id, AmendSubcontractor),
+                         subcontractor
+                       )
+            updated <- setOptionalQuery(
+                         updated,
+                         AmendSubbieResourceRefQuery(id, AmendSubcontractor),
+                         subcontractor.subbieResourceRef
+                       )
+            updated <- updated.set(TrustUtrYesNoPage(id, AmendSubcontractor), subcontractor.utr.isDefined)
+            updated <- setOptional(updated, TrustUtrPage(id, AmendSubcontractor), subcontractor.utr)
+            updated <- updated.set(
+                         TrustWorksReferenceYesNoPage(id, AmendSubcontractor),
+                         subcontractor.worksReferenceNumber.isDefined
+                       )
+            updated <-
+              setOptional(updated, TrustWorksReferencePage(id, AmendSubcontractor), subcontractor.worksReferenceNumber)
+            updated <- updated.set(
+                         ShowVerificationDetailsPage(id, AmendSubcontractor),
+                         shouldShowVerificationDetails(subcontractor)
+                       )
+            updated <- updated.set(CisIdQuery(id, AmendSubcontractor), cisId)
+            updated <-
+              updated.set(OriginalTrustAnswersQuery(id, AmendSubcontractor), original)
+          } yield updated
+        case none     =>
+          for {
+            updated <- userAnswers.set(TypeOfSubcontractorPage, Trust)
+            updated <- setOptional(updated, TrustNamePage, trustName)
+            updated <- updated.set(TrustAddressYesNoPage, hasAddress)
+            updated <- setOptional(updated, TrustAddressPage, address)
+            updated <- updated.set(AddTrustContactMethodsYesNoPage, methods.nonEmpty)
+            updated <- if (methods.nonEmpty) updated.set(TrustContactMethodOptionsPage, methods) else Try(updated)
+            updated <- setOptional(updated, TrustEmailAddressPage, subcontractor.emailAddress)
+            updated <- setOptional(updated, TrustPhoneNumberPage, subcontractor.phoneNumber)
+            updated <- setOptional(updated, TrustMobileNumberPage, subcontractor.mobilePhoneNumber)
+            updated <- updated.set(OriginalSubcontractorQuery, subcontractor)
+            updated <- setOptionalQuery(updated, AmendSubbieResourceRefQuery, subcontractor.subbieResourceRef)
+            updated <- updated.set(TrustUtrYesNoPage, subcontractor.utr.isDefined)
+            updated <- setOptional(updated, TrustUtrPage, subcontractor.utr)
+            updated <- updated.set(TrustWorksReferenceYesNoPage, subcontractor.worksReferenceNumber.isDefined)
+            updated <- setOptional(updated, TrustWorksReferencePage, subcontractor.worksReferenceNumber)
+            updated <- updated.set(
+                         ShowVerificationDetailsPage,
+                         shouldShowVerificationDetails(subcontractor)
+                       )
+            updated <- updated.set(CisIdQuery, cisId)
+            updated <- updated.set(OriginalTrustAnswersQuery, original)
+          } yield updated
+      }
     }
 
     private def originalAnswers(
@@ -271,7 +425,8 @@ object AmendSubcontractorPopulator {
     def populate(
       userAnswers: UserAnswers,
       cisId: String,
-      subcontractor: SubcontractorResponse
+      subcontractor: SubcontractorResponse,
+      subJourneyId: Option[String] = None
     ): Try[UserAnswers] = {
       val address              = SubcontractorPopulatorUtils.toAddress(subcontractor)
       val hasAddress           = SubcontractorPopulatorUtils.addressFieldsExist(subcontractor)
@@ -287,37 +442,110 @@ object AmendSubcontractorPopulator {
         nominatedPartnerName = nominatedPartnerName
       )
 
-      for {
-        updated <- userAnswers.set(TypeOfSubcontractorPage, Partnership)
-        updated <- setOptional(updated, PartnershipNamePage, partnershipName)
-        updated <- updated.set(PartnershipAddressYesNoPage, hasAddress)
-        updated <- setOptional(updated, PartnershipAddressPage, address)
-        updated <- updated.set(AddPartnershipContactMethodsYesNoPage, methods.nonEmpty)
-        updated <- if (methods.nonEmpty) updated.set(PartnershipContactMethodOptionsPage, methods) else Try(updated)
-        updated <- setOptional(updated, PartnershipEmailAddressPage, subcontractor.emailAddress)
-        updated <- setOptional(updated, PartnershipPhoneNumberPage, subcontractor.phoneNumber)
-        updated <- setOptional(updated, PartnershipMobileNumberPage, subcontractor.mobilePhoneNumber)
-        updated <- updated.set(PartnershipHasUtrYesNoPage, subcontractor.utr.isDefined)
-        updated <- setOptional(updated, PartnershipUniqueTaxpayerReferencePage, subcontractor.utr)
-        updated <- setOptional(
-                     updated,
-                     PartnershipNominatedPartnerNamePage,
-                     nominatedPartnerName
-                   )
-        updated <- updated.set(PartnershipNominatedPartnerUtrYesNoPage, subcontractor.partnerUtr.isDefined)
-        updated <- setOptional(updated, PartnershipNominatedPartnerUtrPage, subcontractor.partnerUtr)
-        updated <- updated.set(ShowVerificationDetailsPage, shouldShowVerificationDetails(subcontractor))
-        updated <- updated.set(PartnershipNominatedPartnerNinoYesNoPage, subcontractor.nino.isDefined)
-        updated <- setOptional(updated, PartnershipNominatedPartnerNinoPage, subcontractor.nino)
-        updated <- updated.set(PartnershipNominatedPartnerCrnYesNoPage, subcontractor.crn.isDefined)
-        updated <- setOptional(updated, PartnershipNominatedPartnerCrnPage, subcontractor.crn)
-        updated <- updated.set(OriginalSubcontractorQuery, subcontractor)
-        updated <- setOptionalQuery(updated, AmendSubbieResourceRefQuery, subcontractor.subbieResourceRef)
-        updated <- updated.set(PartnershipWorksReferenceNumberYesNoPage, subcontractor.worksReferenceNumber.isDefined)
-        updated <- setOptional(updated, PartnershipWorksReferenceNumberPage, subcontractor.worksReferenceNumber)
-        updated <- updated.set(CisIdQuery, cisId)
-        updated <- updated.set(OriginalPartnershipAnswersQuery, original)
-      } yield updated
+      subJourneyId match {
+        case Some(id) =>
+          for {
+            updated <- userAnswers.set(TypeOfSubcontractorPage(id, AmendSubcontractor), Partnership)
+            updated <- setOptional(updated, PartnershipNamePage(id, AmendSubcontractor), partnershipName)
+            updated <- updated.set(PartnershipAddressYesNoPage(id, AmendSubcontractor), hasAddress)
+            updated <- setOptional(updated, PartnershipAddressPage(id, AmendSubcontractor), address)
+            updated <- updated.set(AddPartnershipContactMethodsYesNoPage(id, AmendSubcontractor), methods.nonEmpty)
+            updated <-
+              if (methods.nonEmpty) updated.set(PartnershipContactMethodOptionsPage(id, AmendSubcontractor), methods)
+              else Try(updated)
+            updated <-
+              setOptional(updated, PartnershipEmailAddressPage(id, AmendSubcontractor), subcontractor.emailAddress)
+            updated <-
+              setOptional(updated, PartnershipPhoneNumberPage(id, AmendSubcontractor), subcontractor.phoneNumber)
+            updated <-
+              setOptional(updated, PartnershipMobileNumberPage(id, AmendSubcontractor), subcontractor.mobilePhoneNumber)
+            updated <- updated.set(PartnershipHasUtrYesNoPage(id, AmendSubcontractor), subcontractor.utr.isDefined)
+            updated <-
+              setOptional(updated, PartnershipUniqueTaxpayerReferencePage(id, AmendSubcontractor), subcontractor.utr)
+            updated <- setOptional(
+                         updated,
+                         PartnershipNominatedPartnerNamePage(id, AmendSubcontractor),
+                         nominatedPartnerName
+                       )
+            updated <- updated.set(
+                         PartnershipNominatedPartnerUtrYesNoPage(id, AmendSubcontractor),
+                         subcontractor.partnerUtr.isDefined
+                       )
+            updated <-
+              setOptional(updated, PartnershipNominatedPartnerUtrPage(id, AmendSubcontractor), subcontractor.partnerUtr)
+            updated <- updated.set(
+                         ShowVerificationDetailsPage(id, AmendSubcontractor),
+                         shouldShowVerificationDetails(subcontractor)
+                       )
+            updated <- updated.set(
+                         PartnershipNominatedPartnerNinoYesNoPage(id, AmendSubcontractor),
+                         subcontractor.nino.isDefined
+                       )
+            updated <-
+              setOptional(updated, PartnershipNominatedPartnerNinoPage(id, AmendSubcontractor), subcontractor.nino)
+            updated <-
+              updated.set(PartnershipNominatedPartnerCrnYesNoPage(id, AmendSubcontractor), subcontractor.crn.isDefined)
+            updated <-
+              setOptional(updated, PartnershipNominatedPartnerCrnPage(id, AmendSubcontractor), subcontractor.crn)
+            updated <- updated.set(
+                         OriginalSubcontractorQuery(id, AmendSubcontractor),
+                         subcontractor
+                       )
+            updated <- setOptionalQuery(
+                         updated,
+                         AmendSubbieResourceRefQuery(id, AmendSubcontractor),
+                         subcontractor.subbieResourceRef
+                       )
+            updated <-
+              updated.set(
+                PartnershipWorksReferenceNumberYesNoPage(id, AmendSubcontractor),
+                subcontractor.worksReferenceNumber.isDefined
+              )
+            updated <- setOptional(
+                         updated,
+                         PartnershipWorksReferenceNumberPage(id, AmendSubcontractor),
+                         subcontractor.worksReferenceNumber
+                       )
+            updated <- updated.set(CisIdQuery(id, AmendSubcontractor), cisId)
+            updated <- updated.set(
+                         OriginalPartnershipAnswersQuery(id, AmendSubcontractor),
+                         original
+                       )
+          } yield updated
+        case None     =>
+          for {
+            updated <- userAnswers.set(TypeOfSubcontractorPage, Partnership)
+            updated <- setOptional(updated, PartnershipNamePage, partnershipName)
+            updated <- updated.set(PartnershipAddressYesNoPage, hasAddress)
+            updated <- setOptional(updated, PartnershipAddressPage, address)
+            updated <- updated.set(AddPartnershipContactMethodsYesNoPage, methods.nonEmpty)
+            updated <- if (methods.nonEmpty) updated.set(PartnershipContactMethodOptionsPage, methods) else Try(updated)
+            updated <- setOptional(updated, PartnershipEmailAddressPage, subcontractor.emailAddress)
+            updated <- setOptional(updated, PartnershipPhoneNumberPage, subcontractor.phoneNumber)
+            updated <- setOptional(updated, PartnershipMobileNumberPage, subcontractor.mobilePhoneNumber)
+            updated <- updated.set(PartnershipHasUtrYesNoPage, subcontractor.utr.isDefined)
+            updated <- setOptional(updated, PartnershipUniqueTaxpayerReferencePage, subcontractor.utr)
+            updated <- setOptional(
+                         updated,
+                         PartnershipNominatedPartnerNamePage,
+                         nominatedPartnerName
+                       )
+            updated <- updated.set(PartnershipNominatedPartnerUtrYesNoPage, subcontractor.partnerUtr.isDefined)
+            updated <- setOptional(updated, PartnershipNominatedPartnerUtrPage, subcontractor.partnerUtr)
+            updated <- updated.set(ShowVerificationDetailsPage, shouldShowVerificationDetails(subcontractor))
+            updated <- updated.set(PartnershipNominatedPartnerNinoYesNoPage, subcontractor.nino.isDefined)
+            updated <- setOptional(updated, PartnershipNominatedPartnerNinoPage, subcontractor.nino)
+            updated <- updated.set(PartnershipNominatedPartnerCrnYesNoPage, subcontractor.crn.isDefined)
+            updated <- setOptional(updated, PartnershipNominatedPartnerCrnPage, subcontractor.crn)
+            updated <- updated.set(OriginalSubcontractorQuery, subcontractor)
+            updated <- setOptionalQuery(updated, AmendSubbieResourceRefQuery, subcontractor.subbieResourceRef)
+            updated <-
+              updated.set(PartnershipWorksReferenceNumberYesNoPage, subcontractor.worksReferenceNumber.isDefined)
+            updated <- setOptional(updated, PartnershipWorksReferenceNumberPage, subcontractor.worksReferenceNumber)
+            updated <- updated.set(CisIdQuery, cisId)
+            updated <- updated.set(OriginalPartnershipAnswersQuery, original)
+          } yield updated
+      }
     }
 
     private def originalAnswers(

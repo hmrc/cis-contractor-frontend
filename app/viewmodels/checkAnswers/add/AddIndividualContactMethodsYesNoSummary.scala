@@ -18,7 +18,7 @@ package viewmodels.checkAnswers.add
 
 import models.amend.AmendIndividualRemoveDetail
 import models.info.IndividualAnswers
-import models.{AmendMode, CheckMode, Mode, UserAnswers}
+import models.{AmendMode, CheckMode, JourneyNamespace, Mode, UserAnswers}
 import pages.add.AddIndividualContactMethodsYesNoPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -27,9 +27,20 @@ import viewmodels.implicits.*
 
 object AddIndividualContactMethodsYesNoSummary {
 
-  def row(answers: UserAnswers, mode: Mode = CheckMode)(implicit messages: Messages): Option[SummaryListRow] =
-    answers.get(AddIndividualContactMethodsYesNoPage).map { answer =>
+  def row(
+    answers: UserAnswers,
+    mode: Mode = CheckMode,
+    changeUrl: Option[String] = None,
+    subJourneyId: Option[String] = None,
+    namespace: Option[JourneyNamespace] = None
+  )(implicit messages: Messages): Option[SummaryListRow] =
 
+    val addIndividualContactMethodsYesNoPage = (subJourneyId, namespace) match {
+      case (Some(id), Some(namespace)) => answers.get(AddIndividualContactMethodsYesNoPage(id, namespace))
+      case _                           => answers.get(AddIndividualContactMethodsYesNoPage)
+    }
+
+    addIndividualContactMethodsYesNoPage.map { answer =>
       val value = if (answer) "site.yes" else "site.no"
 
       SummaryListRowViewModel(
@@ -38,11 +49,19 @@ object AddIndividualContactMethodsYesNoSummary {
         actions = Seq(
           ActionItemViewModel(
             "site.change",
-            if answer && mode == AmendMode then
-              controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
-                .onPageLoad(AmendIndividualRemoveDetail.ContactDetails.key)
-                .url
-            else controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoad(mode).url
+            SummaryChangeLink.url(
+              subJourneyId,
+              changeUrl,
+              if answer && mode == AmendMode then
+                controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                  .onPageLoad(AmendIndividualRemoveDetail.ContactDetails.key)
+              else controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoad(mode),
+              flowId =>
+                if answer && mode == AmendMode then
+                  controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+                    .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.ContactDetails.key)
+                else controllers.add.routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, mode)
+            )
           )
             .withVisuallyHiddenText(messages("addIndividualContactMethodsYesNo.change.hidden"))
             .withAttribute("id" -> "add-individual-contact-details")

@@ -18,6 +18,7 @@ package pages.add.company
 
 import models.address.Address
 import pages.behaviours.PageBehaviours
+import models.JourneyNamespace.AddSubcontractor
 
 class CompanyAddressPageSpec extends PageBehaviours {
 
@@ -28,5 +29,16 @@ class CompanyAddressPageSpec extends PageBehaviours {
     beSettable[Address](CompanyAddressPage)
 
     beRemovable[Address](CompanyAddressPage)
+  }
+
+  "CompanyAddressPage with id" - {
+    val id        = "testId"
+    val namespace = AddSubcontractor
+
+    beRetrievable[Address](CompanyAddressPage(id, namespace))
+
+    beSettable[Address](CompanyAddressPage(id, namespace))
+
+    beRemovable[Address](CompanyAddressPage(id, namespace))
   }
 }

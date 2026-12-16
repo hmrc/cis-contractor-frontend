@@ -17,9 +17,10 @@
 package controllers.add
 
 import controllers.actions.*
+import models.JourneyNamespace.AmendSubcontractor
 import models.address.Address
 import models.address.AddressLookupJourneyIdentifier.individualQuestionsAddress
-import models.{AmendMode, FinalValidationMode, Mode, UserAnswers}
+import models.{AmendMode, CheckMode, FinalValidationMode, JourneyNamespace, Mode, NormalMode, UserAnswers}
 import pages.add.AddressOfSubcontractorPage
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
@@ -28,6 +29,7 @@ import repositories.SessionRepository
 import services.AddressLookupService
 import utils.SubcontractorNameExtractor
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -37,7 +39,9 @@ class AddressOfSubcontractorController @Inject() (
   override protected val identify: IdentifierAction,
   override protected val getData: DataRetrievalAction,
   override protected val requireData: DataRequiredAction,
+  override protected val sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   override protected val addressLookupService: AddressLookupService,
+  multiTabAction: MultiTabAction,
   subcontractorNameExtractor: SubcontractorNameExtractor,
   val controllerComponents: MessagesControllerComponents
 )(implicit override protected val executionContext: ExecutionContext)
@@ -83,5 +87,70 @@ class AddressOfSubcontractorController @Inject() (
           )
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
+    }
+
+  def redirectToAmendAddressLookupWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val id = flowId.toString
+        (for {
+          ua <- Future.fromTry(request.userAnswers.set(AddressLookupAmendReturnQuery(id, AmendSubcontractor), true))
+          _  <- sessionRepository.set(ua)
+        } yield Redirect(
+          routes.AddressOfSubcontractorController.redirectToAddressLookupWithId(flowId, AmendMode, Some("change"))
+        ))
+          .recover { case ex =>
+            logger.error(
+              "[AddressOfSubcontractorController][redirectToAmendAddressLookupWithId] - failed to set amend flag",
+              ex
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+    }
+
+  // Multi-tab
+  override protected def addressPage(id: String, namespace: JourneyNamespace): Settable[Address] =
+    AddressOfSubcontractorPage(id, namespace)
+
+  // Multi-tab
+  override protected def subcontractorName(
+    userAnswers: UserAnswers,
+    mode: Mode,
+    id: String,
+    namespace: JourneyNamespace
+  )(implicit messages: Messages): Option[String] =
+    subcontractorNameExtractor.getSubcontractorName(userAnswers, mode, id, namespace)
+
+  // Multi-tab
+  override protected def standardCallback(mode: Mode, flowId: UUID): Call =
+    routes.AddressOfSubcontractorController.addressLookupCallbackWithId(flowId = flowId, id = "", mode = mode)
+
+  override protected def changeCallback(mode: Mode, flowId: UUID): Call =
+    routes.AddressOfSubcontractorController.addressLookupCallbackChangeWithId(flowId = flowId, id = "", mode = mode)
+
+  override protected def onCompletion(mode: Mode, flowId: UUID): Call =
+    mode match {
+      case FinalValidationMode =>
+        controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case NormalMode          =>
+        routes.AddIndividualContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode)
+      case CheckMode           =>
+        routes.CheckYourAnswersController.onPageLoadWithId(flowId)
+      case AmendMode           =>
+        controllers.amend.routes.AmendIndividualCheckYourAnswersController.onPageLoadWithId(flowId)
+      case _                   =>
+        controllers.routes.JourneyRecoveryController.onPageLoad()
+    }
+
+  override protected def onChangeCompletion(mode: Mode, flowId: UUID): Call =
+    mode match {
+      case FinalValidationMode    =>
+        controllers.finalvalidations.routes.FinalValidationCompleteController.onPageLoadWithId(flowId)
+      case AmendMode              =>
+        controllers.amend.routes.AmendIndividualCheckYourAnswersController.onPageLoadWithId(flowId)
+      case NormalMode | CheckMode =>
+        routes.CheckYourAnswersController.onPageLoadWithId(flowId)
+      case _                      =>
+        controllers.routes.JourneyRecoveryController.onPageLoad()
     }
 }

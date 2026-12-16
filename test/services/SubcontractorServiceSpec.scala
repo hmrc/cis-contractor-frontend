@@ -23,6 +23,7 @@ import models.add.{IndividualNamesOptions, SubcontractorName}
 import models.contact.ContactMethodOptions
 import models.address.{Address, Country}
 import models.amend.AmendJourneyType
+import models.JourneyNamespace.*
 import pages.add.company.*
 import models.requests.{CreateAndUpdateSubcontractorPayload, SubcontractorRequest, UpdateSubcontractorForEditRequest, UpdateSubcontractorRequest, UpdateVerificationForEditRequest}
 import models.requests.CreateAndUpdateSubcontractorPayload.{CompanyPayload, IndividualOrSoleTraderPayload, PartnershipPayload, TrustPayload}
@@ -37,7 +38,7 @@ import org.mockito.ArgumentCaptor
 import org.scalatestplus.mockito.MockitoSugar
 import pages.add.trust.*
 import pages.verify.CurrentVerificationBatchResponsePage
-import queries.{AmendSubbieResourceRefQuery, OriginalSubcontractorQuery}
+import queries.*
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -697,19 +698,19 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
             .set(CisIdQuery, cisId)
             .success
             .value
-            .set(queries.CisIdQuery(id), "AB12")
+            .set(queries.CisIdQuery(id, AddSubcontractor), "AB12")
             .success
             .value
-            .set(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Partnership)
+            .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Partnership)
             .success
             .value
-            .set(PartnershipNamePage(id), "Folder Partnership")
+            .set(PartnershipNamePage(id, AddSubcontractor), "Folder Partnership")
             .success
             .value
-            .set(PartnershipNominatedPartnerNamePage(id), "Folder Partner")
+            .set(PartnershipNominatedPartnerNamePage(id, AddSubcontractor), "Folder Partner")
             .success
             .value
-            .set(PartnershipAddressPage(id), nestedAddress)
+            .set(PartnershipAddressPage(id, AddSubcontractor), nestedAddress)
             .success
             .value
 
@@ -738,7 +739,7 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
         when(mockConnector.createAndUpdateSubcontractor(any[CreateAndUpdateSubcontractorPayload])(any[HeaderCarrier]))
           .thenReturn(Future.successful(()))
 
-        service.createAndUpdateSubcontractor(userAnswers, Some(id)).futureValue mustBe (())
+        service.createAndUpdateSubcontractor(userAnswers, id, AddSubcontractor).futureValue mustBe (())
 
         verify(mockConnector).createAndUpdateSubcontractor(eqTo(expectedPayload))(any[HeaderCarrier])
         verifyNoMoreInteractions(mockConnector)
@@ -889,20 +890,20 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
 
         val userAnswers =
           emptyUserAnswers
-            .set(CisIdQuery(id), nestedCisId)
-            .flatMap(_.set(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Limitedcompany))
-            .flatMap(_.set(CompanyNamePage(id), "Test Company Ltd"))
-            .flatMap(_.set(CompanyAddressYesNoPage(id), true))
-            .flatMap(_.set(CompanyAddressPage(id), companyAddress))
-            .flatMap(_.set(CompanyUtrYesNoPage(id), true))
-            .flatMap(_.set(CompanyUtrPage(id), "1234567890"))
-            .flatMap(_.set(CompanyCrnYesNoPage(id), true))
-            .flatMap(_.set(CompanyCrnPage(id), "AC012345"))
-            .flatMap(_.set(CompanyWorksReferenceYesNoPage(id), true))
-            .flatMap(_.set(CompanyWorksReferencePage(id), "WRN-CMP"))
-            .flatMap(_.set(AddCompanyContactMethodsYesNoPage(id), true))
-            .flatMap(_.set(CompanyContactMethodOptionsPage(id), Set(ContactMethodOptions.Email)))
-            .flatMap(_.set(CompanyEmailAddressPage(id), "c@example.com"))
+            .set(CisIdQuery(id, AddSubcontractor), nestedCisId)
+            .flatMap(_.set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Limitedcompany))
+            .flatMap(_.set(CompanyNamePage(id, AddSubcontractor), "Test Company Ltd"))
+            .flatMap(_.set(CompanyAddressYesNoPage(id, AddSubcontractor), true))
+            .flatMap(_.set(CompanyAddressPage(id, AddSubcontractor), companyAddress))
+            .flatMap(_.set(CompanyUtrYesNoPage(id, AddSubcontractor), true))
+            .flatMap(_.set(CompanyUtrPage(id, AddSubcontractor), "1234567890"))
+            .flatMap(_.set(CompanyCrnYesNoPage(id, AddSubcontractor), true))
+            .flatMap(_.set(CompanyCrnPage(id, AddSubcontractor), "AC012345"))
+            .flatMap(_.set(CompanyWorksReferenceYesNoPage(id, AddSubcontractor), true))
+            .flatMap(_.set(CompanyWorksReferencePage(id, AddSubcontractor), "WRN-CMP"))
+            .flatMap(_.set(AddCompanyContactMethodsYesNoPage(id, AddSubcontractor), true))
+            .flatMap(_.set(CompanyContactMethodOptionsPage(id, AddSubcontractor), Set(ContactMethodOptions.Email)))
+            .flatMap(_.set(CompanyEmailAddressPage(id, AddSubcontractor), "c@example.com"))
             .success
             .value
 
@@ -928,7 +929,7 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
         when(mockConnector.createAndUpdateSubcontractor(any[CreateAndUpdateSubcontractorPayload])(any[HeaderCarrier]))
           .thenReturn(Future.successful(()))
 
-        service.createAndUpdateSubcontractor(userAnswers, Some(id)).futureValue mustBe (())
+        service.createAndUpdateSubcontractor(userAnswers, id, AddSubcontractor).futureValue mustBe (())
 
         verify(mockConnector).createAndUpdateSubcontractor(eqTo(expectedPayload))(any[HeaderCarrier])
         verifyNoMoreInteractions(mockConnector)
@@ -942,12 +943,12 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
         val userAnswers =
           emptyUserAnswers
             .set(CisIdQuery, cisId)
-            .flatMap(_.set(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Limitedcompany))
+            .flatMap(_.set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Limitedcompany))
             .success
             .value
 
         val exception =
-          service.createAndUpdateSubcontractor(userAnswers, Some(id)).failed.futureValue
+          service.createAndUpdateSubcontractor(userAnswers, id, AddSubcontractor).failed.futureValue
 
         exception.getMessage must include("CisIdQuery not found in session data")
         verifyNoMoreInteractions(mockConnector)
@@ -1361,16 +1362,16 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
 
         val userAnswers =
           emptyUserAnswers
-            .set(CisIdQuery(id), "AB12")
+            .set(CisIdQuery(id, AddSubcontractor), "AB12")
             .success
             .value
-            .set(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Trust)
+            .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Trust)
             .success
             .value
-            .set(TrustNamePage(id), "Nested Trust")
+            .set(TrustNamePage(id, AddSubcontractor), "Nested Trust")
             .success
             .value
-            .set(TrustAddressPage(id), nestedAddress)
+            .set(TrustAddressPage(id, AddSubcontractor), nestedAddress)
             .success
             .value
             .set(TrustNamePage, "Root Trust")
@@ -1398,7 +1399,7 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
         when(mockConnector.createAndUpdateSubcontractor(any[CreateAndUpdateSubcontractorPayload])(any[HeaderCarrier]))
           .thenReturn(Future.successful(()))
 
-        service.createAndUpdateSubcontractor(userAnswers, Some(id)).futureValue mustBe (())
+        service.createAndUpdateSubcontractor(userAnswers, id, AddSubcontractor).futureValue mustBe (())
 
         verify(mockConnector).createAndUpdateSubcontractor(eqTo(expectedPayload))(any[HeaderCarrier])
         verifyNoMoreInteractions(mockConnector)
@@ -1422,8 +1423,8 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
 
         val userAnswers =
           emptyUserAnswers
-            .set(CisIdQuery(id), nestedCisId)
-            .flatMap(_.set(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Partnership))
+            .set(CisIdQuery(id, AddSubcontractor), nestedCisId)
+            .flatMap(_.set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Partnership))
             .flatMap(_.set(PartnershipUniqueTaxpayerReferencePage, "1234567890"))
             .flatMap(_.set(PartnershipNamePage, "Test Partnership"))
             .flatMap(_.set(PartnershipNominatedPartnerNamePage, "Nominated Partner"))
@@ -1459,7 +1460,7 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
         when(mockConnector.createAndUpdateSubcontractor(any[CreateAndUpdateSubcontractorPayload])(any[HeaderCarrier]))
           .thenReturn(Future.successful(()))
 
-        service.createAndUpdateSubcontractor(userAnswers, Some(id)).futureValue mustBe (())
+        service.createAndUpdateSubcontractor(userAnswers, id, AddSubcontractor).futureValue mustBe (())
 
         verify(mockConnector).createAndUpdateSubcontractor(eqTo(expectedPayload))(any[HeaderCarrier])
         verifyNoMoreInteractions(mockConnector)
@@ -1475,12 +1476,12 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
             .set(CisIdQuery, cisId)
             .success
             .value
-            .set(TypeOfSubcontractorPage(id), TypeOfSubcontractor.Partnership)
+            .set(TypeOfSubcontractorPage(id, AddSubcontractor), TypeOfSubcontractor.Partnership)
             .success
             .value
 
         val exception =
-          service.createAndUpdateSubcontractor(userAnswers, Some(id)).failed.futureValue
+          service.createAndUpdateSubcontractor(userAnswers, id, AddSubcontractor).failed.futureValue
 
         exception.getMessage must include("CisIdQuery not found in session data")
         verifyNoMoreInteractions(mockConnector)
@@ -1515,12 +1516,12 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
         val id            = "11111111-1111-1111-1111-111111111111"
         val nestedCisId   = "1045"
 
-        val userAnswers = emptyUserAnswers.set(CisIdQuery(id), nestedCisId).success.value
+        val userAnswers = emptyUserAnswers.set(CisIdQuery(id, AddSubcontractor), nestedCisId).success.value
 
         when(mockConnector.getSubcontractorUTRs(eqTo(nestedCisId))(any[HeaderCarrier]))
           .thenReturn(Future.successful(GetSubcontractorUTRsResponse(subcontractorUTRs = subcontractorUTRs)))
 
-        service.isDuplicateUTR(userAnswers, utr, Some(id)).futureValue mustBe true
+        service.isDuplicateUTR(userAnswers, utr, id, AddSubcontractor).futureValue mustBe true
 
         verify(mockConnector).getSubcontractorUTRs(eqTo(nestedCisId))(any[HeaderCarrier])
         verifyNoMoreInteractions(mockConnector)
@@ -3695,6 +3696,334 @@ final class SubcontractorServiceSpec extends SpecBase with MockitoSugar {
             eqTo(cisId),
             eqTo(subbieResourceRef)
           )(any[HeaderCarrier])
+
+        verifyNoMoreInteractions(mockConnector)
+      }
+    }
+
+    "submitAmendSubcontractor with a scoped amendment" - {
+
+      val amendId     = "amend-flow"
+      val parentId    = "verification-flow"
+      val scopedCisId = "300"
+      val scopedRef   = 2002L
+
+      val scopedOriginal = originalSubcontractor.copy(
+        subcontractorId = 456L,
+        subbieResourceRef = Some(scopedRef),
+        version = Some(7)
+      )
+
+      def scopedAnswers(subcontractorType: TypeOfSubcontractor): UserAnswers =
+        (for {
+          ua <- baseUpdateAnswers(TypeOfSubcontractor.Limitedcompany)
+                  .set(CompanyNamePage, "Legacy company")
+          ua <- ua.set(CisIdQuery(amendId, AmendSubcontractor), scopedCisId)
+          ua <- ua.set(TypeOfSubcontractorPage(amendId, AmendSubcontractor), subcontractorType)
+          ua <- ua.set(
+                  OriginalSubcontractorQuery(amendId, AmendSubcontractor),
+                  scopedOriginal.copy(subcontractorType = Some(subcontractorType.toString))
+                )
+          ua <- ua.set(AmendSubbieResourceRefQuery(amendId, AmendSubcontractor), scopedRef)
+        } yield ua).success.value
+
+      Seq[(TypeOfSubcontractor, pages.QuestionPage[String])](
+        TypeOfSubcontractor.Individualorsoletrader ->
+          TradingNameOfSubcontractorPage(amendId, AmendSubcontractor),
+        TypeOfSubcontractor.Limitedcompany         ->
+          CompanyNamePage(amendId, AmendSubcontractor),
+        TypeOfSubcontractor.Partnership            ->
+          PartnershipNamePage(amendId, AmendSubcontractor),
+        TypeOfSubcontractor.Trust                  ->
+          TrustNamePage(amendId, AmendSubcontractor)
+      ).foreach { case (subcontractorType, namePage) =>
+        s"should update the scoped $subcontractorType without using the legacy answers" in {
+
+          val mockConnector = mock[ConstructionIndustrySchemeConnector]
+          val service       = new SubcontractorService(mockConnector)
+
+          val userAnswers =
+            scopedAnswers(subcontractorType)
+              .set(namePage, "Scoped name")
+              .success
+              .value
+
+          when(mockConnector.updateSubcontractor(any[UpdateSubcontractorRequest])(any[HeaderCarrier]))
+            .thenReturn(Future.successful(()))
+
+          service
+            .submitAmendSubcontractor(
+              AmendJourneyType.Standard,
+              userAnswers,
+              None,
+              Some(amendId)
+            )
+            .futureValue mustBe (())
+
+          val captor = ArgumentCaptor.forClass(classOf[UpdateSubcontractorRequest])
+
+          verify(mockConnector).updateSubcontractor(captor.capture())(any[HeaderCarrier])
+
+          val sent = captor.getValue
+
+          sent.cisId mustBe scopedCisId
+          sent.subcontractor.subcontractorId mustBe scopedOriginal.subcontractorId
+          sent.subcontractor.subbieResourceRef mustBe Some(scopedRef)
+          sent.subcontractor.version mustBe scopedOriginal.version
+
+          if (subcontractorType == TypeOfSubcontractor.Partnership)
+            sent.subcontractor.partnershipTradingName mustBe Some("Scoped name")
+          else
+            sent.subcontractor.tradingName mustBe Some("Scoped name")
+
+          verifyNoMoreInteractions(mockConnector)
+        }
+      }
+
+      "should remove a scoped optional field rather than use the legacy value" in {
+
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service       = new SubcontractorService(mockConnector)
+
+        val userAnswers = (for {
+          ua <- scopedAnswers(TypeOfSubcontractor.Limitedcompany)
+                  .set(CompanyUtrPage, "9999999999")
+          ua <- ua.set(CompanyUtrYesNoPage(amendId, AmendSubcontractor), false)
+        } yield ua).success.value
+
+        when(mockConnector.updateSubcontractor(any[UpdateSubcontractorRequest])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(()))
+
+        service
+          .submitAmendSubcontractor(
+            AmendJourneyType.Standard,
+            userAnswers,
+            Some(scopedRef),
+            Some(amendId)
+          )
+          .futureValue mustBe (())
+
+        val captor = ArgumentCaptor.forClass(classOf[UpdateSubcontractorRequest])
+
+        verify(mockConnector).updateSubcontractor(captor.capture())(any[HeaderCarrier])
+
+        captor.getValue.subcontractor.utr mustBe Some("")
+
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      "should use the edit connector without verification details for insufficient information" in {
+
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service       = new SubcontractorService(mockConnector)
+
+        val userAnswers = (for {
+          ua <- scopedAnswers(TypeOfSubcontractor.Limitedcompany)
+                  .set(CompanyNamePage(amendId, AmendSubcontractor), "Scoped company")
+          ua <- ua.set(AmendParentVerificationFlowIdQuery(amendId), parentId)
+          ua <- ua.set(VerifyCisIdQuery(parentId), scopedCisId)
+        } yield ua).success.value
+
+        when(mockConnector.updateSubcontractorForEdit(any[UpdateSubcontractorForEditRequest])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(()))
+
+        service
+          .submitAmendSubcontractor(
+            AmendJourneyType.InsufficientInfo,
+            userAnswers,
+            Some(scopedRef),
+            Some(amendId)
+          )
+          .futureValue mustBe (())
+
+        val captor = ArgumentCaptor.forClass(classOf[UpdateSubcontractorForEditRequest])
+
+        verify(mockConnector).updateSubcontractorForEdit(captor.capture())(any[HeaderCarrier])
+
+        captor.getValue.cisId mustBe scopedCisId
+        captor.getValue.subcontractor.tradingName mustBe Some("Scoped company")
+        captor.getValue.verificationForEdit mustBe None
+
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      val parentBatch = currentVerificationBatch.copy(
+        verificationBatch = currentVerificationBatch.verificationBatch.map(
+          _.copy(verifBatchResourceRef = Some(5002L))
+        ),
+        verifications = currentVerificationBatch.verifications.map(
+          _.copy(
+            subcontractorId = Some(scopedOriginal.subcontractorId),
+            verificationResourceRef = Some(6002L)
+          )
+        )
+      )
+
+      def unmatchedAnswers: UserAnswers =
+        (for {
+          ua <- scopedAnswers(TypeOfSubcontractor.Limitedcompany)
+                  .set(CompanyNamePage(amendId, AmendSubcontractor), "Scoped company")
+          ua <- ua.set(CurrentVerificationBatchResponsePage, currentVerificationBatch)
+          ua <- ua.set(CurrentVerificationBatchResponsePage(amendId), currentVerificationBatch)
+          ua <- ua.set(AmendParentVerificationFlowIdQuery(amendId), parentId)
+          ua <- ua.set(VerifyCisIdQuery(parentId), scopedCisId)
+          ua <- ua.set(CurrentVerificationBatchResponsePage(parentId), parentBatch)
+        } yield ua).success.value
+
+      "should use the parent verification batch for unmatched amendments" in {
+
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service       = new SubcontractorService(mockConnector)
+
+        when(mockConnector.updateSubcontractorForEdit(any[UpdateSubcontractorForEditRequest])(any[HeaderCarrier]))
+          .thenReturn(Future.successful(()))
+
+        service
+          .submitAmendSubcontractor(
+            AmendJourneyType.UnmatchedInfo,
+            unmatchedAnswers,
+            Some(scopedRef),
+            Some(amendId)
+          )
+          .futureValue mustBe (())
+
+        val captor = ArgumentCaptor.forClass(classOf[UpdateSubcontractorForEditRequest])
+
+        verify(mockConnector).updateSubcontractorForEdit(captor.capture())(any[HeaderCarrier])
+
+        captor.getValue.cisId mustBe scopedCisId
+        captor.getValue.subcontractor.subcontractorId mustBe scopedOriginal.subcontractorId
+
+        captor.getValue.verificationForEdit mustBe Some(
+          UpdateVerificationForEditRequest(5002L, 6002L)
+        )
+
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      "should not fall back to legacy data when the parent verification context is missing or inconsistent" in {
+
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service       = new SubcontractorService(mockConnector)
+
+        val invalidAnswers = Seq(
+          unmatchedAnswers
+            .remove(AmendParentVerificationFlowIdQuery(amendId))
+            .success
+            .value,
+          unmatchedAnswers
+            .remove(CurrentVerificationBatchResponsePage(parentId))
+            .success
+            .value,
+          unmatchedAnswers
+            .set(VerifyCisIdQuery(parentId), "other-cis")
+            .success
+            .value
+        )
+
+        invalidAnswers.foreach { answers =>
+          service
+            .submitAmendSubcontractor(
+              AmendJourneyType.UnmatchedInfo,
+              answers,
+              None,
+              Some(amendId)
+            )
+            .failed
+            .futureValue
+            .getMessage must include(
+            "CurrentVerificationBatchResponsePage not found"
+          )
+        }
+
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      "should reject a scoped amendment when its stored reference is missing or inconsistent" in {
+
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service       = new SubcontractorService(mockConnector)
+
+        val answers = scopedAnswers(TypeOfSubcontractor.Limitedcompany)
+
+        service
+          .submitAmendSubcontractor(
+            AmendJourneyType.Standard,
+            answers,
+            Some(1001L),
+            Some(amendId)
+          )
+          .failed
+          .futureValue
+          .getMessage must include("Stale amend session")
+
+        val inconsistent =
+          answers
+            .set(AmendSubbieResourceRefQuery(amendId, AmendSubcontractor), 3003L)
+            .success
+            .value
+
+        service
+          .submitAmendSubcontractor(
+            AmendJourneyType.Standard,
+            inconsistent,
+            None,
+            Some(amendId)
+          )
+          .failed
+          .futureValue
+          .getMessage must include("Stale amend session")
+
+        val missing =
+          answers
+            .remove(AmendSubbieResourceRefQuery(amendId, AmendSubcontractor))
+            .success
+            .value
+
+        service
+          .submitAmendSubcontractor(
+            AmendJourneyType.Standard,
+            missing,
+            None,
+            Some(amendId)
+          )
+          .failed
+          .futureValue
+          .getMessage must include(
+          "AmendSubbieResourceRefQuery not found"
+        )
+
+        verifyNoMoreInteractions(mockConnector)
+      }
+
+      "should reject missing scoped CIS ID, subcontractor type or original subcontractor" in {
+
+        val mockConnector = mock[ConstructionIndustrySchemeConnector]
+        val service       = new SubcontractorService(mockConnector)
+
+        val answers = scopedAnswers(TypeOfSubcontractor.Limitedcompany)
+
+        val invalidAnswers = Seq(
+          answers.remove(CisIdQuery(amendId, AmendSubcontractor)).success.value                 ->
+            "CisIdQuery",
+          answers.remove(TypeOfSubcontractorPage(amendId, AmendSubcontractor)).success.value    ->
+            "TypeOfSubcontractorPage",
+          answers.remove(OriginalSubcontractorQuery(amendId, AmendSubcontractor)).success.value ->
+            "OriginalSubcontractorQuery"
+        )
+
+        invalidAnswers.foreach { case (ua, missingQuery) =>
+          service
+            .submitAmendSubcontractor(
+              AmendJourneyType.Standard,
+              ua,
+              None,
+              Some(amendId)
+            )
+            .failed
+            .futureValue
+            .getMessage must include(missingQuery)
+        }
 
         verifyNoMoreInteractions(mockConnector)
       }

@@ -16,14 +16,17 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import models.NormalMode
+import models.requests.RequestUserType
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import views.html.verify.NoSubcontractorsAddedView
 
-class NoSubcontractorsAddedControllerSpec extends SpecBase {
+import java.util.UUID
+
+class NoSubcontractorsAddedControllerSpec extends SpecBase with WithFakeCisTaxpayer {
 
   "NoSubcontractorsAdded Controller" - {
 
@@ -85,6 +88,59 @@ class NoSubcontractorsAddedControllerSpec extends SpecBase {
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
           controllers.routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+
+    Seq(true, false).foreach { multiTabEnabled =>
+      s"must return OK and the correct add subcontractors link when multi-tab is $multiTabEnabled" in {
+
+        val cisId  = "AB12"
+        val flowId = UUID.randomUUID()
+
+        val userAnswers =
+          emptyUserAnswers
+            .set(CisIdQuery, "other-client")
+            .success
+            .value
+            .set(VerifyCisIdQuery(flowId.toString), cisId)
+            .success
+            .value
+
+        val application =
+          applicationBuilder(userAnswers = Some(userAnswers))
+            .configure("features.multi-tab-enabled" -> multiTabEnabled)
+            .build()
+
+        val addSubcontractorsUrl =
+          if (multiTabEnabled) {
+            controllers.add.routes.TypeOfSubcontractorController.onPageLoadStart(cisId, NormalMode).url
+          } else {
+            controllers.add.routes.TypeOfSubcontractorController.onPageLoad(NormalMode).url
+          }
+
+        val manageSubcontractorsUrl =
+          s"${applicationConfig.manageSubcontractorsUrl}/$cisId"
+
+        running(application) {
+
+          val request =
+            FakeRequest(
+              GET,
+              controllers.verify.routes.NoSubcontractorsAddedController.onPageLoadWithId(flowId).url
+            )
+
+          val result = route(application, request).value
+
+          val view =
+            application.injector.instanceOf[NoSubcontractorsAddedView]
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual
+            view(addSubcontractorsUrl, manageSubcontractorsUrl)(
+              request.addAttr(RequestUserType.CisIdKey, cisId),
+              messages(application)
+            ).toString
+        }
       }
     }
   }

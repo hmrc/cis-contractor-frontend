@@ -82,10 +82,12 @@
     else (messages("site.hmrcAccount.org"), appConfig.hmrcServicesOrgUrl)
 }
 
+@serviceHomeUrl = @{routes.ServiceHomeController.onPageLoad(RequestUserType.cisId(rh)).url}
+
 @serviceNavigation = @{
     val nav = ServiceNavigation(
         serviceName = Some(messages("service.name")),
-        serviceUrl  = Some(routes.ServiceHomeController.onPageLoad().url),
+        serviceUrl  = Some(serviceHomeUrl),
         navigation  = Seq(ServiceNavigationItem(content = Text(hmrcAccountLink._1), href = hmrcAccountLink._2))
     )
     if (appConfig.languageTranslationEnabled) nav.withLanguageToggle() else nav
@@ -105,7 +107,7 @@
       mainContentLayout = Some(if(isFullWidth) fullWidthMainContent(_) else twoThirdsMainContent(_))
     ),
     serviceURLs = ServiceURLs(
-       serviceUrl = Some(routes.ServiceHomeController.onPageLoad().url),
+       serviceUrl = Some(serviceHomeUrl),
        signOutUrl = if(showSignOut) Some(controllers.auth.routes.AuthController.signOut().url) else None
       ),
     banners = Banners(

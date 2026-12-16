@@ -16,25 +16,27 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import models.response.GetLastSubmittedVerificationBatchResponse
 import models.{SubcontractorLastVerification, UserAnswers, VerificationBatchLastVerification, VerificationLastVerification}
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.{verify, when}
+import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.verify.LastSubmittedVerificationBatchResponsePage
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.{CisManageService, VerificationService}
 import uk.gov.hmrc.http.HeaderCarrier
 
+import java.util.UUID
 import scala.concurrent.Future
 
-class CheckVerificationResultsControllerSpec extends SpecBase with MockitoSugar {
+class CheckVerificationResultsControllerSpec extends SpecBase with MockitoSugar with WithFakeCisTaxpayer {
 
   private val endpointUrl = "/subcontractor/verify/check-results"
 
@@ -221,6 +223,202 @@ class CheckVerificationResultsControllerSpec extends SpecBase with MockitoSugar 
           controllers.routes.SystemErrorController.onPageLoad().url
 
         verify(mockService).getLastSubmittedVerificationBatch(any[UserAnswers])(any[HeaderCarrier])
+      }
+    }
+
+    "must redirect to VerificationResults with id when the last submitted batch is available" in {
+      val flowId      = UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val mockService = mock[VerificationService]
+      val response    = responseWithStatus(Some("VALIDATED"))
+      val ua          = emptyUserAnswers
+        .set(VerifyCisIdQuery(flowId.toString), "AB12")
+        .success
+        .value
+        .set(LastSubmittedVerificationBatchResponsePage(flowId.toString), response)
+        .success
+        .value
+
+      when(mockService.getLastSubmittedVerificationBatch(any[UserAnswers], any[Option[String]])(any[HeaderCarrier]))
+        .thenReturn(Future.successful(ua))
+
+      val application = appBuilder(mockService, ua).build()
+
+      running(application) {
+        val result =
+          route(
+            application,
+            FakeRequest(GET, routes.CheckVerificationResultsController.onPageLoadWithId(flowId).url)
+          ).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual
+          routes.VerificationResultsController.onPageLoadWithId(flowId).url
+      }
+    }
+
+    "must redirect to NoVerificationResults with id when status is PENDING" in {
+      val flowId      = UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val mockService = mock[VerificationService]
+      val response    = responseWithStatus(Some("PENDING"))
+      val ua          = emptyUserAnswers
+        .set(VerifyCisIdQuery(flowId.toString), "AB12")
+        .success
+        .value
+        .set(LastSubmittedVerificationBatchResponsePage(flowId.toString), response)
+        .success
+        .value
+
+      when(mockService.getLastSubmittedVerificationBatch(any[UserAnswers], any[Option[String]])(any[HeaderCarrier]))
+        .thenReturn(Future.successful(ua))
+
+      val application = appBuilder(mockService, ua).build()
+
+      running(application) {
+        val result =
+          route(
+            application,
+            FakeRequest(GET, routes.CheckVerificationResultsController.onPageLoadWithId(flowId).url)
+          ).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual
+          routes.NoVerificationResultsController.onPageLoadWithId(flowId).url
+      }
+    }
+
+    "on start" - {
+
+      val cisId = "AB12"
+
+      Seq(
+        ("SUBMITTED", true),
+        ("PENDING", false)
+      ).foreach { case (batchStatus, hasResults) =>
+        s"must initialise a scoped journey and redirect correctly when status is $batchStatus" in {
+          val mockService = mock[VerificationService]
+          val response    = responseWithStatus(Some(batchStatus))
+
+          when(
+            mockService.getLastSubmittedVerificationBatch(
+              any[UserAnswers],
+              any[Option[String]]
+            )(any[HeaderCarrier])
+          ).thenAnswer { invocation =>
+            val answers = invocation.getArgument[UserAnswers](0)
+            val id      = invocation.getArgument[Option[String]](1).value
+
+            Future.successful(
+              answers
+                .set(LastSubmittedVerificationBatchResponsePage(id), response)
+                .success
+                .value
+            )
+          }
+
+          val application = appBuilder(mockService, emptyUserAnswers).build()
+
+          running(application) {
+            val result = route(
+              application,
+              FakeRequest(
+                GET,
+                routes.CheckVerificationResultsController.onPageLoadStart(cisId).url
+              )
+            ).value
+
+            status(result) mustEqual SEE_OTHER
+
+            val flowId =
+              UUID.fromString(redirectLocation(result).value.split("/").last)
+
+            val answersCaptor =
+              ArgumentCaptor.forClass(classOf[UserAnswers])
+
+            val journeyIdCaptor =
+              ArgumentCaptor.forClass(classOf[Option[String]])
+
+            verify(mockService).getLastSubmittedVerificationBatch(
+              answersCaptor.capture(),
+              journeyIdCaptor.capture()
+            )(any[HeaderCarrier])
+
+            journeyIdCaptor.getValue mustBe Some(flowId.toString)
+
+            answersCaptor.getValue
+              .get(VerifyCisIdQuery(flowId.toString)) mustBe Some(cisId)
+
+            answersCaptor.getValue.get(CisIdQuery) mustBe None
+
+            answersCaptor.getValue
+              .get(VerifyCisIdQuery(flowId.toString)) mustBe Some(cisId)
+
+            answersCaptor.getValue.get(CisIdQuery) mustBe None
+
+            val expectedUrl =
+              if (hasResults)
+                routes.VerificationResultsController.onPageLoadWithId(flowId).url
+              else
+                routes.NoVerificationResultsController.onPageLoadWithId(flowId).url
+
+            redirectLocation(result).value mustEqual expectedUrl
+          }
+        }
+      }
+
+      "must redirect to JourneyRecovery when the cisId is not authorised" in {
+        val mockService = mock[VerificationService]
+
+        val application = appBuilder(mockService, emptyUserAnswers).build()
+
+        running(application) {
+          val result = route(
+            application,
+            FakeRequest(
+              GET,
+              routes.CheckVerificationResultsController
+                .onPageLoadStart("UNAUTHORISED")
+                .url
+            )
+          ).value
+
+          status(result) mustEqual SEE_OTHER
+
+          redirectLocation(result).value mustEqual
+            controllers.routes.JourneyRecoveryController.onPageLoad().url
+
+          verify(mockService, never()).getLastSubmittedVerificationBatch(
+            any[UserAnswers],
+            any[Option[String]]
+          )(any[HeaderCarrier])
+        }
+      }
+
+      "must redirect to SystemError when retrieving the last submitted batch fails" in {
+        val mockService = mock[VerificationService]
+
+        when(
+          mockService.getLastSubmittedVerificationBatch(
+            any[UserAnswers],
+            any[Option[String]]
+          )(any[HeaderCarrier])
+        ).thenReturn(Future.failed(new RuntimeException("boom")))
+
+        val application = appBuilder(mockService, emptyUserAnswers).build()
+
+        running(application) {
+          val result = route(
+            application,
+            FakeRequest(
+              GET,
+              routes.CheckVerificationResultsController.onPageLoadStart(cisId).url
+            )
+          ).value
+
+          status(result) mustEqual SEE_OTHER
+
+          redirectLocation(result).value mustEqual
+            controllers.routes.SystemErrorController.onPageLoad().url
+        }
       }
     }
   }

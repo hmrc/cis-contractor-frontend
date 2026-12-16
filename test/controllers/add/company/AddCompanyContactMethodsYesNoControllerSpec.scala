@@ -20,6 +20,8 @@ import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.routes
 import forms.add.company.AddCompanyContactMethodsYesNoFormProvider
 import models.{NormalMode, UserAnswers}
+import models.JourneyNamespace.AddSubcontractor
+import models.requests.RequestUserType
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
@@ -56,10 +58,10 @@ class AddCompanyContactMethodsYesNoControllerSpec extends SpecBase with WithFake
 
   private def uaWithNameAndId(id: String): UserAnswers =
     emptyUserAnswers
-      .set(queries.CisIdQuery(id), "AB12")
+      .set(queries.CisIdQuery(id, AddSubcontractor), "AB12")
       .success
       .value
-      .set(CompanyNamePage(id), companyName)
+      .set(CompanyNamePage(id, AddSubcontractor), companyName)
       .success
       .value
 
@@ -303,14 +305,17 @@ class AddCompanyContactMethodsYesNoControllerSpec extends SpecBase with WithFake
             companyName,
             controllers.add.company.routes.AddCompanyContactMethodsYesNoController
               .onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
 
       "must populate the view correctly on a GET when the question has previously been answered" in {
 
         val userAnswers =
-          uaWithNameAndId(id).set(AddCompanyContactMethodsYesNoPage(id), true).success.value
+          uaWithNameAndId(id).set(AddCompanyContactMethodsYesNoPage(id, AddSubcontractor), true).success.value
 
         val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -328,7 +333,10 @@ class AddCompanyContactMethodsYesNoControllerSpec extends SpecBase with WithFake
             companyName,
             controllers.add.company.routes.AddCompanyContactMethodsYesNoController
               .onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
 
@@ -430,7 +438,10 @@ class AddCompanyContactMethodsYesNoControllerSpec extends SpecBase with WithFake
             companyName,
             controllers.add.company.routes.AddCompanyContactMethodsYesNoController
               .onSubmitWithId(flowId, NormalMode)
-          )(request, messages(application)).toString
+          )(
+            request.addAttr(RequestUserType.CisIdKey, "AB12"),
+            messages(application)
+          ).toString
         }
       }
     }

@@ -16,7 +16,8 @@
 
 package viewmodels.amend.company
 
-import models.UserAnswers
+import models.{JourneyNamespace, UserAnswers}
+import models.JourneyNamespace.AmendSubcontractor
 import models.address.Address
 import models.amend.company.OriginalCompanyAnswers
 import models.contact.ContactMethodOptions
@@ -31,22 +32,31 @@ object CompanyAmendConfirmationViewModel {
 
   def rows(
     original: OriginalCompanyAnswers,
-    current: UserAnswers
+    current: UserAnswers,
+    subJourneyId: Option[String] = None
   )(implicit messages: Messages): Seq[Seq[TableRow]] =
-    nameRow(original, current) ++
-      addressRows(original, current) ++
-      contactRows(original, current) ++
-      utrRows(original, current) ++
-      crnRows(original, current) ++
-      worksReferenceRows(original, current)
+    nameRow(original, current, subJourneyId) ++
+      addressRows(original, current, subJourneyId) ++
+      contactRows(original, current, subJourneyId) ++
+      utrRows(original, current, subJourneyId) ++
+      crnRows(original, current, subJourneyId) ++
+      worksReferenceRows(original, current, subJourneyId)
+
+  private def amendPage[A](
+    subJourneyId: Option[String],
+    legacyPage: QuestionPage[A],
+    scopedPage: (String, JourneyNamespace) => QuestionPage[A]
+  ): QuestionPage[A] =
+    subJourneyId.fold(legacyPage)(id => scopedPage(id, AmendSubcontractor))
 
   private def nameRow(
     original: OriginalCompanyAnswers,
-    current: UserAnswers
+    current: UserAnswers,
+    subJourneyId: Option[String]
   )(implicit messages: Messages): Seq[Seq[TableRow]] =
     Seq(
       fieldRow(
-        CompanyNamePage,
+        amendPage(subJourneyId, CompanyNamePage, CompanyNamePage.apply),
         messages("companyName.checkYourAnswersLabel"),
         original.companyName,
         current
@@ -55,13 +65,15 @@ object CompanyAmendConfirmationViewModel {
 
   private def addressRows(
     original: OriginalCompanyAnswers,
-    current: UserAnswers
+    current: UserAnswers,
+    subJourneyId: Option[String]
   )(implicit messages: Messages): Seq[Seq[TableRow]] = {
-    val currentAddress = current.get(CompanyAddressPage)
+    val currentAddress =
+      current.get(amendPage(subJourneyId, CompanyAddressPage, CompanyAddressPage.apply))
 
     Seq(
       yesNoRow(
-        CompanyAddressYesNoPage,
+        amendPage(subJourneyId, CompanyAddressYesNoPage, CompanyAddressYesNoPage.apply),
         messages("companyAddressYesNo.checkYourAnswersLabel"),
         original.addressYesNo,
         current
@@ -80,13 +92,17 @@ object CompanyAmendConfirmationViewModel {
 
   private def contactRows(
     original: OriginalCompanyAnswers,
-    current: UserAnswers
+    current: UserAnswers,
+    subJourneyId: Option[String]
   )(implicit messages: Messages): Seq[Seq[TableRow]] = {
-    val currentMethods = current.get(CompanyContactMethodOptionsPage).getOrElse(Set.empty)
+    val currentMethods =
+      current
+        .get(amendPage(subJourneyId, CompanyContactMethodOptionsPage, CompanyContactMethodOptionsPage.apply))
+        .getOrElse(Set.empty)
 
     Seq(
       yesNoRow(
-        AddCompanyContactMethodsYesNoPage,
+        amendPage(subJourneyId, AddCompanyContactMethodsYesNoPage, AddCompanyContactMethodsYesNoPage.apply),
         messages("addCompanyContactMethodsYesNo.checkYourAnswersLabel"),
         original.companyContactMethodsYesNo,
         current
@@ -101,19 +117,19 @@ object CompanyAmendConfirmationViewModel {
         )
       },
       fieldRow(
-        CompanyEmailAddressPage,
+        amendPage(subJourneyId, CompanyEmailAddressPage, CompanyEmailAddressPage.apply),
         messages("companyEmailAddress.checkYourAnswersLabel"),
         original.email,
         current
       ),
       fieldRow(
-        CompanyPhoneNumberPage,
+        amendPage(subJourneyId, CompanyPhoneNumberPage, CompanyPhoneNumberPage.apply),
         messages("companyPhoneNumber.checkYourAnswersLabel"),
         original.phone,
         current
       ),
       fieldRow(
-        CompanyMobileNumberPage,
+        amendPage(subJourneyId, CompanyMobileNumberPage, CompanyMobileNumberPage.apply),
         messages("companyMobileNumber.checkYourAnswersLabel"),
         original.mobile,
         current
@@ -147,54 +163,60 @@ object CompanyAmendConfirmationViewModel {
       }
     }
 
-  private def worksReferenceRows(original: OriginalCompanyAnswers, current: UserAnswers)(implicit
-    messages: Messages
-  ): Seq[Seq[TableRow]] =
+  private def worksReferenceRows(
+    original: OriginalCompanyAnswers,
+    current: UserAnswers,
+    subJourneyId: Option[String]
+  )(implicit messages: Messages): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        CompanyWorksReferenceYesNoPage,
+        amendPage(subJourneyId, CompanyWorksReferenceYesNoPage, CompanyWorksReferenceYesNoPage.apply),
         messages("companyWorksReferenceYesNo.checkYourAnswersLabel"),
         original.worksReferenceYesNo,
         current
       ),
       fieldRow(
-        CompanyWorksReferencePage,
+        amendPage(subJourneyId, CompanyWorksReferencePage, CompanyWorksReferencePage.apply),
         messages("companyWorksReference.checkYourAnswersLabel"),
         original.worksReference,
         current
       )
     ).flatten
 
-  private def utrRows(original: OriginalCompanyAnswers, current: UserAnswers)(implicit
-    messages: Messages
-  ): Seq[Seq[TableRow]] =
+  private def utrRows(
+    original: OriginalCompanyAnswers,
+    current: UserAnswers,
+    subJourneyId: Option[String]
+  )(implicit messages: Messages): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        CompanyUtrYesNoPage,
+        amendPage(subJourneyId, CompanyUtrYesNoPage, CompanyUtrYesNoPage.apply),
         messages("companyUtrYesNo.checkYourAnswersLabel"),
         original.utrYesNo,
         current
       ),
       fieldRow(
-        CompanyUtrPage,
+        amendPage(subJourneyId, CompanyUtrPage, CompanyUtrPage.apply),
         messages("companyUtr.checkYourAnswersLabel"),
         original.utr,
         current
       )
     ).flatten
 
-  private def crnRows(original: OriginalCompanyAnswers, current: UserAnswers)(implicit
-    messages: Messages
-  ): Seq[Seq[TableRow]] =
+  private def crnRows(
+    original: OriginalCompanyAnswers,
+    current: UserAnswers,
+    subJourneyId: Option[String]
+  )(implicit messages: Messages): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        CompanyCrnYesNoPage,
+        amendPage(subJourneyId, CompanyCrnYesNoPage, CompanyCrnYesNoPage.apply),
         messages("companyCrnYesNo.checkYourAnswersLabel"),
         original.crnYesNo,
         current
       ),
       fieldRow(
-        CompanyCrnPage,
+        amendPage(subJourneyId, CompanyCrnPage, CompanyCrnPage.apply),
         messages("companyCrn.checkYourAnswersLabel"),
         original.crn,
         current

@@ -18,6 +18,7 @@ package views.finalvalidations
 
 import base.SpecBase
 import models.finalvalidation.*
+import play.api.mvc.Call
 import play.api.test.CSRFTokenHelper
 import play.api.test.FakeRequest
 import views.html.finalvalidations.UpdateSubcontractorDetailsView
@@ -111,6 +112,65 @@ class UpdateSubcontractorDetailsViewSpec extends SpecBase {
 
       result must include("""class="govuk-summary-list__value"""")
       result must include("""href="/change-utr"""")
+    }
+
+    "must render the supplied scoped submit and cancel actions" in {
+
+      val view =
+        app.injector.instanceOf[UpdateSubcontractorDetailsView]
+
+      val model =
+        UpdateSubcontractorDetailsPageModel(
+          subcontractorId = 1L,
+          subcontractorName = "John Smith",
+          rows = Seq(
+            UpdateSubcontractorDetailsRow(
+              field = FinalValidationField.Utr,
+              labelKey = "finalvalidations.updateSubcontractorDetails.soleTrader.utr",
+              value = Some("1234567890"),
+              changeUrl = "/scoped-change-utr"
+            )
+          )
+        )
+
+      val submitAction =
+        Call("POST", "/scoped-update-subcontractor-details/1")
+
+      val cancelAction =
+        Call("POST", "/scoped-cancel-subcontractor-details/1")
+
+      val request =
+        CSRFTokenHelper.addCSRFToken(
+          FakeRequest()
+        )
+
+      val result =
+        view(
+          model,
+          Some(submitAction),
+          Some(cancelAction)
+        )(
+          request,
+          messages(app)
+        ).toString
+
+      result must include("John Smith")
+      result must include("1234567890")
+      result must include("""href="/scoped-change-utr"""")
+
+      result must include(
+        """action="/scoped-update-subcontractor-details/1""""
+      )
+
+      result must include(
+        """action="/scoped-cancel-subcontractor-details/1""""
+      )
+
+      result must include(
+        messages(app)(
+          "finalvalidations.updateSubcontractorDetails.cancelChanges"
+        )
+      )
     }
   }
 }

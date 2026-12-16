@@ -16,22 +16,24 @@
 
 package controllers.verify
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import controllers.actions.{FakeIdentifierAction, IdentifierAction}
 import models.UserAnswers
+import models.requests.RequestUserType
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import views.html.verify.VerifySendErrorView
 
+import java.util.UUID
 import scala.concurrent.Future
 
-class VerifySendErrorControllerSpec extends SpecBase with MockitoSugar {
+class VerifySendErrorControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
   import play.api.Application
   import play.api.inject.guice.GuiceApplicationBuilder
 
@@ -63,7 +65,10 @@ class VerifySendErrorControllerSpec extends SpecBase with MockitoSugar {
       val result  = route(app, request).value
 
       status(result) mustEqual OK
-      contentAsString(result) mustEqual view(cisId)(request, messages(app)).toString
+      contentAsString(result) mustEqual view(cisId)(
+        request.addAttr(RequestUserType.CisIdKey, cisId),
+        messages(app)
+      ).toString
     }
 
     "must reset the user answers when the page is rendered" in {
@@ -89,6 +94,30 @@ class VerifySendErrorControllerSpec extends SpecBase with MockitoSugar {
 
       status(result) mustEqual OK
       verify(mockService).resetUserAnswers(any[UserAnswers])
+    }
+
+    "must return OK for this tab when the shared cis id is missing" in {
+      val flowId     = UUID.fromString("11111111-1111-1111-1111-111111111111")
+      val ua         = emptyUserAnswers.set(VerifyCisIdQuery(flowId.toString), "AB12").success.value
+      val repository = mock[SessionRepository]
+      when(repository.set(any())).thenReturn(Future.successful(true))
+
+      val application =
+        applicationBuilder(userAnswers = Some(ua))
+          .overrides(bind[SessionRepository].toInstance(repository))
+          .build()
+
+      running(application) {
+        val request = FakeRequest(GET, routes.VerifySendErrorController.onPageLoadWithId(flowId).url)
+        val result  = route(application, request).value
+        val page    = application.injector.instanceOf[VerifySendErrorView]
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual page("AB12")(
+          request.addAttr(RequestUserType.CisIdKey, "AB12"),
+          messages(application)
+        ).toString
+      }
     }
   }
 

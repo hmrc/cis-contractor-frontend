@@ -16,7 +16,8 @@
 
 package viewmodels.amend
 
-import models.UserAnswers
+import models.{JourneyNamespace, UserAnswers}
+import models.JourneyNamespace.AmendSubcontractor
 import models.add.{IndividualNamesOptions, SubcontractorName}
 import models.address.Address
 import models.amend.OriginalIndividualAnswers
@@ -31,30 +32,40 @@ object IndividualAmendedViewModel {
 
   def rows(
     original: OriginalIndividualAnswers,
-    current: UserAnswers
+    current: UserAnswers,
+    subJourneyId: Option[String] = None
   )(implicit messages: Messages): Seq[Seq[TableRow]] =
-    namesRows(original, current) ++
-      addressRows(original, current) ++
-      contactRows(original, current) ++
-      utrRows(original, current) ++
-      ninoRows(original, current) ++
-      worksReferenceRows(original, current)
+    namesRows(original, current, subJourneyId) ++
+      addressRows(original, current, subJourneyId) ++
+      contactRows(original, current, subJourneyId) ++
+      utrRows(original, current, subJourneyId) ++
+      ninoRows(original, current, subJourneyId) ++
+      worksReferenceRows(original, current, subJourneyId)
+
+  private def amendPage[A](
+    subJourneyId: Option[String],
+    legacyPage: QuestionPage[A],
+    scopedPage: (String, JourneyNamespace) => QuestionPage[A]
+  ): QuestionPage[A] =
+    subJourneyId.fold(legacyPage)(id => scopedPage(id, AmendSubcontractor))
 
   private def addressRows(
     original: OriginalIndividualAnswers,
-    current: UserAnswers
+    current: UserAnswers,
+    subJourneyId: Option[String]
   )(implicit messages: Messages): Seq[Seq[TableRow]] =
     Seq(
-      addressYesNoRow(original, current),
-      addressRow(original, current)
+      addressYesNoRow(original, current, subJourneyId),
+      addressRow(original, current, subJourneyId)
     ).flatten
 
   private def addressYesNoRow(
     original: OriginalIndividualAnswers,
-    current: UserAnswers
+    current: UserAnswers,
+    subJourneyId: Option[String]
   )(implicit messages: Messages): Option[Seq[TableRow]] =
     yesNoRow(
-      SubAddressYesNoPage,
+      amendPage(subJourneyId, SubAddressYesNoPage, SubAddressYesNoPage.apply),
       messages("subAddressYesNo.checkYourAnswersLabel"),
       original.addressYesNo,
       current
@@ -62,9 +73,12 @@ object IndividualAmendedViewModel {
 
   private def addressRow(
     original: OriginalIndividualAnswers,
-    current: UserAnswers
+    current: UserAnswers,
+    subJourneyId: Option[String]
   )(implicit messages: Messages): Option[Seq[TableRow]] =
-    val currentAddress = current.get(AddressOfSubcontractorPage)
+    val currentAddress =
+      current.get(amendPage(subJourneyId, AddressOfSubcontractorPage, AddressOfSubcontractorPage.apply))
+
     Option.when(
       original.address != currentAddress
     ) {
@@ -77,9 +91,14 @@ object IndividualAmendedViewModel {
 
   private def namesRows(
     original: OriginalIndividualAnswers,
-    current: UserAnswers
+    current: UserAnswers,
+    subJourneyId: Option[String]
   )(implicit messages: Messages): Seq[Seq[TableRow]] = {
-    val currentNamesOptions = current.get(IndividualNamesOptionsPage).getOrElse(Set.empty)
+    val currentNamesOptions =
+      current
+        .get(amendPage(subJourneyId, IndividualNamesOptionsPage, IndividualNamesOptionsPage.apply))
+        .getOrElse(Set.empty)
+
     Seq(
       Option.when(original.individualNamesOptions != currentNamesOptions) {
         htmlRow(
@@ -89,13 +108,13 @@ object IndividualAmendedViewModel {
         )
       },
       fieldNameRow(
-        SubcontractorNamePage,
+        amendPage(subJourneyId, SubcontractorNamePage, SubcontractorNamePage.apply),
         messages("subcontractorName.checkYourAnswersLabel"),
         original.subcontractorName,
         current
       ),
       fieldRow(
-        TradingNameOfSubcontractorPage,
+        amendPage(subJourneyId, TradingNameOfSubcontractorPage, TradingNameOfSubcontractorPage.apply),
         messages("tradingNameOfSubcontractor.checkYourAnswersLabel"),
         original.tradingName,
         current
@@ -129,13 +148,17 @@ object IndividualAmendedViewModel {
 
   private def contactRows(
     original: OriginalIndividualAnswers,
-    current: UserAnswers
+    current: UserAnswers,
+    subJourneyId: Option[String]
   )(implicit messages: Messages): Seq[Seq[TableRow]] = {
-    val currentMethods = current.get(IndividualContactMethodOptionsPage).getOrElse(Set.empty)
+    val currentMethods =
+      current
+        .get(amendPage(subJourneyId, IndividualContactMethodOptionsPage, IndividualContactMethodOptionsPage.apply))
+        .getOrElse(Set.empty)
 
     Seq(
       yesNoRow(
-        AddIndividualContactMethodsYesNoPage,
+        amendPage(subJourneyId, AddIndividualContactMethodsYesNoPage, AddIndividualContactMethodsYesNoPage.apply),
         messages("addIndividualContactMethodsYesNo.checkYourAnswersLabel"),
         original.individualContactMethodsYesNo,
         current
@@ -150,19 +173,19 @@ object IndividualAmendedViewModel {
         )
       },
       fieldRow(
-        IndividualEmailAddressPage,
+        amendPage(subJourneyId, IndividualEmailAddressPage, IndividualEmailAddressPage.apply),
         messages("individualEmailAddress.checkYourAnswersLabel"),
         original.email,
         current
       ),
       fieldRow(
-        IndividualPhoneNumberPage,
+        amendPage(subJourneyId, IndividualPhoneNumberPage, IndividualPhoneNumberPage.apply),
         messages("individualPhoneNumber.checkYourAnswersLabel"),
         original.phone,
         current
       ),
       fieldRow(
-        IndividualMobileNumberPage,
+        amendPage(subJourneyId, IndividualMobileNumberPage, IndividualMobileNumberPage.apply),
         messages("individualMobileNumber.checkYourAnswersLabel"),
         original.mobile,
         current
@@ -197,54 +220,64 @@ object IndividualAmendedViewModel {
 
     }
 
-  private def worksReferenceRows(original: OriginalIndividualAnswers, current: UserAnswers)(implicit
-    messages: Messages
-  ): Seq[Seq[TableRow]] =
+  private def worksReferenceRows(
+    original: OriginalIndividualAnswers,
+    current: UserAnswers,
+    subJourneyId: Option[String]
+  )(implicit messages: Messages): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        WorksReferenceNumberYesNoPage,
+        amendPage(subJourneyId, WorksReferenceNumberYesNoPage, WorksReferenceNumberYesNoPage.apply),
         messages("worksReferenceNumberYesNo.checkYourAnswersLabel"),
         original.worksReferenceYesNo,
         current
       ),
       fieldRow(
-        WorksReferenceNumberPage,
+        amendPage(subJourneyId, WorksReferenceNumberPage, WorksReferenceNumberPage.apply),
         messages("worksReferenceNumber.checkYourAnswersLabel"),
         original.worksReference,
         current
       )
     ).flatten
 
-  private def utrRows(original: OriginalIndividualAnswers, current: UserAnswers)(implicit
-    messages: Messages
-  ): Seq[Seq[TableRow]] =
+  private def utrRows(
+    original: OriginalIndividualAnswers,
+    current: UserAnswers,
+    subJourneyId: Option[String]
+  )(implicit messages: Messages): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        UniqueTaxpayerReferenceYesNoPage,
+        amendPage(subJourneyId, UniqueTaxpayerReferenceYesNoPage, UniqueTaxpayerReferenceYesNoPage.apply),
         messages("uniqueTaxpayerReferenceYesNo.checkYourAnswersLabel"),
         original.utrYesNo,
         current
       ),
       fieldRow(
-        SubcontractorsUniqueTaxpayerReferencePage,
+        amendPage(
+          subJourneyId,
+          SubcontractorsUniqueTaxpayerReferencePage,
+          SubcontractorsUniqueTaxpayerReferencePage.apply
+        ),
         messages("subcontractorsUniqueTaxpayerReference.checkYourAnswersLabel"),
         original.utr,
         current
       )
     ).flatten
 
-  private def ninoRows(original: OriginalIndividualAnswers, current: UserAnswers)(implicit
-    messages: Messages
-  ): Seq[Seq[TableRow]] =
+  private def ninoRows(
+    original: OriginalIndividualAnswers,
+    current: UserAnswers,
+    subJourneyId: Option[String]
+  )(implicit messages: Messages): Seq[Seq[TableRow]] =
     Seq(
       yesNoRow(
-        NationalInsuranceNumberYesNoPage,
+        amendPage(subJourneyId, NationalInsuranceNumberYesNoPage, NationalInsuranceNumberYesNoPage.apply),
         messages("nationalInsuranceNumberYesNo.checkYourAnswersLabel"),
         original.ninoYesNo,
         current
       ),
       fieldRow(
-        SubNationalInsuranceNumberPage,
+        amendPage(subJourneyId, SubNationalInsuranceNumberPage, SubNationalInsuranceNumberPage.apply),
         messages("subNationalInsuranceNumber.checkYourAnswersLabel"),
         original.nino,
         current

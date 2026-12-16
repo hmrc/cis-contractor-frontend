@@ -17,6 +17,7 @@
 package viewmodels.checkAnswers.add
 
 import controllers.add.routes
+import models.JourneyNamespace.AddSubcontractor
 import models.amend.AmendIndividualRemoveDetail
 import models.info.IndividualAnswers
 import models.{AmendMode, CheckMode, UserAnswers}
@@ -28,6 +29,8 @@ import pages.add.SubAddressYesNoPage
 import play.api.i18n.Messages
 import play.api.test.Helpers.stubMessages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.*
+
+import java.util.UUID
 
 class SubAddressYesNoSummarySpec extends AnyFreeSpec with Matchers {
 
@@ -118,6 +121,100 @@ class SubAddressYesNoSummarySpec extends AnyFreeSpec with Matchers {
     "must return None when the answer does not exist" in {
       val answers = UserAnswers("test-id")
       SubAddressYesNoSummary.row(answers) shouldBe None
+    }
+  }
+
+  "SubAddressYesNoSummary.row with id" - {
+    val flowId = UUID.randomUUID()
+    val id     = flowId.toString
+
+    "must return a SummaryListRow with 'Yes' when the answer is true" in {
+      val answers = UserAnswers("test-id")
+        .set(SubAddressYesNoPage(id, AddSubcontractor), true)
+        .success
+        .value
+
+      val maybeRow: Option[SummaryListRow] =
+        SubAddressYesNoSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
+      maybeRow shouldBe defined
+
+      val row =
+        maybeRow.value
+
+      val expectedKeyText = messages("subAddressYesNo.checkYourAnswersLabel")
+      row.key.content.asHtml.toString should include(expectedKeyText)
+
+      val expectedValue = messages("site.yes")
+      row.value.content.asHtml.toString should include(expectedValue)
+
+      row.actions shouldBe defined
+      val actions = row.actions.value.items
+      actions should have size 1
+
+      val changeAction       = actions.head
+      val expectedChangeText = messages("site.change")
+      val expectedHref       = routes.SubAddressYesNoController.onPageLoadWithId(flowId, CheckMode).url
+      val expectedHiddenText = messages("subAddressYesNo.change.hidden")
+
+      changeAction.content.asHtml.toString    should include(expectedChangeText)
+      changeAction.href                     shouldBe expectedHref
+      changeAction.visuallyHiddenText.value shouldBe expectedHiddenText
+    }
+
+    "must return a SummaryListRow with 'Yes' when the answer is true in AmendMode" in {
+      val answers = UserAnswers("test-id")
+        .set(SubAddressYesNoPage(id, AddSubcontractor), true)
+        .success
+        .value
+
+      val maybeRow: Option[SummaryListRow] =
+        SubAddressYesNoSummary.row(answers, AmendMode, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
+      maybeRow shouldBe defined
+
+      val row =
+        maybeRow.value
+
+      val expectedKeyText = messages("subAddressYesNo.checkYourAnswersLabel")
+      row.key.content.asHtml.toString should include(expectedKeyText)
+
+      val expectedValue = messages("site.yes")
+      row.value.content.asHtml.toString should include(expectedValue)
+
+      row.actions shouldBe defined
+      val actions = row.actions.value.items
+      actions should have size 1
+
+      val changeAction       = actions.head
+      val expectedChangeText = messages("site.change")
+      val expectedHref       =
+        controllers.amend.routes.AmendIndividualRemoveDetailYesNoController
+          .onPageLoadWithId(flowId, AmendIndividualRemoveDetail.Address.key)
+          .url
+      val expectedHiddenText = messages("subAddressYesNo.change.hidden")
+
+      changeAction.content.asHtml.toString    should include(expectedChangeText)
+      changeAction.href                     shouldBe expectedHref
+      changeAction.visuallyHiddenText.value shouldBe expectedHiddenText
+    }
+
+    "must return a SummaryListRow with 'No' when the answer is false" in {
+      val answers = UserAnswers("test-id")
+        .set(SubAddressYesNoPage(id, AddSubcontractor), false)
+        .success
+        .value
+
+      val maybeRow: Option[SummaryListRow] =
+        SubAddressYesNoSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor))
+      maybeRow shouldBe defined
+
+      val row           = maybeRow.value
+      val expectedValue = messages("site.no")
+      row.value.content.asHtml.toString should include(expectedValue)
+    }
+
+    "must return None when the answer does not exist" in {
+      val answers = UserAnswers("test-id")
+      SubAddressYesNoSummary.row(answers, subJourneyId = Some(id), namespace = Some(AddSubcontractor)) shouldBe None
     }
   }
 

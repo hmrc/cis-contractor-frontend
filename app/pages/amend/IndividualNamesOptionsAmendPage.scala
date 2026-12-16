@@ -16,10 +16,20 @@
 
 package pages.amend
 
+import models.JourneyNamespace
 import models.add.IndividualNamesOptions
 import pages.QuestionPage
 import pages.add.IndividualJourney
 import play.api.libs.json.JsPath
+
+case class IndividualNamesOptionsAmendPage(id: String, namespace: JourneyNamespace)
+    extends QuestionPage[Set[IndividualNamesOptions]]
+    with IndividualJourney {
+  override def path: JsPath = JsPath \ namespace.key \ id \ toString
+
+  override def toString: String = "individualNamesOptions"
+
+}
 
 case object IndividualNamesOptionsAmendPage extends QuestionPage[Set[IndividualNamesOptions]] with IndividualJourney {
   override def path: JsPath = JsPath \ toString

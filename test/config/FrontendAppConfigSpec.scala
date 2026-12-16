@@ -39,7 +39,7 @@ class FrontendAppConfigSpec extends SpecBase {
     }
 
     "multiTabEnabled must read the feature flag" in {
-      applicationConfig.multiTabEnabled mustBe true
+      applicationConfig.multiTabEnabled mustBe false
     }
 
     "cisFrontendBaseUrl must resolve from the cis-frontend config" in {

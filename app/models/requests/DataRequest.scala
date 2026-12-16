@@ -19,6 +19,18 @@ package models.requests
 import play.api.mvc.{Request, WrappedRequest}
 import models.{EmployerReference, UserAnswers}
 
+trait IdentifiedRequestFields[A] {
+  val request: Request[A]
+  val userId: String
+  val employerReference: Option[EmployerReference]
+  val agentReference: Option[String]
+  val isAgent: Boolean
+  val agentCode: Option[String]
+
+  def toIdentifierRequest: IdentifierRequest[A] =
+    IdentifierRequest(request, userId, employerReference, agentReference, isAgent, agentCode)
+}
+
 case class OptionalDataRequest[A](
   request: Request[A],
   userId: String,
@@ -28,15 +40,10 @@ case class OptionalDataRequest[A](
   isAgent: Boolean = false,
   agentCode: Option[String] = None
 ) extends WrappedRequest[A](request)
+    with IdentifiedRequestFields[A]
 
-trait DataRequestFields[A] {
-  val request: Request[A]
-  val userId: String
+trait DataRequestFields[A] extends IdentifiedRequestFields[A] {
   val userAnswers: UserAnswers
-  val employerReference: Option[EmployerReference]
-  val agentReference: Option[String]
-  val isAgent: Boolean
-  val agentCode: Option[String]
 }
 
 case class DataRequest[A](

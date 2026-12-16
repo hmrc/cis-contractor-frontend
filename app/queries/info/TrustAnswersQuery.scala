@@ -20,6 +20,11 @@ import models.info.trust.TrustAnswers
 import play.api.libs.json.JsPath
 import queries.{Gettable, Settable}
 
+case class TrustAnswersQuery(id: String, subbieRef: Long) extends Gettable[TrustAnswers] with Settable[TrustAnswers] {
+  override def path: JsPath =
+    JsPath \ "verify" \ id \ "subcontractors" \ subbieRef.toString \ "TrustAnswers"
+}
+
 case object TrustAnswersQuery extends Gettable[TrustAnswers] with Settable[TrustAnswers] {
 
   override def path: JsPath =

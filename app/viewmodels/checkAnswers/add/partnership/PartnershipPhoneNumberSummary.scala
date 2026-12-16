@@ -16,6 +16,7 @@
 
 package viewmodels.checkAnswers.add.partnership
 
+import models.JourneyNamespace
 import models.info.partnership.PartnershipAnswers
 import models.{CheckMode, Mode, UserAnswers}
 import pages.add.partnership.PartnershipPhoneNumberPage
@@ -33,7 +34,7 @@ object PartnershipPhoneNumberSummary {
     subJourneyId: Option[String] = None
   )(implicit messages: Messages): Option[SummaryListRow] =
     subJourneyId
-      .map(id => answers.get(PartnershipPhoneNumberPage(id)))
+      .map(id => answers.get(PartnershipPhoneNumberPage(id, JourneyNamespace.summaryNamespace(mode))))
       .getOrElse(answers.get(PartnershipPhoneNumberPage))
       .map { answer =>
         SummaryListRowViewModel(

@@ -24,6 +24,7 @@ import play.api.mvc.Request
 import play.api.test.FakeRequest
 import viewmodels.verify.*
 import views.html.verify.ReviewInsufficientInfoSubcontractorsView
+import java.util.UUID
 
 class ReviewInsufficientInfoSubcontractorsViewSpec extends SpecBase {
 
@@ -346,6 +347,42 @@ class ReviewInsufficientInfoSubcontractorsViewSpec extends SpecBase {
         )
 
       stillMissing.select(".govuk-button").size() mustBe 0
+    }
+
+    // Multi-tab
+    "must render the scoped form action when all subcontractors are ready" in {
+      val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
+
+      val scopedSubmitAction =
+        controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onSubmitWithId(flowId)
+
+      val viewModel = ReviewInsufficientInfoViewModel(
+        missing = Nil,
+        ready = Seq(readyRow)
+      )
+
+      val document = Jsoup.parse(view(viewModel, Some(scopedSubmitAction)).body)
+
+      document.select("form[method=POST]").attr("action") mustBe scopedSubmitAction.url
+
+      document.select(".govuk-button").text() must include(messagesImpl("site.continue"))
+    }
+
+    "must not render the scoped form when subcontractors have missing information" in {
+      val flowId = UUID.fromString("11111111-1111-1111-1111-111111111111")
+
+      val scopedSubmitAction =
+        controllers.verify.routes.ReviewInsufficientInfoSubcontractorsController.onSubmitWithId(flowId)
+
+      val viewModel = ReviewInsufficientInfoViewModel(
+        missing = Seq(missingRow),
+        ready = Seq(readyRow)
+      )
+
+      val document = Jsoup.parse(view(viewModel, Some(scopedSubmitAction)).body)
+
+      document.select(s"form[action='${scopedSubmitAction.url}']").size() mustBe 0
+      document.select(".govuk-button").size() mustBe 0
     }
   }
 }

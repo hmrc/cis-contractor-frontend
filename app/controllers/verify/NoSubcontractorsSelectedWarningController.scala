@@ -23,12 +23,13 @@ import pages.verify.RebuildVerificationFromWarningPage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import queries.CisIdQuery
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import utils.SubcontractorCleanup
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.verify.NoSubcontractorsSelectedWarningView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -37,6 +38,7 @@ class NoSubcontractorsSelectedWarningController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
   sessionRepository: SessionRepository,
   val controllerComponents: MessagesControllerComponents,
   view: NoSubcontractorsSelectedWarningView,
@@ -51,6 +53,12 @@ class NoSubcontractorsSelectedWarningController @Inject() (
 
   def onPageLoadCheckMode(): Action[AnyContent] =
     onPageLoadForMode(CheckMode, setRebuildFlag = true)
+
+  def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
+    onPageLoadForModeWithId(flowId, NormalMode, setRebuildFlag = false)
+
+  def onPageLoadCheckModeWithId(flowId: UUID): Action[AnyContent] =
+    onPageLoadForModeWithId(flowId, CheckMode, setRebuildFlag = true)
 
   private def onPageLoadForMode(mode: Mode, setRebuildFlag: Boolean): Action[AnyContent] =
     (identify andThen getData andThen requireData).async { implicit request =>
@@ -79,6 +87,37 @@ class NoSubcontractorsSelectedWarningController @Inject() (
           )
           Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
       }
+    }
+
+  private def onPageLoadForModeWithId(flowId: UUID, mode: Mode, setRebuildFlag: Boolean): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        val id = flowId.toString
+        request.userAnswers.get(VerifyCisIdQuery(id)) match {
+          case Some(_) =>
+            val selectSubcontractorsUrl =
+              controllers.verify.routes.SelectSubcontractorController.onPageLoadWithId(flowId, mode).url
+
+            val cancelUrl =
+              controllers.verify.routes.NoSubcontractorsSelectedWarningController.onCancelWithId(flowId).url
+
+            if (setRebuildFlag) {
+              for {
+                updatedAnswers <- Future.fromTry(
+                                    request.userAnswers.set(RebuildVerificationFromWarningPage(id), true)
+                                  )
+                _              <- sessionRepository.set(updatedAnswers)
+              } yield Ok(view(cancelUrl, selectSubcontractorsUrl))
+            } else {
+              Future.successful(Ok(view(cancelUrl, selectSubcontractorsUrl)))
+            }
+
+          case None =>
+            logger.error(
+              "[NoSubcontractorsSelectedWarningController][onPageLoadForModeWithId] - VerifyCisIdQuery missing from userAnswers"
+            )
+            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        }
     }
 
   def onCancel(): Action[AnyContent] =
@@ -111,4 +150,35 @@ class NoSubcontractorsSelectedWarningController @Inject() (
       }
     }
 
+  def onCancelWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        val id = flowId.toString
+        request.userAnswers.get(VerifyCisIdQuery(id)) match {
+          case Some(cisId) =>
+            SubcontractorCleanup
+              .removeVerifyJourney(request.userAnswers, id)
+              .fold(
+                _ =>
+                  Future.successful {
+                    logger.error(
+                      "[NoSubcontractorsSelectedWarningController][onCancelWithId] - failed to remove verify journey"
+                    )
+                    Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                  },
+                updatedAnswers =>
+                  sessionRepository.set(updatedAnswers).map { _ =>
+                    Redirect(s"${appConfig.manageSubcontractorsUrl}/$cisId")
+                  }
+              )
+
+          case None =>
+            logger.error(
+              "[NoSubcontractorsSelectedWarningController][onCancelWithId] - VerifyCisIdQuery missing from userAnswers"
+            )
+            Future.successful(
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            )
+        }
+    }
 }

@@ -17,19 +17,23 @@
 package controllers.verify
 
 import controllers.AgentClientChecks
-import controllers.actions.{DataRequiredAction, DataRetrievalAction, IdentifierAction}
-import models.{NormalMode, UserAnswers}
+import controllers.actions.{DataRequiredAction, DataRetrievalAction, IdentifierAction, MultiTabAction}
+import models.{EmployerReference, NormalMode, UserAnswers}
+import models.requests.{IdentifierRequest, OptionalDataRequest}
 import models.verify.VerificationBatchStatus
 import pages.verify.{NewestVerificationBatchResponsePage, ReverificationDecisionsPage, UnverifiedSubcontractorsPage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import queries.{VerifyCisIdQuery, VerifyEmployerReferenceQuery}
 import repositories.SessionRepository
-import services.{CheckLatestSubmissionStatusService, CheckUnmatchedSubcontractorsService, CisManageService, SubmissionStatusCheckResult, VerificationService}
+import services.{CheckLatestSubmissionStatusService, CheckUnmatchedSubcontractorsService, CisManageService, CisTaxpayerService, SubmissionStatusCheckResult, VerificationService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Success
 import java.time.{Clock, LocalDateTime}
 
 class NewestVerificationBatchController @Inject() (
@@ -37,11 +41,13 @@ class NewestVerificationBatchController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
   val controllerComponents: MessagesControllerComponents,
   verificationBatchService: VerificationService,
   clock: Clock,
   override protected val cisManageService: CisManageService,
-  override protected val sessionRepository: SessionRepository
+  override protected val sessionRepository: SessionRepository,
+  cisTaxpayerService: CisTaxpayerService
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
     with I18nSupport
@@ -105,7 +111,8 @@ class NewestVerificationBatchController @Inject() (
   private def routeFromResponse(
     updatedAnswers: UserAnswers,
     response: models.response.GetNewestVerificationBatchResponse,
-    unverified: Seq[models.Subcontractor]
+    unverified: Seq[models.Subcontractor],
+    flowId: Option[UUID] = None
   ): Future[play.api.mvc.Result] =
     checkSchemeInactivity(response) match {
       case InactivityStatus.MissingData =>
@@ -119,8 +126,9 @@ class NewestVerificationBatchController @Inject() (
       case InactivityStatus.Inactive =>
         Future.successful(
           Redirect(
-            controllers.verify.routes.InactiveSchemeWarningController
-              .onPageLoad()
+            flowId
+              .map(id => controllers.verify.routes.InactiveSchemeWarningController.onPageLoadWithId(id))
+              .getOrElse(controllers.verify.routes.InactiveSchemeWarningController.onPageLoad())
           )
         )
 
@@ -128,21 +136,24 @@ class NewestVerificationBatchController @Inject() (
         routeFromSubmissionStatus(
           updatedAnswers,
           response,
-          unverified
+          unverified,
+          flowId
         )
     }
 
   private def routeFromSubmissionStatus(
     updatedAnswers: UserAnswers,
     response: models.response.GetNewestVerificationBatchResponse,
-    unverified: Seq[models.Subcontractor]
+    unverified: Seq[models.Subcontractor],
+    flowId: Option[UUID] = None
   ): Future[play.api.mvc.Result] =
     checkSubmissionStatus(response) match {
       case SubmissionStatusCheckResult.ShowPendingVerificationWarning =>
         Future.successful(
           Redirect(
-            controllers.verify.routes.VerificationRequestInProgressController
-              .onPageLoad()
+            flowId
+              .map(id => controllers.verify.routes.VerificationRequestInProgressController.onPageLoadWithId(id))
+              .getOrElse(controllers.verify.routes.VerificationRequestInProgressController.onPageLoad())
           )
         )
 
@@ -153,10 +164,12 @@ class NewestVerificationBatchController @Inject() (
             response.subcontractors
           )
 
+        val decisionsPage =
+          flowId.map(id => ReverificationDecisionsPage(id.toString)).getOrElse(ReverificationDecisionsPage)
         for {
           answersWithDecisions <- Future.fromTry(
                                     updatedAnswers.set(
-                                      ReverificationDecisionsPage,
+                                      decisionsPage,
                                       decisions
                                     )
                                   )
@@ -164,28 +177,98 @@ class NewestVerificationBatchController @Inject() (
         } yield
           if (decisions.exists(_.considerForReverification)) {
             Redirect(
-              controllers.routes.UnmatchedSubcontractorsController.onPageLoad()
+              flowId
+                .map(id => controllers.routes.UnmatchedSubcontractorsController.onPageLoadWithId(id))
+                .getOrElse(controllers.routes.UnmatchedSubcontractorsController.onPageLoad())
             )
           } else {
-            continueToF4(response, unverified)
+            continueToF4(response, unverified, flowId)
           }
 
       case SubmissionStatusCheckResult.Continue =>
         Future.successful(
-          continueToF4(response, unverified)
+          continueToF4(response, unverified, flowId)
         )
     }
 
   private def continueToF4(
     response: models.response.GetNewestVerificationBatchResponse,
-    unverified: Seq[models.Subcontractor]
+    unverified: Seq[models.Subcontractor],
+    flowId: Option[UUID] = None
   ): play.api.mvc.Result =
-    if (response.subcontractors.isEmpty) {
-      Redirect(controllers.verify.routes.NoSubcontractorsAddedController.onPageLoad())
-    } else if (unverified.isEmpty) {
-      Redirect(controllers.verify.routes.VerifyYourSubcontractorsYesNoController.onPageLoad)
-    } else {
-      Redirect(controllers.verify.routes.SelectSubcontractorController.onPageLoad(NormalMode))
+    (response.subcontractors.isEmpty, unverified.isEmpty, flowId) match {
+      case (true, _, Some(id))  =>
+        Redirect(controllers.verify.routes.NoSubcontractorsAddedController.onPageLoadWithId(id))
+      case (true, _, None)      =>
+        Redirect(controllers.verify.routes.NoSubcontractorsAddedController.onPageLoad())
+      case (_, true, Some(id))  =>
+        Redirect(controllers.verify.routes.VerifyYourSubcontractorsYesNoController.onPageLoadWithId(id))
+      case (_, true, None)      =>
+        Redirect(controllers.verify.routes.VerifyYourSubcontractorsYesNoController.onPageLoad)
+      case (_, false, Some(id)) =>
+        Redirect(controllers.verify.routes.SelectSubcontractorController.onPageLoadWithId(id, NormalMode))
+      case (_, false, None)     =>
+        Redirect(controllers.verify.routes.SelectSubcontractorController.onPageLoad(NormalMode))
+    }
+
+  def onPageLoadStart(cisId: String): Action[AnyContent] =
+    (identify andThen multiTabAction.forStart(cisId) andThen getData).async { implicit request =>
+      val answers = request.userAnswers.getOrElse(UserAnswers(request.userId))
+      val flowId  = UUID.randomUUID()
+      val id      = flowId.toString
+
+      employerReferenceForTab(cisId)
+        .flatMap { employerReference =>
+          Future.fromTry(
+            answers
+              .set(VerifyCisIdQuery(id), cisId)
+              .flatMap { withCisId =>
+                employerReference.fold(Success(withCisId))(ref => withCisId.set(VerifyEmployerReferenceQuery(id), ref))
+              }
+          )
+        }
+        .flatMap { nestedAnswers =>
+          verificationBatchService
+            .refreshNewestVerificationBatch(nestedAnswers, Some(id))
+            .flatMap { updatedAnswers =>
+              val batch      = updatedAnswers.get(NewestVerificationBatchResponsePage(id))
+              val unverified = updatedAnswers.get(UnverifiedSubcontractorsPage(id)).getOrElse(Seq.empty)
+
+              batch match {
+                case None           =>
+                  logger.error(
+                    "[NewestVerificationBatchController][onPageLoadStart] - NewestVerificationBatchResponsePage missing from userAnswers"
+                  )
+                  Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+                case Some(response) =>
+                  routeFromResponse(updatedAnswers, response, unverified, Some(flowId))
+              }
+            }
+        }
+        .recover { case t =>
+          logger.error(
+            "[NewestVerificationBatchController.onPageLoadStart] Failed to refresh newest verification batch",
+            t
+          )
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
+    }
+
+  private def employerReferenceForTab(
+    cisId: String
+  )(implicit request: OptionalDataRequest[?]): Future[Option[EmployerReference]] =
+    request.employerReference match {
+      case Some(ref)               =>
+        Future.successful(Some(ref))
+      case None if request.isAgent =>
+        given IdentifierRequest[?] = request.toIdentifierRequest
+        cisTaxpayerService
+          .findForAgent(cisId)
+          .map(_.map { taxpayer =>
+            EmployerReference(taxpayer.taxOfficeNumber, taxpayer.taxOfficeRef)
+          })
+      case None                    =>
+        Future.successful(None)
     }
 
   def onPageLoad(): Action[AnyContent] =
@@ -263,5 +346,42 @@ class NewestVerificationBatchController @Inject() (
           )
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }
+    }
+
+  def onContinueWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        val id = flowId.toString
+        verificationBatchService
+          .refreshNewestVerificationBatch(request.userAnswers, Some(id))
+          .flatMap { updatedAnswers =>
+            val batch      = updatedAnswers.get(NewestVerificationBatchResponsePage(id))
+            val unverified = updatedAnswers.get(UnverifiedSubcontractorsPage(id)).getOrElse(Seq.empty)
+
+            batch match {
+              case None =>
+                logger.error(
+                  "[NewestVerificationBatchController][onContinueWithId] - NewestVerificationBatchResponsePage missing from userAnswers"
+                )
+                Future.successful(
+                  Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                )
+
+              case Some(response) =>
+                routeFromSubmissionStatus(
+                  updatedAnswers,
+                  response,
+                  unverified,
+                  Some(flowId)
+                )
+            }
+          }
+          .recover { case t =>
+            logger.error(
+              "[NewestVerificationBatchController.onContinueWithId] Failed to refresh newest verification batch",
+              t
+            )
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
     }
 }

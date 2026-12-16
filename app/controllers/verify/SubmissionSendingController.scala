@@ -25,13 +25,15 @@ import models.verify.GovTalkErrorStatus.{DepartmentalError, FatalError}
 import pages.verify.VerificationSubmissionDetailsPage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Request, Result}
-import services.VerificationService
+import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Request, Result}
+import queries.VerifyCisIdQuery
+import services.{MissingOpenVerificationBatchException, VerificationService}
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import uk.gov.hmrc.play.http.HeaderCarrierConverter
 import views.html.verify.SubmissionSendingView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -40,6 +42,7 @@ class SubmissionSendingController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  multiTabAction: MultiTabAction,
   reconcileFormpRds: FormpRdsReconcileAction,
   val controllerComponents: MessagesControllerComponents,
   appConfig: FrontendAppConfig,
@@ -57,96 +60,119 @@ class SubmissionSendingController @Inject() (
 
   def onPageLoad: Action[AnyContent] =
     (identify andThen getData andThen requireData andThen reconcileFormpRds).async { implicit request =>
-      implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+      startSubmission(None)
+    }
 
-      // A reload or back-navigation after the submission was sent must not create and send it again
-      if (request.userAnswers.get(VerificationSubmissionDetailsPage).isDefined) {
-        logger.warn(
-          "[SubmissionSendingController.onPageLoad] Submission already sent for this journey; redirecting to poll"
+  def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(
+      flowId
+    ) andThen reconcileFormpRds.forVerifyJourney(flowId)).async { implicit request =>
+      startSubmission(Some(flowId))
+    }
+
+  private def startSubmission(flowId: Option[UUID])(implicit request: models.requests.DataRequest[AnyContent]) = {
+    implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+    val id                         = flowId.map(_.toString)
+    val detailsPage                =
+      id.map(VerificationSubmissionDetailsPage.apply).getOrElse(VerificationSubmissionDetailsPage)
+
+    if (request.userAnswers.get(detailsPage).isDefined) {
+      logger.warn(
+        "[SubmissionSendingController.onPageLoad] Submission already sent for this journey; redirecting to poll"
+      )
+      Future.successful(redirectToPoll(flowId))
+    } else {
+      id
+        .fold(verificationService.createSubmitAndPersistVerificationSubmission)(nestedId =>
+          verificationService.createSubmitAndPersistVerificationSubmission(Some(nestedId))
         )
-        Future.successful(Redirect(controllers.verify.routes.SubmissionSendingController.onPollAndRedirect))
-      } else {
-        verificationService.createSubmitAndPersistVerificationSubmission
-          .flatMap(redirectForInitialSubmissionResponse)
-          .recover { case ex =>
+        .flatMap(redirectForInitialSubmissionResponse(_, flowId))
+        .recover {
+          case _: MissingOpenVerificationBatchException =>
+            redirectWhenVerificationBatchMissing(request.userAnswers, flowId)
+          case ex                                       =>
             logger.error(
               "[SubmissionSendingController.onPageLoad] Failed to create submission",
               ex
             )
             recovery
-          }
-      }
+        }
     }
+  }
 
   def onPollAndRedirect: Action[AnyContent] =
     (identify andThen getData andThen requireData).async { implicit request =>
-      implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-
-      request.userAnswers.get(VerificationSubmissionDetailsPage) match {
-        case None =>
-          logger.error(
-            "[SubmissionSendingController][onPollAndRedirect] - VerificationSubmissionDetailsPage missing from userAnswers"
-          )
-          Future.successful(recovery)
-
-        case Some(submissionDetails) =>
-          val gatePollInterval =
-            submissionDetails.pollIntervalSeconds
-              .getOrElse(appConfig.submissionPollDefaultIntervalSeconds)
-          // Fixed page-refresh cadence, independent of the ChRIS poll interval used for the gate.
-          val refreshInterval  = appConfig.submissionPollDefaultIntervalSeconds
-
-          if (!verificationService.isPollDue(submissionDetails, gatePollInterval)) {
-            Future.successful(
-              Ok(view())
-                .withHeaders("Refresh" -> refreshInterval.toString)
-            )
-          } else {
-            verificationService
-              .pollStatusAndPersist(request.userAnswers, submissionDetails)
-              .flatMap { response =>
-                redirectForPollSubmissionResponse(response, refreshInterval)
-              }
-              .recover { case ex =>
-                logger.error(
-                  "[SubmissionSendingController.onPollAndRedirect] Verification poll failed",
-                  ex
-                )
-                recovery
-              }
-          }
-      }
+      pollAndRedirect(None)
     }
+
+  def onPollAndRedirectWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forVerifyJourney(flowId)).async {
+      implicit request =>
+        pollAndRedirect(Some(flowId))
+    }
+
+  private def pollAndRedirect(flowId: Option[UUID])(implicit request: models.requests.DataRequest[AnyContent]) = {
+    implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+    val id                         = flowId.map(_.toString)
+    val detailsPage                =
+      id.map(VerificationSubmissionDetailsPage.apply).getOrElse(VerificationSubmissionDetailsPage)
+
+    request.userAnswers.get(detailsPage) match {
+      case None =>
+        logger.error(
+          "[SubmissionSendingController][onPollAndRedirect] - VerificationSubmissionDetailsPage missing from userAnswers"
+        )
+        Future.successful(recovery)
+
+      case Some(submissionDetails) =>
+        val gatePollInterval =
+          submissionDetails.pollIntervalSeconds
+            .getOrElse(appConfig.submissionPollDefaultIntervalSeconds)
+        // Fixed page-refresh cadence, independent of the ChRIS poll interval used for the gate.
+        val refreshInterval  = appConfig.submissionPollDefaultIntervalSeconds
+
+        if (!verificationService.isPollDue(submissionDetails, gatePollInterval)) {
+          Future.successful(
+            Ok(view())
+              .withHeaders("Refresh" -> refreshInterval.toString)
+          )
+        } else {
+          id
+            .fold(verificationService.pollStatusAndPersist(request.userAnswers, submissionDetails))(nestedId =>
+              verificationService.pollStatusAndPersist(request.userAnswers, submissionDetails, Some(nestedId))
+            )
+            .flatMap { response =>
+              redirectForPollSubmissionResponse(response, refreshInterval, flowId)
+            }
+            .recover { case ex =>
+              logger.error(
+                "[SubmissionSendingController.onPollAndRedirect] Verification poll failed",
+                ex
+              )
+              recovery
+            }
+        }
+    }
+  }
 
   private def redirectForErrorStatus(
     status: SubmissionStatus,
-    govTalkErrorStatus: Option[models.verify.GovTalkErrorStatus]
+    govTalkErrorStatus: Option[models.verify.GovTalkErrorStatus],
+    flowId: Option[UUID]
   ): Result =
     status match {
 
       case DEPARTMENTAL_ERROR if isSubmitAgainError(govTalkErrorStatus) =>
-        Redirect(
-          controllers.verify.routes.VerifyDepartmentalErrorSubmitAgainController
-            .onPageLoad()
-        )
+        Redirect(departmentalSubmitAgain(flowId))
 
       case DEPARTMENTAL_ERROR =>
-        Redirect(
-          controllers.verify.routes.VerifyDepartmentalErrorController
-            .onPageLoad()
-        )
+        Redirect(departmentalError(flowId))
 
       case FATAL_ERROR if isSubmitAgainError(govTalkErrorStatus) =>
-        Redirect(
-          controllers.verify.routes.VerifyDepartmentalErrorSubmitAgainController
-            .onPageLoad()
-        )
+        Redirect(departmentalSubmitAgain(flowId))
 
       case FATAL_ERROR =>
-        Redirect(
-          controllers.verify.routes.VerificationNotSubmittedWarningController
-            .onPageLoad()
-        )
+        Redirect(notSubmitted(flowId))
 
       case unexpectedStatus =>
         logger.error(
@@ -156,27 +182,84 @@ class SubmissionSendingController @Inject() (
         recovery
     }
 
+  private def departmentalSubmitAgain(flowId: Option[UUID]): Call =
+    flowId
+      .map(id => controllers.verify.routes.VerifyDepartmentalErrorSubmitAgainController.onPageLoadWithId(id))
+      .getOrElse(controllers.verify.routes.VerifyDepartmentalErrorSubmitAgainController.onPageLoad())
+
+  private def departmentalError(flowId: Option[UUID]): Call =
+    flowId
+      .map(id => controllers.verify.routes.VerifyDepartmentalErrorController.onPageLoadWithId(id))
+      .getOrElse(controllers.verify.routes.VerifyDepartmentalErrorController.onPageLoad())
+
+  private def notSubmitted(flowId: Option[UUID]): Call =
+    flowId
+      .map(id => controllers.verify.routes.VerificationNotSubmittedWarningController.onPageLoadWithId(id))
+      .getOrElse(controllers.verify.routes.VerificationNotSubmittedWarningController.onPageLoad())
+
+  private def sendError(flowId: Option[UUID]): Call =
+    flowId
+      .map(id => controllers.verify.routes.VerifySendErrorController.onPageLoadWithId(id))
+      .getOrElse(controllers.verify.routes.VerifySendErrorController.onPageLoad())
+
+  // The open batch is gone (e.g. another tab already submitted). This tab's saved copy of the newest batch is
+  // stale, so restart from the newest-batch lookup, which refetches it and shows "Verification in progress"
+  // when a request is pending, rather than letting the user pick subcontractors and create another batch.
+  private def redirectWhenVerificationBatchMissing(
+    userAnswers: models.UserAnswers,
+    flowId: Option[UUID]
+  ): Result =
+    flowId match {
+      case None     =>
+        logger.warn(
+          "[SubmissionSendingController.onPageLoad] Verification batch not found; restarting from newest verification batch"
+        )
+        Redirect(controllers.verify.routes.NewestVerificationBatchController.onPageLoad())
+      case Some(id) =>
+        userAnswers.get(VerifyCisIdQuery(id.toString)) match {
+          case Some(cisId) =>
+            logger.warn(
+              "[SubmissionSendingController.onPageLoad] Verification batch not found; restarting from newest verification batch"
+            )
+            Redirect(controllers.verify.routes.NewestVerificationBatchController.onPageLoadStart(cisId))
+          case None        =>
+            logger.error("[SubmissionSendingController.onPageLoad] Verification batch not found and cisId missing")
+            recovery
+        }
+    }
+
+  private def redirectToPoll(flowId: Option[UUID]): Result =
+    Redirect(
+      flowId
+        .map(fid => controllers.verify.routes.SubmissionSendingController.onPollAndRedirectWithId(fid))
+        .getOrElse(controllers.verify.routes.SubmissionSendingController.onPollAndRedirect)
+    )
+
+  private def redirectToConfirmation(flowId: Option[UUID]): Result =
+    Redirect(
+      flowId
+        .map(fid => controllers.verify.routes.VerificationRequestSubmittedController.onPageLoadWithId(fid))
+        .getOrElse(controllers.verify.routes.VerificationRequestSubmittedController.onPageLoad())
+    )
+
   private def redirectForInitialSubmissionResponse(
-    response: ChrisSubmissionResponse
+    response: ChrisSubmissionResponse,
+    flowId: Option[UUID]
   ): Future[Result] =
     SubmissionStatus.fromString(response.status) match {
 
       case SubmissionStatus.PENDING | SubmissionStatus.ACCEPTED =>
-        Future.successful(
-          Redirect(controllers.verify.routes.SubmissionSendingController.onPollAndRedirect)
-        )
+        Future.successful(redirectToPoll(flowId))
 
       case SUBMITTED_NO_RECEIPT =>
-        Future.successful(
-          Redirect(controllers.verify.routes.VerificationRequestSubmittedController.onPageLoad())
-        )
+        Future.successful(redirectToConfirmation(flowId))
 
       case status @ (DEPARTMENTAL_ERROR | FATAL_ERROR) =>
         logger.error(
           "[SubmissionSendingController][redirectForInitialSubmissionResponse] - " +
             s"terminal error status=${status.value}, correlationId=${response.correlationId.getOrElse("none")}"
         )
-        Future.successful(redirectForErrorStatus(status, response.govTalkErrorStatus))
+        Future.successful(redirectForErrorStatus(status, response.govTalkErrorStatus, flowId))
 
       case unexpectedStatus =>
         logger.error(
@@ -188,7 +271,8 @@ class SubmissionSendingController @Inject() (
 
   private def redirectForPollSubmissionResponse(
     response: ChrisPollResponse,
-    refreshInterval: Int
+    refreshInterval: Int,
+    flowId: Option[UUID]
   )(implicit request: Request[_]): Future[Result] =
     response.status match {
       case SubmissionStatus.PENDING | SubmissionStatus.ACCEPTED =>
@@ -198,37 +282,29 @@ class SubmissionSendingController @Inject() (
         )
 
       case SUBMITTED =>
-        Future.successful(
-          Redirect(controllers.verify.routes.VerificationRequestSubmittedController.onPageLoad())
-        )
+        Future.successful(redirectToConfirmation(flowId))
 
       case SUBMITTED_NO_RECEIPT =>
-        Future.successful(
-          Redirect(controllers.verify.routes.VerificationRequestSubmittedController.onPageLoad())
-        )
+        Future.successful(redirectToConfirmation(flowId))
 
       case status @ (DEPARTMENTAL_ERROR | FATAL_ERROR) =>
         logger.error(
           "[SubmissionSendingController][redirectForPollSubmissionResponse] - " +
             s"terminal error status=${status.value}, correlationId=${response.correlationId}"
         )
-        Future.successful(redirectForErrorStatus(status, response.govTalkErrorStatus))
+        Future.successful(redirectForErrorStatus(status, response.govTalkErrorStatus, flowId))
 
       case SEND_ERROR =>
         logger.error(
           s"[SubmissionSendingController][redirectForPollSubmissionResponse] - SEND_ERROR, correlationId=${response.correlationId}"
         )
-        Future.successful(
-          Redirect(
-            controllers.verify.routes.VerifySendErrorController.onPageLoad()
-          )
-        )
+        Future.successful(Redirect(sendError(flowId)))
 
       case TIMED_OUT =>
         logger.error(
           s"[SubmissionSendingController][redirectForPollSubmissionResponse] - TIMED_OUT, correlationId=${response.correlationId}"
         )
-        Future.successful(Redirect(controllers.verify.routes.VerifySendErrorController.onPageLoad()))
+        Future.successful(Redirect(sendError(flowId)))
 
       case unexpectedStatus =>
         logger.error(

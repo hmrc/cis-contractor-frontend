@@ -41,7 +41,7 @@ class PartnershipNominatedPartnerCrnController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
-  multiTabAction: MultiTabAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: PartnershipNominatedPartnerCrnFormProvider,
   yesOrNoPageGuardService: YesOrNoPageGuardService,
   val controllerComponents: MessagesControllerComponents,
@@ -103,15 +103,23 @@ class PartnershipNominatedPartnerCrnController @Inject() (
     }
 
   def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)) { implicit request =>
-      val id = flowId.toString
-      if (!request.userAnswers.get(PartnershipNominatedPartnerCrnYesNoPage(id)).contains(true)) {
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+      val id                = flowId.toString
+      val yesOrNoPage       = PartnershipNominatedPartnerCrnYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      if (!yesOrNoPageOption.contains(true)) {
+        yesOrNoPageGuardService.yesOrNoPageRoute(
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()),
+          yesOrNoPageOption,
+          yesOrNoPage,
+          mode
+        )
       } else {
         SubcontractorNameDisplayHelper
-          .getPartnerDisplayName(request.userAnswers, mode, id)
+          .getPartnerDisplayName(request.userAnswers, mode, id, namespace)
           .map { nominatedPartnerName =>
-            val page         = PartnershipNominatedPartnerCrnPage(id)
+            val page         = PartnershipNominatedPartnerCrnPage(id, namespace)
             val preparedForm = request.userAnswers.get(page).fold(form)(form.fill)
             Ok(
               view(
@@ -132,14 +140,24 @@ class PartnershipNominatedPartnerCrnController @Inject() (
     }
 
   def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId)).async { implicit request =>
-      val id           = flowId.toString
-      val submitAction = routes.PartnershipNominatedPartnerCrnController.onSubmitWithId(flowId, mode)
-      if (!request.userAnswers.get(PartnershipNominatedPartnerCrnYesNoPage(id)).contains(true)) {
-        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+      val id                = flowId.toString
+      val submitAction      = routes.PartnershipNominatedPartnerCrnController.onSubmitWithId(flowId, mode)
+      val yesOrNoPage       = PartnershipNominatedPartnerCrnYesNoPage(id, namespace)
+      val yesOrNoPageOption = request.userAnswers.get(yesOrNoPage)
+
+      if (!yesOrNoPageOption.contains(true)) {
+        Future.successful(
+          yesOrNoPageGuardService.yesOrNoPageRoute(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()),
+            yesOrNoPageOption,
+            yesOrNoPage,
+            mode
+          )
+        )
       } else {
         SubcontractorNameDisplayHelper
-          .getPartnerDisplayName(request.userAnswers, mode, id)
+          .getPartnerDisplayName(request.userAnswers, mode, id, namespace)
           .map { nominatedPartnerName =>
             form
               .bindFromRequest()
@@ -150,11 +168,11 @@ class PartnershipNominatedPartnerCrnController @Inject() (
                   for {
                     updatedAnswers <-
                       Future.fromTry(
-                        request.userAnswers.set(PartnershipNominatedPartnerCrnPage(id), value)
+                        request.userAnswers.set(PartnershipNominatedPartnerCrnPage(id, namespace), value)
                       )
                     _              <- sessionRepository.set(updatedAnswers)
                   } yield Redirect(
-                    navigator.nextPage(PartnershipNominatedPartnerCrnPage(id), mode, updatedAnswers)
+                    navigator.nextPage(PartnershipNominatedPartnerCrnPage(id, namespace), mode, updatedAnswers)
                   )
               )
           }

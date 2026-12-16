@@ -16,6 +16,7 @@
 
 package pages.amend
 
+import models.JourneyNamespace.AmendSubcontractor
 import models.add.IndividualNamesOptions
 import pages.behaviours.PageBehaviours
 
@@ -26,5 +27,15 @@ class IndividualNamesOptionsAmendPageSpec extends PageBehaviours {
     beSettable[Set[IndividualNamesOptions]](IndividualNamesOptionsAmendPage)
 
     beRemovable[Set[IndividualNamesOptions]](IndividualNamesOptionsAmendPage)
+  }
+
+  "IndividualNamesOptionsAmendPage with id" - {
+    val id = "testId"
+
+    beRetrievable[Set[IndividualNamesOptions]](IndividualNamesOptionsAmendPage(id, AmendSubcontractor))
+
+    beSettable[Set[IndividualNamesOptions]](IndividualNamesOptionsAmendPage(id, AmendSubcontractor))
+
+    beRemovable[Set[IndividualNamesOptions]](IndividualNamesOptionsAmendPage(id, AmendSubcontractor))
   }
 }

@@ -19,6 +19,7 @@ package pages.contractordetails
 import models.contractordetails.ContractorDetailsValidationTarget
 import org.scalacheck.{Arbitrary, Gen}
 import pages.behaviours.PageBehaviours
+import play.api.libs.json.JsPath
 
 class ContractorDetailsValidationTargetPageSpec extends PageBehaviours {
 
@@ -32,5 +33,26 @@ class ContractorDetailsValidationTargetPageSpec extends PageBehaviours {
     beSettable[ContractorDetailsValidationTarget](ContractorDetailsValidationTargetPage)
 
     beRemovable[ContractorDetailsValidationTarget](ContractorDetailsValidationTargetPage)
+  }
+
+  // Multi-tab
+  "ContractorDetailsValidationTargetPage with id" - {
+
+    val id   = "uuid-1"
+    val page = ContractorDetailsValidationTargetPage(id)
+
+    beRetrievable[ContractorDetailsValidationTarget](page)
+
+    beSettable[ContractorDetailsValidationTarget](page)
+
+    beRemovable[ContractorDetailsValidationTarget](page)
+
+    "have the correct path" in {
+      page.path mustBe (JsPath \ "contractordetails" \ id \ "contractorDetailsValidationTarget")
+    }
+
+    "have the correct toString" in {
+      page.toString mustBe "contractorDetailsValidationTarget"
+    }
   }
 }

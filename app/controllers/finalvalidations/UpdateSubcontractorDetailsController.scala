@@ -17,11 +17,14 @@
 package controllers.finalvalidations
 
 import controllers.actions.*
-import models.finalvalidation.{FinalValidationReadiness, UpdateSubcontractorDetailsPageModel, UpdateSubcontractorDetailsPageModelBuilder}
+import models.finalvalidation.*
+import models.JourneyNamespace.SubcontractorFinalValidation
 import pages.finalvalidation.FinalValidationDraftIdPage
+import queries.CisIdQuery
 import services.VerifyFinalValidationService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 
+import java.util.UUID
 import javax.inject.{Inject, Singleton}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
@@ -40,6 +43,7 @@ class UpdateSubcontractorDetailsController @Inject() (
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
   requireCisId: CisIdRequiredAction,
+  multiTabAction: MultiTabAction,
   finalValidationDraftService: FinalValidationDraftService,
   verifyFinalValidationService: VerifyFinalValidationService,
   pageModelBuilder: UpdateSubcontractorDetailsPageModelBuilder,
@@ -174,6 +178,163 @@ class UpdateSubcontractorDetailsController @Inject() (
             }
 
         case None =>
+          Future.successful(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          )
+      }
+    }
+
+  // Multi-tab
+  def onPageLoadWithId(flowId: UUID, subcontractorId: Long): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen
+      multiTabAction.forJourney(flowId, SubcontractorFinalValidation)).async { implicit request =>
+
+      val id = flowId.toString
+
+      (
+        request.userAnswers.get(CisIdQuery(id, SubcontractorFinalValidation)),
+        request.userAnswers.get(FinalValidationDraftIdPage(id))
+      ) match {
+
+        case (Some(cisId), Some(draftId)) =>
+          finalValidationDraftService.get(cisId, draftId).map { draft =>
+            draft.subcontractor(subcontractorId) match {
+
+              case Some(subcontractor) if subcontractor.readiness == FinalValidationReadiness.Complete =>
+                Redirect(
+                  routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId)
+                )
+
+              case Some(subcontractor) =>
+                val rows =
+                  pageModelBuilder.build(
+                    subcontractor,
+                    (field, target) =>
+                      routes.FinalValidationChangeController
+                        .onPageLoadWithId(
+                          flowId,
+                          subcontractorId,
+                          field.key,
+                          target.key
+                        )
+                        .url
+                  )
+
+                Ok(
+                  view(
+                    UpdateSubcontractorDetailsPageModel(
+                      subcontractor.subcontractorId,
+                      pageModelBuilder.displayName(subcontractor),
+                      rows
+                    ),
+                    Some(
+                      routes.UpdateSubcontractorDetailsController
+                        .onSubmitWithId(flowId, subcontractorId)
+                    ),
+                    Some(
+                      routes.UpdateSubcontractorDetailsController
+                        .onCancelWithId(flowId, subcontractorId)
+                    )
+                  )
+                )
+
+              case None =>
+                logger
+                  .error("[UpdateSubcontractorDetailsController][onPageLoadWithId] - subcontractor missing from draft")
+                Redirect(
+                  controllers.routes.JourneyRecoveryController.onPageLoad()
+                )
+            }
+          }
+
+        case _ =>
+          logger.error("[UpdateSubcontractorDetailsController][onPageLoadWithId] - required session data missing")
+          Future.successful(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          )
+      }
+    }
+
+  def onSubmitWithId(flowId: UUID, subcontractorId: Long): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen
+      multiTabAction.forJourney(flowId, SubcontractorFinalValidation)).async { implicit request =>
+
+      val id = flowId.toString
+
+      (
+        request.userAnswers.get(CisIdQuery(id, SubcontractorFinalValidation)),
+        request.userAnswers.get(FinalValidationDraftIdPage(id))
+      ) match {
+
+        case (Some(cisId), Some(draftId)) =>
+          finalValidationDraftService.get(cisId, draftId).flatMap { draft =>
+            draft.subcontractor(subcontractorId) match {
+
+              case Some(subcontractor) if subcontractor.readiness == FinalValidationReadiness.Complete =>
+                Future.successful(
+                  Redirect(
+                    routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId)
+                  )
+                )
+
+              case Some(_) =>
+                for {
+                  issues <- Future.fromTry(
+                              verifyFinalValidationService.validateDraftSubcontractor(
+                                draft,
+                                subcontractorId
+                              )
+                            )
+                  _      <- finalValidationDraftService.updateReadiness(
+                              cisId,
+                              draftId,
+                              subcontractorId,
+                              issues
+                            )
+                } yield Redirect(
+                  routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId)
+                )
+
+              case None =>
+                logger
+                  .error("[UpdateSubcontractorDetailsController][onSubmitWithId] - subcontractor missing from draft")
+                Future.successful(
+                  Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                )
+            }
+          }
+
+        case _ =>
+          logger.error("[UpdateSubcontractorDetailsController][onSubmitWithId] - required session data missing")
+          Future.successful(
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          )
+      }
+    }
+
+  def onCancelWithId(flowId: UUID, subcontractorId: Long): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen
+      multiTabAction.forJourney(flowId, SubcontractorFinalValidation)).async { implicit request =>
+
+      val id = flowId.toString
+
+      (
+        request.userAnswers.get(CisIdQuery(id, SubcontractorFinalValidation)),
+        request.userAnswers.get(FinalValidationDraftIdPage(id))
+      ) match {
+
+        case (Some(cisId), Some(draftId)) =>
+          finalValidationDraftService
+            .resetSubcontractor(
+              cisId,
+              draftId,
+              subcontractorId
+            )
+            .map { _ =>
+              Redirect(routes.ReviewSubcontractorDetailsController.onPageLoadWithId(flowId))
+            }
+
+        case _ =>
           Future.successful(
             Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
           )

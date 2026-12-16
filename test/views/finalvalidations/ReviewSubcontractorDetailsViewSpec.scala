@@ -18,6 +18,7 @@ package views.finalvalidations
 
 import base.SpecBase
 import models.finalvalidation.{ReviewSubcontractorDetailsPageModel, ReviewSubcontractorDetailsRow}
+import play.api.mvc.Call
 import play.api.test.CSRFTokenHelper
 import play.api.test.FakeRequest
 import views.html.finalvalidations.ReviewSubcontractorDetailsView
@@ -109,6 +110,68 @@ class ReviewSubcontractorDetailsViewSpec extends SpecBase {
       result must include("John Smith")
       result must include("govuk-task-list__status--cannot-start-yet")
       result must not include "app-task-list-row-submit__button"
+    }
+
+    "must render the supplied scoped subcontractor links and verify action" in {
+
+      val view =
+        app.injector.instanceOf[ReviewSubcontractorDetailsView]
+
+      val model =
+        ReviewSubcontractorDetailsPageModel(
+          subcontractors = Seq(
+            ReviewSubcontractorDetailsRow(
+              subcontractorId = 1L,
+              name = "John Smith",
+              hasErrors = true
+            ),
+            ReviewSubcontractorDetailsRow(
+              subcontractorId = 2L,
+              name = "Smith Ltd",
+              hasErrors = false
+            )
+          ),
+          canContinue = true,
+          backUrl = "/scoped-back"
+        )
+
+      val submitAction =
+        Call("POST", "/scoped-review-subcontractor-details")
+
+      val updateAction =
+        (subcontractorId: Long) => Call("GET", s"/scoped-update-subcontractor-details/$subcontractorId")
+
+      val request =
+        CSRFTokenHelper.addCSRFToken(
+          FakeRequest()
+        )
+
+      val result =
+        view(
+          model,
+          submitAction,
+          updateAction
+        )(
+          request,
+          messages(app)
+        ).toString
+
+      result must include("John Smith")
+      result must include("Smith Ltd")
+
+      result must include(
+        """href="/scoped-update-subcontractor-details/1""""
+      )
+
+      result must not include
+        """href="/scoped-update-subcontractor-details/2""""
+
+      result must include(
+        """action="/scoped-review-subcontractor-details""""
+      )
+
+      result must include("""href="/scoped-back"""")
+      result must include("app-task-list-row-submit__button")
     }
   }
 }

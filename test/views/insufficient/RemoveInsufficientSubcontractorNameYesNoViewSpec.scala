@@ -46,7 +46,8 @@ class RemoveInsufficientSubcontractorNameYesNoViewSpec extends AnyWordSpec with 
         view(
           form,
           NormalMode,
-          subcontractorName
+          subcontractorName,
+          verificationResourceRef
         )
 
       val doc: Document =
@@ -95,7 +96,7 @@ class RemoveInsufficientSubcontractorNameYesNoViewSpec extends AnyWordSpec with 
         .select("form")
         .attr("action") mustBe
         controllers.insufficient.routes.RemoveInsufficientSubcontractorNameYesNoController
-          .onSubmit()
+          .onSubmit(verificationResourceRef)
           .url
 
       doc
@@ -120,7 +121,8 @@ class RemoveInsufficientSubcontractorNameYesNoViewSpec extends AnyWordSpec with 
         view(
           errorForm,
           NormalMode,
-          subcontractorName
+          subcontractorName,
+          verificationResourceRef
         )
 
       val doc: Document =
@@ -156,6 +158,9 @@ class RemoveInsufficientSubcontractorNameYesNoViewSpec extends AnyWordSpec with 
 
     val subcontractorName =
       "Test Subcontractor"
+
+    val verificationResourceRef =
+      12345L
 
     implicit val request: Request[_] =
       FakeRequest()

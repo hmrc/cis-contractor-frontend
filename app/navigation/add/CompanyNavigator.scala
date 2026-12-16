@@ -19,6 +19,8 @@ package navigation.add
 import controllers.routes
 import models.contact.ContactMethodOptions
 import models.{AmendMode, CheckMode, Mode, NormalMode, UserAnswers}
+import models.JourneyNamespace
+import models.JourneyNamespace.{AddSubcontractor, AmendSubcontractor}
 import navigation.NavigatorForJourney
 import pages.{Page, QuestionPage}
 import pages.add.company.*
@@ -37,6 +39,7 @@ class CompanyNavigator @Inject() () extends NavigatorForJourney {
         mode match {
           case NormalMode => normalRoutesWithId(flowId, id)(page)(userAnswers)
           case CheckMode  => checkRouteMapWithId(flowId, id)(page)(userAnswers)
+          case AmendMode  => amendRoutesWithId(flowId, id)(page)(userAnswers)
           case _          => nextPageWithoutId(page, mode, userAnswers)
         }
       case None     => nextPageWithoutId(page, mode, userAnswers)
@@ -44,75 +47,148 @@ class CompanyNavigator @Inject() () extends NavigatorForJourney {
 
   private def extractId(page: Page): Option[String] =
     page match {
-      case CompanyNamePage(id)                   => Some(id)
-      case CompanyAddressYesNoPage(id)           => Some(id)
-      case CompanyAddressPage(id)                => Some(id)
-      case AddCompanyContactMethodsYesNoPage(id) => Some(id)
-      case CompanyContactMethodOptionsPage(id)   => Some(id)
-      case CompanyEmailAddressPage(id)           => Some(id)
-      case CompanyPhoneNumberPage(id)            => Some(id)
-      case CompanyMobileNumberPage(id)           => Some(id)
-      case CompanyUtrYesNoPage(id)               => Some(id)
-      case CompanyUtrPage(id)                    => Some(id)
-      case CompanyCrnYesNoPage(id)               => Some(id)
-      case CompanyCrnPage(id)                    => Some(id)
-      case CompanyWorksReferenceYesNoPage(id)    => Some(id)
-      case CompanyWorksReferencePage(id)         => Some(id)
-      case _                                     => None
+      case CompanyNamePage(id, _)                   => Some(id)
+      case CompanyAddressYesNoPage(id, _)           => Some(id)
+      case CompanyAddressPage(id, _)                => Some(id)
+      case AddCompanyContactMethodsYesNoPage(id, _) => Some(id)
+      case CompanyContactMethodOptionsPage(id, _)   => Some(id)
+      case CompanyEmailAddressPage(id, _)           => Some(id)
+      case CompanyPhoneNumberPage(id, _)            => Some(id)
+      case CompanyMobileNumberPage(id, _)           => Some(id)
+      case CompanyUtrYesNoPage(id, _)               => Some(id)
+      case CompanyUtrPage(id, _)                    => Some(id)
+      case CompanyCrnYesNoPage(id, _)               => Some(id)
+      case CompanyCrnPage(id, _)                    => Some(id)
+      case CompanyWorksReferenceYesNoPage(id, _)    => Some(id)
+      case CompanyWorksReferencePage(id, _)         => Some(id)
+      case _                                        => None
     }
+
+  private def amendCyaWithId(flowId: UUID): Call =
+    controllers.amend.company.routes.AmendCompanyCheckYourAnswersController.onPageLoadWithId(flowId)
+
+  private def amendRoutesWithId(flowId: UUID, id: String): Page => UserAnswers => Call = {
+    case CompanyNamePage(_, _) =>
+      _ => amendCyaWithId(flowId)
+
+    case CompanyAddressYesNoPage(_, _) =>
+      userAnswers => navigatorFromCompanyAddressYesNoPage(flowId, id, AmendMode, AmendSubcontractor)(userAnswers)
+
+    case CompanyAddressPage(_, _) =>
+      _ => amendCyaWithId(flowId)
+
+    case AddCompanyContactMethodsYesNoPage(_, _) =>
+      userAnswers =>
+        navigatorFromAddCompanyContactMethodsYesNoPage(flowId, id, AmendMode, AmendSubcontractor)(userAnswers)
+
+    case CompanyContactMethodOptionsPage(_, _) =>
+      userAnswers =>
+        nextMissingSelectedContactMethodPageAfter(flowId, id, None, AmendMode, AmendSubcontractor)(userAnswers)
+
+    case CompanyEmailAddressPage(_, _) =>
+      userAnswers =>
+        nextMissingSelectedContactMethodPageAfter(
+          flowId,
+          id,
+          Some(ContactMethodOptions.Email),
+          AmendMode,
+          AmendSubcontractor
+        )(userAnswers)
+
+    case CompanyPhoneNumberPage(_, _) =>
+      userAnswers =>
+        nextMissingSelectedContactMethodPageAfter(
+          flowId,
+          id,
+          Some(ContactMethodOptions.Phone),
+          AmendMode,
+          AmendSubcontractor
+        )(userAnswers)
+
+    case CompanyMobileNumberPage(_, _) =>
+      userAnswers =>
+        nextMissingSelectedContactMethodPageAfter(
+          flowId,
+          id,
+          Some(ContactMethodOptions.Mobile),
+          AmendMode,
+          AmendSubcontractor
+        )(userAnswers)
+
+    case CompanyUtrYesNoPage(_, _) =>
+      userAnswers => navigatorFromCompanyUtrYesNoPage(flowId, id, AmendMode, AmendSubcontractor)(userAnswers)
+
+    case CompanyUtrPage(_, _) =>
+      _ => amendCyaWithId(flowId)
+
+    case CompanyCrnYesNoPage(_, _) =>
+      userAnswers => navigatorFromCompanyCrnYesNoPage(flowId, id, AmendMode, AmendSubcontractor)(userAnswers)
+
+    case CompanyCrnPage(_, _) =>
+      _ => amendCyaWithId(flowId)
+
+    case CompanyWorksReferenceYesNoPage(_, _) =>
+      userAnswers => navigatorFromCompanyWorksReferenceYesNoPage(flowId, id, AmendMode, AmendSubcontractor)(userAnswers)
+
+    case CompanyWorksReferencePage(_, _) =>
+      _ => amendCyaWithId(flowId)
+
+    case _ =>
+      _ => amendCyaWithId(flowId)
+  }
 
   private def cyaRouteWithId(flowId: UUID): Call =
     controllers.add.company.routes.CompanyCheckYourAnswersController.onPageLoadWithId(flowId)
 
   private def normalRoutesWithId(flowId: UUID, id: String): Page => UserAnswers => Call = {
-    case CompanyNamePage(_) =>
+    case CompanyNamePage(_, AddSubcontractor) =>
       _ =>
         controllers.add.company.routes.CompanyAddressYesNoController
           .onPageLoadWithId(flowId, NormalMode)
 
-    case CompanyAddressYesNoPage(_) =>
+    case CompanyAddressYesNoPage(_, AddSubcontractor) =>
       userAnswers => navigatorFromCompanyAddressYesNoPage(flowId, id, NormalMode)(userAnswers)
 
-    case CompanyAddressPage(_) =>
+    case CompanyAddressPage(_, AddSubcontractor) =>
       _ =>
         controllers.add.company.routes.AddCompanyContactMethodsYesNoController
           .onPageLoadWithId(flowId, NormalMode)
 
-    case AddCompanyContactMethodsYesNoPage(_) =>
+    case AddCompanyContactMethodsYesNoPage(_, AddSubcontractor) =>
       userAnswers => navigatorFromAddCompanyContactMethodsYesNoPage(flowId, id, NormalMode)(userAnswers)
 
-    case CompanyContactMethodOptionsPage(_) =>
+    case CompanyContactMethodOptionsPage(_, AddSubcontractor) =>
       userAnswers => nextSelectedContactMethodPageAfter(flowId, id, None)(userAnswers)
 
-    case CompanyEmailAddressPage(_) =>
+    case CompanyEmailAddressPage(_, AddSubcontractor) =>
       userAnswers => nextSelectedContactMethodPageAfter(flowId, id, Some(ContactMethodOptions.Email))(userAnswers)
 
-    case CompanyPhoneNumberPage(_) =>
+    case CompanyPhoneNumberPage(_, AddSubcontractor) =>
       userAnswers => nextSelectedContactMethodPageAfter(flowId, id, Some(ContactMethodOptions.Phone))(userAnswers)
 
-    case CompanyMobileNumberPage(_) =>
+    case CompanyMobileNumberPage(_, AddSubcontractor) =>
       userAnswers => nextSelectedContactMethodPageAfter(flowId, id, Some(ContactMethodOptions.Mobile))(userAnswers)
 
-    case CompanyUtrYesNoPage(_) =>
+    case CompanyUtrYesNoPage(_, AddSubcontractor) =>
       userAnswers => navigatorFromCompanyUtrYesNoPage(flowId, id, NormalMode)(userAnswers)
 
-    case CompanyUtrPage(_) =>
+    case CompanyUtrPage(_, AddSubcontractor) =>
       _ =>
         controllers.add.company.routes.CompanyCrnYesNoController
           .onPageLoadWithId(flowId, NormalMode)
 
-    case CompanyCrnYesNoPage(_) =>
+    case CompanyCrnYesNoPage(_, AddSubcontractor) =>
       userAnswers => navigatorFromCompanyCrnYesNoPage(flowId, id, NormalMode)(userAnswers)
 
-    case CompanyCrnPage(_) =>
+    case CompanyCrnPage(_, AddSubcontractor) =>
       _ =>
         controllers.add.company.routes.CompanyWorksReferenceYesNoController
           .onPageLoadWithId(flowId, NormalMode)
 
-    case CompanyWorksReferenceYesNoPage(_) =>
+    case CompanyWorksReferenceYesNoPage(_, AddSubcontractor) =>
       userAnswers => navigatorFromCompanyWorksReferenceYesNoPage(flowId, id, NormalMode)(userAnswers)
 
-    case CompanyWorksReferencePage(_) =>
+    case CompanyWorksReferencePage(_, AddSubcontractor) =>
       _ => cyaRouteWithId(flowId)
 
     case _ =>
@@ -120,64 +196,68 @@ class CompanyNavigator @Inject() () extends NavigatorForJourney {
   }
 
   private def checkRouteMapWithId(flowId: UUID, id: String): Page => UserAnswers => Call = {
-    case CompanyUtrYesNoPage(_) =>
+    case CompanyUtrYesNoPage(_, AddSubcontractor) =>
       navigatorFromCompanyUtrYesNoPage(flowId, id, CheckMode)(_)
 
-    case CompanyCrnYesNoPage(_) =>
+    case CompanyCrnYesNoPage(_, AddSubcontractor) =>
       navigatorFromCompanyCrnYesNoPage(flowId, id, CheckMode)(_)
 
-    case CompanyWorksReferenceYesNoPage(_) =>
+    case CompanyWorksReferenceYesNoPage(_, AddSubcontractor) =>
       navigatorFromCompanyWorksReferenceYesNoPage(flowId, id, CheckMode)(_)
 
-    case CompanyNamePage(_) =>
+    case CompanyNamePage(_, AddSubcontractor) =>
       _ => cyaRouteWithId(flowId)
 
-    case CompanyAddressYesNoPage(_) =>
+    case CompanyAddressYesNoPage(_, AddSubcontractor) =>
       userAnswers => navigatorFromCompanyAddressYesNoPage(flowId, id, CheckMode)(userAnswers)
 
-    case CompanyAddressPage(_) =>
+    case CompanyAddressPage(_, AddSubcontractor) =>
       _ => cyaRouteWithId(flowId)
 
-    case AddCompanyContactMethodsYesNoPage(_) =>
+    case AddCompanyContactMethodsYesNoPage(_, AddSubcontractor) =>
       userAnswers => navigatorFromAddCompanyContactMethodsYesNoPage(flowId, id, CheckMode)(userAnswers)
 
-    case CompanyContactMethodOptionsPage(_) =>
-      userAnswers => nextMissingSelectedContactMethodPageAfter(flowId, id, None, CheckMode)(userAnswers)
+    case CompanyContactMethodOptionsPage(_, AddSubcontractor) =>
+      userAnswers =>
+        nextMissingSelectedContactMethodPageAfter(flowId, id, None, CheckMode, AddSubcontractor)(userAnswers)
 
-    case CompanyEmailAddressPage(_) =>
+    case CompanyEmailAddressPage(_, AddSubcontractor) =>
       userAnswers =>
         nextMissingSelectedContactMethodPageAfter(
           flowId,
           id,
           Some(ContactMethodOptions.Email),
-          CheckMode
+          CheckMode,
+          AddSubcontractor
         )(userAnswers)
 
-    case CompanyPhoneNumberPage(_) =>
+    case CompanyPhoneNumberPage(_, AddSubcontractor) =>
       userAnswers =>
         nextMissingSelectedContactMethodPageAfter(
           flowId,
           id,
           Some(ContactMethodOptions.Phone),
-          CheckMode
+          CheckMode,
+          AddSubcontractor
         )(userAnswers)
 
-    case CompanyMobileNumberPage(_) =>
+    case CompanyMobileNumberPage(_, AddSubcontractor) =>
       userAnswers =>
         nextMissingSelectedContactMethodPageAfter(
           flowId,
           id,
           Some(ContactMethodOptions.Mobile),
-          CheckMode
+          CheckMode,
+          AddSubcontractor
         )(userAnswers)
 
-    case CompanyUtrPage(_) =>
+    case CompanyUtrPage(_, AddSubcontractor) =>
       _ => cyaRouteWithId(flowId)
 
-    case CompanyCrnPage(_) =>
+    case CompanyCrnPage(_, AddSubcontractor) =>
       _ => cyaRouteWithId(flowId)
 
-    case CompanyWorksReferencePage(_) =>
+    case CompanyWorksReferencePage(_, AddSubcontractor) =>
       _ => cyaRouteWithId(flowId)
 
     case _ =>
@@ -187,27 +267,35 @@ class CompanyNavigator @Inject() () extends NavigatorForJourney {
   private def navigatorFromCompanyAddressYesNoPage(
     flowId: UUID,
     id: String,
-    mode: Mode
+    mode: Mode,
+    namespace: JourneyNamespace = AddSubcontractor
   )(userAnswers: UserAnswers): Call =
     addressLookupYesNoRoute(
       mode,
-      userAnswers.get(CompanyAddressYesNoPage(id)),
-      userAnswers.get(CompanyAddressPage(id)).isDefined,
-      onYes = controllers.add.company.routes.CompanyAddressController
-        .redirectToAddressLookupWithId(flowId, None),
+      userAnswers.get(CompanyAddressYesNoPage(id, namespace)),
+      userAnswers.get(CompanyAddressPage(id, namespace)).isDefined,
+      onYes =
+        if mode == AmendMode then
+          controllers.add.company.routes.CompanyAddressController.redirectToAmendAddressLookupWithId(flowId)
+        else
+          controllers.add.company.routes.CompanyAddressController
+            .redirectToAddressLookupWithId(flowId, NormalMode, None)
+      ,
       onYesChange = controllers.add.company.routes.CompanyAddressController
-        .redirectToAddressLookupWithId(flowId, Some(CheckMode.toString)),
+        .redirectToAddressLookupWithId(flowId, NormalMode, Some(CheckMode.toString)),
       onNo = controllers.add.company.routes.AddCompanyContactMethodsYesNoController
         .onPageLoadWithId(flowId, NormalMode),
-      checkYourAnswers = cyaRouteWithId(flowId)
+      checkYourAnswers = if mode == AmendMode then amendCyaWithId(flowId) else cyaRouteWithId(flowId)
     )
 
   private def navigatorFromAddCompanyContactMethodsYesNoPage(
     flowId: UUID,
     id: String,
-    mode: Mode
-  )(userAnswers: UserAnswers): Call =
-    (userAnswers.get(AddCompanyContactMethodsYesNoPage(id)), mode) match {
+    mode: Mode,
+    namespace: JourneyNamespace = AddSubcontractor
+  )(userAnswers: UserAnswers): Call = {
+    val cya = if mode == AmendMode then amendCyaWithId(flowId) else cyaRouteWithId(flowId)
+    (userAnswers.get(AddCompanyContactMethodsYesNoPage(id, namespace)), mode) match {
       case (Some(true), NormalMode) =>
         controllers.add.company.routes.CompanyContactMethodOptionsController
           .onPageLoadWithId(flowId, NormalMode)
@@ -216,16 +304,16 @@ class CompanyNavigator @Inject() () extends NavigatorForJourney {
         controllers.add.company.routes.CompanyUtrYesNoController
           .onPageLoadWithId(flowId, NormalMode)
 
-      case (Some(true), CheckMode) =>
+      case (Some(true), CheckMode | AmendMode) =>
         userAnswers
-          .get(CompanyContactMethodOptionsPage(id))
+          .get(CompanyContactMethodOptionsPage(id, namespace))
           .fold(
             controllers.add.company.routes.CompanyContactMethodOptionsController
               .onPageLoadWithId(flowId, mode)
-          )(_ => cyaRouteWithId(flowId))
+          )(_ => cya)
 
-      case (Some(false), CheckMode) =>
-        cyaRouteWithId(flowId)
+      case (Some(false), CheckMode | AmendMode) =>
+        cya
 
       case _ =>
         logger.error(
@@ -233,22 +321,25 @@ class CompanyNavigator @Inject() () extends NavigatorForJourney {
         )
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
   private def navigatorFromCompanyUtrYesNoPage(
     flowId: UUID,
     id: String,
-    mode: Mode
-  )(userAnswers: UserAnswers): Call =
-    (userAnswers.get(CompanyUtrYesNoPage(id)), mode) match {
-      case (Some(true), CheckMode) if userAnswers.get(CompanyUtrPage(id)).isDefined =>
-        cyaRouteWithId(flowId)
+    mode: Mode,
+    namespace: JourneyNamespace = AddSubcontractor
+  )(userAnswers: UserAnswers): Call = {
+    val cya = if mode == AmendMode then amendCyaWithId(flowId) else cyaRouteWithId(flowId)
+    (userAnswers.get(CompanyUtrYesNoPage(id, namespace)), mode) match {
+      case (Some(true), CheckMode | AmendMode) if userAnswers.get(CompanyUtrPage(id, namespace)).isDefined =>
+        cya
 
-      case (Some(true), CheckMode) =>
+      case (Some(true), CheckMode | AmendMode) =>
         controllers.add.company.routes.CompanyUtrController
           .onPageLoadWithId(flowId, mode)
 
-      case (Some(false), CheckMode) =>
-        cyaRouteWithId(flowId)
+      case (Some(false), CheckMode | AmendMode) =>
+        cya
 
       case (Some(true), NormalMode) =>
         controllers.add.company.routes.CompanyUtrController
@@ -264,22 +355,25 @@ class CompanyNavigator @Inject() () extends NavigatorForJourney {
         )
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
   private def navigatorFromCompanyCrnYesNoPage(
     flowId: UUID,
     id: String,
-    mode: Mode
-  )(userAnswers: UserAnswers): Call =
-    (userAnswers.get(CompanyCrnYesNoPage(id)), mode) match {
-      case (Some(true), CheckMode) if userAnswers.get(CompanyCrnPage(id)).isDefined =>
-        cyaRouteWithId(flowId)
+    mode: Mode,
+    namespace: JourneyNamespace = AddSubcontractor
+  )(userAnswers: UserAnswers): Call = {
+    val cya = if mode == AmendMode then amendCyaWithId(flowId) else cyaRouteWithId(flowId)
+    (userAnswers.get(CompanyCrnYesNoPage(id, namespace)), mode) match {
+      case (Some(true), CheckMode | AmendMode) if userAnswers.get(CompanyCrnPage(id, namespace)).isDefined =>
+        cya
 
-      case (Some(true), CheckMode) =>
+      case (Some(true), CheckMode | AmendMode) =>
         controllers.add.company.routes.CompanyCrnController
           .onPageLoadWithId(flowId, mode)
 
-      case (Some(false), CheckMode) =>
-        cyaRouteWithId(flowId)
+      case (Some(false), CheckMode | AmendMode) =>
+        cya
 
       case (Some(true), NormalMode) =>
         controllers.add.company.routes.CompanyCrnController
@@ -295,30 +389,33 @@ class CompanyNavigator @Inject() () extends NavigatorForJourney {
         )
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
   private def navigatorFromCompanyWorksReferenceYesNoPage(
     flowId: UUID,
     id: String,
-    mode: Mode
-  )(userAnswers: UserAnswers): Call =
-    (userAnswers.get(CompanyWorksReferenceYesNoPage(id)), mode) match {
-      case (Some(true), CheckMode) =>
+    mode: Mode,
+    namespace: JourneyNamespace = AddSubcontractor
+  )(userAnswers: UserAnswers): Call = {
+    val cya = if mode == AmendMode then amendCyaWithId(flowId) else cyaRouteWithId(flowId)
+    (userAnswers.get(CompanyWorksReferenceYesNoPage(id, namespace)), mode) match {
+      case (Some(true), CheckMode | AmendMode) =>
         userAnswers
-          .get(CompanyWorksReferencePage(id))
+          .get(CompanyWorksReferencePage(id, namespace))
           .fold(
             controllers.add.company.routes.CompanyWorksReferenceController
               .onPageLoadWithId(flowId, mode)
-          )(_ => cyaRouteWithId(flowId))
+          )(_ => cya)
 
-      case (Some(false), CheckMode) =>
-        cyaRouteWithId(flowId)
+      case (Some(false), CheckMode | AmendMode) =>
+        cya
 
       case (Some(true), NormalMode) =>
         controllers.add.company.routes.CompanyWorksReferenceController
           .onPageLoadWithId(flowId, NormalMode)
 
       case (Some(false), NormalMode) =>
-        cyaRouteWithId(flowId)
+        cya
 
       case _ =>
         logger.error(
@@ -326,6 +423,7 @@ class CompanyNavigator @Inject() () extends NavigatorForJourney {
         )
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
   private def nextSelectedContactMethodPageAfter(
     flowId: UUID,
@@ -343,21 +441,23 @@ class CompanyNavigator @Inject() () extends NavigatorForJourney {
     flowId: UUID,
     id: String,
     current: Option[ContactMethodOptions],
-    mode: Mode
+    mode: Mode,
+    namespace: JourneyNamespace
   )(userAnswers: UserAnswers): Call =
-    navigateFromContactMethodPage(id, current, userAnswers) { remaining =>
+    navigateFromContactMethodPage(id, current, userAnswers, namespace) { remaining =>
       remaining
-        .find(isMissingAnswer(id, _)(userAnswers))
+        .find(isMissingAnswer(id, _, namespace)(userAnswers))
         .map(contactMethodPageCall(flowId, _, mode))
-        .getOrElse(cyaRouteWithId(flowId))
+        .getOrElse(if mode == AmendMode then amendCyaWithId(flowId) else cyaRouteWithId(flowId))
     }
 
   private def navigateFromContactMethodPage(
     id: String,
     current: Option[ContactMethodOptions],
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    namespace: JourneyNamespace = AddSubcontractor
   )(terminalStep: Seq[ContactMethodOptions] => Call): Call =
-    selectedContactMethodsInOrder(id, userAnswers)
+    selectedContactMethodsInOrder(id, userAnswers, namespace)
       .filter(_.nonEmpty)
       .fold {
         logger.error(
@@ -389,9 +489,10 @@ class CompanyNavigator @Inject() () extends NavigatorForJourney {
 
   private def selectedContactMethodsInOrder(
     id: String,
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    namespace: JourneyNamespace = AddSubcontractor
   ): Option[Seq[ContactMethodOptions]] =
-    userAnswers.get(CompanyContactMethodOptionsPage(id)).map(ContactMethodOptions.ordered)
+    userAnswers.get(CompanyContactMethodOptionsPage(id, namespace)).map(ContactMethodOptions.ordered)
 
   private def contactMethodPageCall(
     flowId: UUID,
@@ -414,19 +515,21 @@ class CompanyNavigator @Inject() () extends NavigatorForJourney {
 
   private def contactMethodPage(
     id: String,
-    contactMethod: ContactMethodOptions
+    contactMethod: ContactMethodOptions,
+    namespace: JourneyNamespace = AddSubcontractor
   ): QuestionPage[String] =
     contactMethod match {
-      case ContactMethodOptions.Email  => CompanyEmailAddressPage(id)
-      case ContactMethodOptions.Phone  => CompanyPhoneNumberPage(id)
-      case ContactMethodOptions.Mobile => CompanyMobileNumberPage(id)
+      case ContactMethodOptions.Email  => CompanyEmailAddressPage(id, namespace)
+      case ContactMethodOptions.Phone  => CompanyPhoneNumberPage(id, namespace)
+      case ContactMethodOptions.Mobile => CompanyMobileNumberPage(id, namespace)
     }
 
   private def isMissingAnswer(
     id: String,
-    contactMethod: ContactMethodOptions
+    contactMethod: ContactMethodOptions,
+    namespace: JourneyNamespace = AddSubcontractor
   )(userAnswers: UserAnswers): Boolean =
-    userAnswers.get(contactMethodPage(id, contactMethod)).isEmpty
+    userAnswers.get(contactMethodPage(id, contactMethod, namespace)).isEmpty
 
   private def nextPageWithoutId(page: Page, mode: Mode, userAnswers: UserAnswers): Call = mode match {
     case NormalMode =>

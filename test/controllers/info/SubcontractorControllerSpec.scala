@@ -16,24 +16,26 @@
 
 package controllers.info
 
-import base.SpecBase
+import base.{SpecBase, WithFakeCisTaxpayer}
 import models.UserAnswers
 import models.response.{GetSubcontractorResponse, SubcontractorResponse}
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{never, times, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.CisIdQuery
+import queries.info.{CompanyAnswersQuery, IndividualAnswersQuery, PartnershipAnswersQuery, TrustAnswersQuery}
+import queries.{CisIdQuery, VerifyCisIdQuery}
 import repositories.SessionRepository
 import services.SubcontractorService
 import uk.gov.hmrc.http.HeaderCarrier
 
+import java.util.UUID
 import scala.concurrent.Future
 
-class SubcontractorControllerSpec extends SpecBase with MockitoSugar {
-
+class SubcontractorControllerSpec extends SpecBase with WithFakeCisTaxpayer with MockitoSugar {
   private val cisId             = "INST-123"
   private val subbieResourceRef = 1001L
   private val journeyType       = "insufficient"
@@ -574,6 +576,97 @@ class SubcontractorControllerSpec extends SpecBase with MockitoSugar {
           verify(mockSessionRepository, never())
             .set(any[UserAnswers])
         }
+      }
+    }
+
+    "onPageLoadWithId" - {
+
+      val flowId = UUID.randomUUID()
+      val id     = flowId.toString
+
+      // FakeCisTaxpayerServiceSpec authorises this unique id for the multi-tab check
+      val authorisedCisId = "AB12"
+
+      val scopedUserAnswers =
+        emptyUserAnswers.set(VerifyCisIdQuery(id), authorisedCisId).success.value
+
+      def scopedRoute =
+        controllers.info.routes.SubcontractorController
+          .onPageLoadWithId(subbieResourceRef, journeyType, flowId)
+          .url
+
+      def runScoped(subcontractorType: String): (play.api.mvc.Result, UserAnswers) = {
+        val mockService           = mock[SubcontractorService]
+        val mockSessionRepository = mock[SessionRepository]
+
+        when(mockService.getSubcontractor(any[String], any[Long])(any[HeaderCarrier]))
+          .thenReturn(
+            Future.successful(
+              responseWith(Some(baseSubcontractor.copy(subcontractorType = Some(subcontractorType))))
+            )
+          )
+        when(mockSessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
+
+        val application =
+          applicationWith(mockService, mockSessionRepository, Some(scopedUserAnswers))
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, scopedRoute)).value
+          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+
+          status(result) mustBe SEE_OTHER
+          verify(mockSessionRepository, times(1)).set(captor.capture())
+
+          (play.api.mvc.Results.Redirect(redirectLocation(result).value), captor.getValue)
+        }
+      }
+
+      "must save sole trader answers under the flow-scoped query only and redirect to the scoped CYA" in {
+        val (result, saved) = runScoped("soletrader")
+
+        result.header.headers("Location") mustBe
+          controllers.info.routes.IndividualCheckYourAnswersController
+            .onPageLoadWithId(flowId, subbieResourceRef, journeyType)
+            .url
+
+        saved.get(IndividualAnswersQuery(id, subbieResourceRef)) mustBe defined
+        saved.get(IndividualAnswersQuery) mustBe None
+      }
+
+      "must save company answers under the flow-scoped query only and redirect to the scoped CYA" in {
+        val (result, saved) = runScoped("company")
+
+        result.header.headers("Location") mustBe
+          controllers.info.company.routes.CompanyCheckYourAnswersController
+            .onPageLoadWithId(flowId, subbieResourceRef, journeyType)
+            .url
+
+        saved.get(CompanyAnswersQuery(id, subbieResourceRef)) mustBe defined
+        saved.get(CompanyAnswersQuery) mustBe None
+      }
+
+      "must save partnership answers under the flow-scoped query only and redirect to the scoped CYA" in {
+        val (result, saved) = runScoped("partnership")
+
+        result.header.headers("Location") mustBe
+          controllers.info.partnership.routes.PartnershipCheckYourAnswersController
+            .onPageLoadWithId(flowId, subbieResourceRef, journeyType)
+            .url
+
+        saved.get(PartnershipAnswersQuery(id, subbieResourceRef)) mustBe defined
+        saved.get(PartnershipAnswersQuery) mustBe None
+      }
+
+      "must save trust answers under the flow-scoped query only and redirect to the scoped CYA" in {
+        val (result, saved) = runScoped("trust")
+
+        result.header.headers("Location") mustBe
+          controllers.info.trust.routes.TrustCheckYourAnswersController
+            .onPageLoadWithId(flowId, subbieResourceRef, journeyType)
+            .url
+
+        saved.get(TrustAnswersQuery(id, subbieResourceRef)) mustBe defined
+        saved.get(TrustAnswersQuery) mustBe None
       }
     }
   }

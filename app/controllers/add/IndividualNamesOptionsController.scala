@@ -18,6 +18,7 @@ package controllers.add
 
 import controllers.actions.*
 import forms.add.IndividualNamesOptionsFormProvider
+import models.JourneyNamespace.AmendSubcontractor
 import models.add.IndividualNamesOptions
 import models.{AmendMode, Mode}
 import navigation.Navigator
@@ -30,6 +31,7 @@ import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.add.IndividualNamesOptionsView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -40,6 +42,7 @@ class IndividualNamesOptionsController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  sharedSubcontractorJourneyAction: SharedSubcontractorJourneyAction,
   formProvider: IndividualNamesOptionsFormProvider,
   val controllerComponents: MessagesControllerComponents,
   view: IndividualNamesOptionsView
@@ -82,4 +85,48 @@ class IndividualNamesOptionsController @Inject() (
             } yield Redirect(navigator.nextPage(IndividualNamesOptionsPage, mode, updatedAnswers))
         )
   }
+
+  // Multi-tab
+  def onPageLoadWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    sharedSubcontractorJourneyAction(flowId, mode) { namespace => implicit request =>
+
+      val id   = flowId.toString
+      val page = IndividualNamesOptionsPage(id, namespace)
+
+      val preparedForm = request.userAnswers.get(page) match {
+        case None        => form
+        case Some(value) => form.fill(value)
+      }
+
+      Ok(view(preparedForm, mode, Some(flowId)))
+    }
+
+  def onSubmitWithId(flowId: UUID, mode: Mode): Action[AnyContent] =
+    sharedSubcontractorJourneyAction.async(flowId, mode) { namespace => implicit request =>
+
+      val id = flowId.toString
+
+      form
+        .bindFromRequest()
+        .fold(
+          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, Some(flowId)))),
+          value =>
+            val pageToUpdate: QuestionPage[Set[IndividualNamesOptions]] =
+              (
+                mode,
+                request.userAnswers.get(SubcontractorNamePage(id, namespace)),
+                request.userAnswers.get(TradingNameOfSubcontractorPage(id, namespace))
+              ) match {
+                case (AmendMode, Some(_), Some(_)) if value.size == 1 =>
+                  IndividualNamesOptionsAmendPage(id, AmendSubcontractor)
+                case _                                                =>
+                  IndividualNamesOptionsPage(id, namespace)
+              }
+
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(pageToUpdate, value))
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(navigator.nextPage(pageToUpdate, mode, updatedAnswers))
+        )
+    }
 }

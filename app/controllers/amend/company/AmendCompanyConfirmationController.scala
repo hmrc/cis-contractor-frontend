@@ -17,15 +17,16 @@
 package controllers.amend.company
 
 import config.FrontendAppConfig
-import controllers.actions.{DataRequiredAction, DataRetrievalAction, IdentifierAction}
+import controllers.actions.{DataRequiredAction, DataRetrievalAction, IdentifierAction, MultiTabAction}
 import controllers.routes
+import models.JourneyNamespace.AmendSubcontractor
 import models.amend.AmendJourneyType
 import pages.add.company.CompanyNamePage
 import pages.amend.{AmendCheckYourAnswersSubmittedPage, AmendJourneyTypePage}
 import play.api.Logging
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import queries.{CisIdQuery, OriginalCompanyAnswersQuery}
+import queries.*
 import repositories.SessionRepository
 import services.VerificationService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -34,12 +35,15 @@ import viewmodels.amend.company.CompanyAmendConfirmationViewModel
 import views.html.amend.AmendConfirmationView
 
 import javax.inject.Inject
+import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 class AmendCompanyConfirmationController @Inject() (
   override val messagesApi: MessagesApi,
   identify: IdentifierAction,
   getData: DataRetrievalAction,
+  multiTabAction: MultiTabAction,
   requireData: DataRequiredAction,
   val controllerComponents: MessagesControllerComponents,
   verificationService: VerificationService,
@@ -145,5 +149,116 @@ class AmendCompanyConfirmationController @Inject() (
             }
         }
       }
+    }
+
+  def onPageLoadWithId(flowId: UUID): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen multiTabAction.forJourney(flowId, AmendSubcontractor)).async {
+      implicit request =>
+        val subJourneyId = flowId.toString
+
+        val recoveryRedirect =
+          Redirect(routes.JourneyRecoveryController.onPageLoad())
+
+        val ua = request.userAnswers
+
+        if (!ua.get(AmendCheckYourAnswersSubmittedPage(subJourneyId, AmendSubcontractor)).contains(true)) {
+          logger.error(
+            "[AmendCompanyConfirmationController] Accessed without prior CYA submission"
+          )
+          Future.successful(recoveryRedirect)
+        } else {
+          ua.get(OriginalCompanyAnswersQuery(subJourneyId, AmendSubcontractor)) match {
+
+            case None =>
+              logger.error(
+                "[AmendCompanyConfirmationController] Missing OriginalCompanyAnswersQuery"
+              )
+              Future.successful(recoveryRedirect)
+
+            case Some(originalCompanyAnswers) =>
+              ua.get(CisIdQuery(subJourneyId, AmendSubcontractor)) match {
+
+                case None =>
+                  logger.error(
+                    "[AmendCompanyConfirmationController] Missing CisIdQuery"
+                  )
+                  Future.successful(recoveryRedirect)
+
+                case Some(cisId) =>
+                  ua.get(AmendJourneyTypePage(subJourneyId, AmendSubcontractor)) match {
+
+                    case Some(journeyType) =>
+                      val tableRows =
+                        CompanyAmendConfirmationViewModel.rows(
+                          originalCompanyAnswers,
+                          ua,
+                          Some(subJourneyId)
+                        )
+
+                      val companyName =
+                        ua.get(CompanyNamePage(subJourneyId, AmendSubcontractor))
+                          .getOrElse(Messages("verify.noName"))
+
+                      val parentFlowId =
+                        ua.get(AmendParentVerificationFlowIdQuery(subJourneyId))
+                          .flatMap(id => Try(UUID.fromString(id)).toOption)
+                          .filter(id => ua.get(VerifyCisIdQuery(id.toString)).contains(cisId))
+
+                      val persistFinalUserAnswers =
+                        journeyType match {
+
+                          case AmendJourneyType.Standard =>
+                            sessionRepository
+                              .set(ua)
+                              .map(_ => ua)
+
+                          case AmendJourneyType.InsufficientInfo | AmendJourneyType.UnmatchedInfo =>
+                            parentFlowId match {
+                              case Some(parentId) =>
+                                verificationService.refreshVerificationBatches(ua, Some(parentId.toString))
+                              case None           =>
+                                Future.failed(new IllegalStateException("Missing or invalid parent verification flow"))
+                            }
+                        }
+
+                      persistFinalUserAnswers
+                        .map { _ =>
+                          val confirmationLink =
+                            AmendConfirmationLinks.build(
+                              journeyType,
+                              cisId,
+                              appConfig,
+                              parentFlowId,
+                              useScopedRoutes = true
+                            )
+
+                          Ok(
+                            view(
+                              tableRows,
+                              companyName,
+                              confirmationLink
+                            )
+                          )
+                        }
+                        .recover { case exception =>
+                          logger.error(
+                            "[AmendCompanyConfirmationController.onPageLoadWithId] " +
+                              "Failed to persist confirmation session data",
+                            exception
+                          )
+
+                          recoveryRedirect
+                        }
+
+                    case None =>
+                      logger.error(
+                        "[AmendCompanyConfirmationController] Missing AmendJourneyTypePage"
+                      )
+
+                      Future.successful(recoveryRedirect)
+                  }
+              }
+          }
+        }
     }
 }

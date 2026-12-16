@@ -19,6 +19,8 @@ package navigation.add
 import controllers.routes
 import models.contact.ContactMethodOptions
 import models.{AmendMode, CheckMode, Mode, NormalMode, UserAnswers}
+import models.JourneyNamespace
+import models.JourneyNamespace.AddSubcontractor
 import navigation.NavigatorForJourney
 import pages.{Page, QuestionPage}
 import pages.add.trust.*
@@ -37,6 +39,7 @@ class TrustNavigator @Inject() () extends NavigatorForJourney {
         mode match {
           case NormalMode => normalRoutesWithId(flowId, id)(page)(userAnswers)
           case CheckMode  => checkRouteMapWithId(flowId, id)(page)(userAnswers)
+          case AmendMode  => amendRoutesWithId(flowId, id)(page)(userAnswers)
           case _          => nextPageWithoutId(page, mode, userAnswers)
         }
       case None     => nextPageWithoutId(page, mode, userAnswers)
@@ -44,23 +47,29 @@ class TrustNavigator @Inject() () extends NavigatorForJourney {
 
   private def extractId(page: Page): Option[String] =
     page match {
-      case TrustNamePage(id)                   => Some(id)
-      case TrustAddressYesNoPage(id)           => Some(id)
-      case TrustAddressPage(id)                => Some(id)
-      case AddTrustContactMethodsYesNoPage(id) => Some(id)
-      case TrustContactMethodOptionsPage(id)   => Some(id)
-      case TrustEmailAddressPage(id)           => Some(id)
-      case TrustPhoneNumberPage(id)            => Some(id)
-      case TrustMobileNumberPage(id)           => Some(id)
-      case TrustUtrYesNoPage(id)               => Some(id)
-      case TrustUtrPage(id)                    => Some(id)
-      case TrustWorksReferenceYesNoPage(id)    => Some(id)
-      case TrustWorksReferencePage(id)         => Some(id)
-      case _                                   => None
+      case TrustNamePage(id, _)                   => Some(id)
+      case TrustAddressYesNoPage(id, _)           => Some(id)
+      case TrustAddressPage(id, _)                => Some(id)
+      case AddTrustContactMethodsYesNoPage(id, _) => Some(id)
+      case TrustContactMethodOptionsPage(id, _)   => Some(id)
+      case TrustEmailAddressPage(id, _)           => Some(id)
+      case TrustPhoneNumberPage(id, _)            => Some(id)
+      case TrustMobileNumberPage(id, _)           => Some(id)
+      case TrustUtrYesNoPage(id, _)               => Some(id)
+      case TrustUtrPage(id, _)                    => Some(id)
+      case TrustWorksReferenceYesNoPage(id, _)    => Some(id)
+      case TrustWorksReferencePage(id, _)         => Some(id)
+      case _                                      => None
     }
 
   private def cyaRouteWithId(flowId: UUID): Call =
     controllers.add.trust.routes.TrustCheckYourAnswersController.onPageLoadWithId(flowId)
+
+  private def amendCyaWithId(flowId: UUID): Call =
+    controllers.amend.trust.routes.AmendTrustCheckYourAnswersController.onPageLoadWithId(flowId)
+
+  private def cyaFor(flowId: UUID, mode: Mode): Call =
+    if mode == AmendMode then amendCyaWithId(flowId) else cyaRouteWithId(flowId)
 
   private def nextPageWithoutId(page: Page, mode: Mode, userAnswers: UserAnswers): Call = mode match {
     case NormalMode =>
@@ -72,43 +81,43 @@ class TrustNavigator @Inject() () extends NavigatorForJourney {
   }
 
   private def normalRoutesWithId(flowId: UUID, id: String): Page => UserAnswers => Call = {
-    case TrustNamePage(_)                   =>
+    case TrustNamePage(_, AddSubcontractor)                   =>
       _ => controllers.add.trust.routes.TrustAddressYesNoController.onPageLoadWithId(flowId, NormalMode)
-    case TrustAddressYesNoPage(_)           =>
+    case TrustAddressYesNoPage(_, AddSubcontractor)           =>
       userAnswers => navigatorFromTrustAddressYesNoPage(flowId, id, NormalMode)(userAnswers)
-    case AddTrustContactMethodsYesNoPage(_) =>
+    case AddTrustContactMethodsYesNoPage(_, AddSubcontractor) =>
       userAnswers => navigatorFromAddTrustContactMethodsYesNoPage(flowId, id, NormalMode)(userAnswers)
-    case TrustContactMethodOptionsPage(_)   =>
+    case TrustContactMethodOptionsPage(_, AddSubcontractor)   =>
       userAnswers => nextSelectedContactMethodPageAfter(flowId, id, current = None)(userAnswers)
-    case TrustEmailAddressPage(_)           =>
+    case TrustEmailAddressPage(_, AddSubcontractor)           =>
       userAnswers =>
         nextSelectedContactMethodPageAfter(flowId, id, current = Some(ContactMethodOptions.Email))(userAnswers)
-    case TrustPhoneNumberPage(_)            =>
+    case TrustPhoneNumberPage(_, AddSubcontractor)            =>
       userAnswers =>
         nextSelectedContactMethodPageAfter(flowId, id, current = Some(ContactMethodOptions.Phone))(userAnswers)
-    case TrustMobileNumberPage(_)           =>
+    case TrustMobileNumberPage(_, AddSubcontractor)           =>
       userAnswers =>
         nextSelectedContactMethodPageAfter(flowId, id, current = Some(ContactMethodOptions.Mobile))(userAnswers)
-    case TrustUtrYesNoPage(_)               =>
+    case TrustUtrYesNoPage(_, AddSubcontractor)               =>
       userAnswers => navigatorFromTrustUtrYesNoPage(flowId, id, NormalMode)(userAnswers)
-    case TrustUtrPage(_)                    =>
+    case TrustUtrPage(_, AddSubcontractor)                    =>
       _ => controllers.add.trust.routes.TrustWorksReferenceYesNoController.onPageLoadWithId(flowId, NormalMode)
-    case TrustWorksReferenceYesNoPage(_)    =>
+    case TrustWorksReferenceYesNoPage(_, AddSubcontractor)    =>
       userAnswers => navigatorFromTrustWorksReferenceYesNoPage(flowId, id, NormalMode)(userAnswers)
-    case TrustWorksReferencePage(_)         =>
+    case TrustWorksReferencePage(_, AddSubcontractor)         =>
       _ => cyaRouteWithId(flowId)
-    case _                                  => _ => routes.IndexController.onPageLoad()
+    case _                                                    => _ => routes.IndexController.onPageLoad()
   }
 
   private def checkRouteMapWithId(flowId: UUID, id: String): Page => UserAnswers => Call = {
-    case TrustNamePage(_)                   => _ => cyaRouteWithId(flowId)
-    case TrustAddressYesNoPage(_)           =>
+    case TrustNamePage(_, AddSubcontractor)                   => _ => cyaRouteWithId(flowId)
+    case TrustAddressYesNoPage(_, AddSubcontractor)           =>
       userAnswers => navigatorFromTrustAddressYesNoPage(flowId, id, CheckMode)(userAnswers)
-    case AddTrustContactMethodsYesNoPage(_) =>
+    case AddTrustContactMethodsYesNoPage(_, AddSubcontractor) =>
       userAnswers => navigatorFromAddTrustContactMethodsYesNoPage(flowId, id, CheckMode)(userAnswers)
-    case TrustContactMethodOptionsPage(_)   =>
+    case TrustContactMethodOptionsPage(_, AddSubcontractor)   =>
       userAnswers => nextMissingSelectedContactMethodPageAfter(flowId, id, current = None, CheckMode)(userAnswers)
-    case TrustEmailAddressPage(_)           =>
+    case TrustEmailAddressPage(_, AddSubcontractor)           =>
       userAnswers =>
         nextMissingSelectedContactMethodPageAfter(
           flowId,
@@ -116,7 +125,7 @@ class TrustNavigator @Inject() () extends NavigatorForJourney {
           current = Some(ContactMethodOptions.Email),
           CheckMode
         )(userAnswers)
-    case TrustPhoneNumberPage(_)            =>
+    case TrustPhoneNumberPage(_, AddSubcontractor)            =>
       userAnswers =>
         nextMissingSelectedContactMethodPageAfter(
           flowId,
@@ -124,7 +133,7 @@ class TrustNavigator @Inject() () extends NavigatorForJourney {
           current = Some(ContactMethodOptions.Phone),
           CheckMode
         )(userAnswers)
-    case TrustMobileNumberPage(_)           =>
+    case TrustMobileNumberPage(_, AddSubcontractor)           =>
       userAnswers =>
         nextMissingSelectedContactMethodPageAfter(
           flowId,
@@ -132,93 +141,128 @@ class TrustNavigator @Inject() () extends NavigatorForJourney {
           current = Some(ContactMethodOptions.Mobile),
           CheckMode
         )(userAnswers)
-    case TrustUtrYesNoPage(_)               =>
+    case TrustUtrYesNoPage(_, AddSubcontractor)               =>
       navigatorFromTrustUtrYesNoPage(flowId, id, CheckMode)(_)
-    case TrustUtrPage(_)                    => _ => cyaRouteWithId(flowId)
-    case TrustWorksReferenceYesNoPage(_)    =>
+    case TrustUtrPage(_, AddSubcontractor)                    => _ => cyaRouteWithId(flowId)
+    case TrustWorksReferenceYesNoPage(_, AddSubcontractor)    =>
       navigatorFromTrustWorksReferenceYesNoPage(flowId, id, CheckMode)(_)
-    case TrustWorksReferencePage(_)         => _ => cyaRouteWithId(flowId)
-    case _                                  => _ => cyaRouteWithId(flowId)
+    case TrustWorksReferencePage(_, AddSubcontractor)         => _ => cyaRouteWithId(flowId)
+    case _                                                    => _ => cyaRouteWithId(flowId)
   }
 
-  private def navigatorFromTrustUtrYesNoPage(flowId: UUID, id: String, mode: Mode)(ua: UserAnswers): Call =
-    (ua.get(TrustUtrYesNoPage(id)), mode) match {
-      case (Some(true), NormalMode)  =>
+  private def amendRoutesWithId(flowId: UUID, id: String): Page => UserAnswers => Call = {
+    case TrustNamePage(_, _) | TrustAddressPage(_, _) | TrustUtrPage(_, _) | TrustWorksReferencePage(_, _) =>
+      _ => amendCyaWithId(flowId)
+    case TrustAddressYesNoPage(_, _)                                                                       =>
+      navigatorFromTrustAddressYesNoPage(flowId, id, AmendMode)(_)
+    case AddTrustContactMethodsYesNoPage(_, _)                                                             =>
+      navigatorFromAddTrustContactMethodsYesNoPage(flowId, id, AmendMode)(_)
+    case TrustContactMethodOptionsPage(_, _)                                                               =>
+      nextMissingSelectedContactMethodPageAfter(flowId, id, None, AmendMode)(_)
+    case TrustEmailAddressPage(_, _)                                                                       =>
+      nextMissingSelectedContactMethodPageAfter(flowId, id, Some(ContactMethodOptions.Email), AmendMode)(_)
+    case TrustPhoneNumberPage(_, _)                                                                        =>
+      nextMissingSelectedContactMethodPageAfter(flowId, id, Some(ContactMethodOptions.Phone), AmendMode)(_)
+    case TrustMobileNumberPage(_, _)                                                                       =>
+      nextMissingSelectedContactMethodPageAfter(flowId, id, Some(ContactMethodOptions.Mobile), AmendMode)(_)
+    case TrustUtrYesNoPage(_, _)                                                                           =>
+      navigatorFromTrustUtrYesNoPage(flowId, id, AmendMode)(_)
+    case TrustWorksReferenceYesNoPage(_, _)                                                                =>
+      navigatorFromTrustWorksReferenceYesNoPage(flowId, id, AmendMode)(_)
+    case _                                                                                                 =>
+      _ => amendCyaWithId(flowId)
+  }
+
+  private def navigatorFromTrustUtrYesNoPage(flowId: UUID, id: String, mode: Mode)(ua: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
+    val cya       = cyaFor(flowId, mode)
+    (ua.get(TrustUtrYesNoPage(id, namespace)), mode) match {
+      case (Some(true), NormalMode)             =>
         controllers.add.trust.routes.TrustUtrController.onPageLoadWithId(flowId, mode)
-      case (Some(false), NormalMode) =>
+      case (Some(false), NormalMode)            =>
         controllers.add.trust.routes.TrustWorksReferenceYesNoController.onPageLoadWithId(flowId, NormalMode)
-      case (Some(true), CheckMode)   =>
-        ua.get(TrustUtrPage(id))
-          .fold(controllers.add.trust.routes.TrustUtrController.onPageLoadWithId(flowId, mode))(_ =>
-            cyaRouteWithId(flowId)
-          )
-      case (Some(false), CheckMode)  =>
-        cyaRouteWithId(flowId)
-      case _                         =>
+      case (Some(true), CheckMode | AmendMode)  =>
+        ua.get(TrustUtrPage(id, namespace))
+          .fold(controllers.add.trust.routes.TrustUtrController.onPageLoadWithId(flowId, mode))(_ => cya)
+      case (Some(false), CheckMode | AmendMode) =>
+        cya
+      case _                                    =>
         logger.error(s"[TrustNavigator][navigatorFromTrustUtrYesNoPage] - unexpected state, mode=$mode")
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
-  private def navigatorFromTrustAddressYesNoPage(flowId: UUID, id: String, mode: Mode)(ua: UserAnswers): Call =
+  private def navigatorFromTrustAddressYesNoPage(flowId: UUID, id: String, mode: Mode)(ua: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
     addressLookupYesNoRoute(
       mode,
-      ua.get(TrustAddressYesNoPage(id)),
-      ua.get(TrustAddressPage(id)).isDefined,
-      onYes = controllers.add.trust.routes.TrustAddressController.redirectToAddressLookupWithId(flowId, None),
+      ua.get(TrustAddressYesNoPage(id, namespace)),
+      ua.get(TrustAddressPage(id, namespace)).isDefined,
+      onYes =
+        if mode == AmendMode then
+          controllers.add.trust.routes.TrustAddressController.redirectToAmendAddressLookupWithId(flowId)
+        else
+          controllers.add.trust.routes.TrustAddressController.redirectToAddressLookupWithId(flowId, NormalMode, None)
+      ,
       onYesChange = controllers.add.trust.routes.TrustAddressController
-        .redirectToAddressLookupWithId(flowId, Some(CheckMode.toString)),
+        .redirectToAddressLookupWithId(flowId, NormalMode, Some(CheckMode.toString)),
       onNo = controllers.add.trust.routes.AddTrustContactMethodsYesNoController.onPageLoadWithId(flowId, NormalMode),
-      checkYourAnswers = cyaRouteWithId(flowId)
+      checkYourAnswers = cyaFor(flowId, mode)
     )
+  }
 
-  private def navigatorFromTrustWorksReferenceYesNoPage(flowId: UUID, id: String, mode: Mode)(ua: UserAnswers): Call =
-    (ua.get(TrustWorksReferenceYesNoPage(id)), mode) match {
-      case (Some(true), NormalMode)  =>
+  private def navigatorFromTrustWorksReferenceYesNoPage(flowId: UUID, id: String, mode: Mode)(ua: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
+    val cya       = cyaFor(flowId, mode)
+    (ua.get(TrustWorksReferenceYesNoPage(id, namespace)), mode) match {
+      case (Some(true), NormalMode)             =>
         controllers.add.trust.routes.TrustWorksReferenceController.onPageLoadWithId(flowId, NormalMode)
-      case (Some(false), NormalMode) =>
-        cyaRouteWithId(flowId)
-      case (Some(true), CheckMode)   =>
-        ua.get(TrustWorksReferencePage(id))
-          .fold(controllers.add.trust.routes.TrustWorksReferenceController.onPageLoadWithId(flowId, mode))(_ =>
-            cyaRouteWithId(flowId)
-          )
-      case (Some(false), CheckMode)  =>
-        cyaRouteWithId(flowId)
-      case _                         =>
+      case (Some(false), NormalMode)            =>
+        cya
+      case (Some(true), CheckMode | AmendMode)  =>
+        ua.get(TrustWorksReferencePage(id, namespace))
+          .fold(controllers.add.trust.routes.TrustWorksReferenceController.onPageLoadWithId(flowId, mode))(_ => cya)
+      case (Some(false), CheckMode | AmendMode) =>
+        cya
+      case _                                    =>
         logger.error(s"[TrustNavigator][navigatorFromTrustWorksReferenceYesNoPage] - unexpected state, mode=$mode")
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
   private def navigatorFromAddTrustContactMethodsYesNoPage(
     flowId: UUID,
     id: String,
     mode: Mode
-  )(ua: UserAnswers): Call =
-    (ua.get(AddTrustContactMethodsYesNoPage(id)), mode) match {
-      case (Some(true), NormalMode)  =>
+  )(ua: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
+    val cya       = cyaFor(flowId, mode)
+    (ua.get(AddTrustContactMethodsYesNoPage(id, namespace)), mode) match {
+      case (Some(true), NormalMode)             =>
         controllers.add.trust.routes.TrustContactMethodOptionsController.onPageLoadWithId(flowId, NormalMode)
-      case (Some(false), NormalMode) =>
+      case (Some(false), NormalMode)            =>
         controllers.add.trust.routes.TrustUtrYesNoController.onPageLoadWithId(flowId, NormalMode)
-      case (Some(true), CheckMode)   =>
-        ua.get(TrustContactMethodOptionsPage(id))
+      case (Some(true), CheckMode | AmendMode)  =>
+        ua.get(TrustContactMethodOptionsPage(id, namespace))
           .fold(
             controllers.add.trust.routes.TrustContactMethodOptionsController.onPageLoadWithId(flowId, mode)
-          )(_ => cyaRouteWithId(flowId))
-      case (Some(false), CheckMode)  =>
-        cyaRouteWithId(flowId)
-      case _                         =>
+          )(_ => cya)
+      case (Some(false), CheckMode | AmendMode) =>
+        cya
+      case _                                    =>
         logger.error(
           s"[TrustNavigator][navigatorFromAddTrustContactMethodsYesNoPage] - unexpected state, mode=$mode"
         )
         routes.JourneyRecoveryController.onPageLoad()
     }
+  }
 
   private def nextSelectedContactMethodPageAfter(
     flowId: UUID,
     id: String,
     current: Option[ContactMethodOptions]
   )(userAnswers: UserAnswers): Call =
-    navigateFromContactMethodPage(id, current, userAnswers) { remaining =>
+    navigateFromContactMethodPage(id, current, userAnswers, AddSubcontractor) { remaining =>
       remaining.headOption.fold {
         controllers.add.trust.routes.TrustUtrYesNoController.onPageLoadWithId(flowId, NormalMode)
       }(contactMethodPageCall(flowId, _, NormalMode))
@@ -229,20 +273,23 @@ class TrustNavigator @Inject() () extends NavigatorForJourney {
     id: String,
     current: Option[ContactMethodOptions],
     mode: Mode
-  )(userAnswers: UserAnswers): Call =
-    navigateFromContactMethodPage(id, current, userAnswers) { remaining =>
+  )(userAnswers: UserAnswers): Call = {
+    val namespace = JourneyNamespace.summaryNamespace(mode)
+    navigateFromContactMethodPage(id, current, userAnswers, namespace) { remaining =>
       remaining
-        .find(isMissingAnswer(id, _)(userAnswers))
+        .find(isMissingAnswer(id, _, namespace)(userAnswers))
         .map(contactMethodPageCall(flowId, _, mode))
-        .getOrElse(cyaRouteWithId(flowId))
+        .getOrElse(cyaFor(flowId, mode))
     }
+  }
 
   private def navigateFromContactMethodPage(
     id: String,
     current: Option[ContactMethodOptions],
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    namespace: JourneyNamespace
   )(terminalStep: Seq[ContactMethodOptions] => Call): Call =
-    selectedContactMethodsInOrder(id, userAnswers)
+    selectedContactMethodsInOrder(id, userAnswers, namespace)
       .filter(_.nonEmpty)
       .fold {
         logger.error(
@@ -270,9 +317,10 @@ class TrustNavigator @Inject() () extends NavigatorForJourney {
 
   private def selectedContactMethodsInOrder(
     id: String,
-    userAnswers: UserAnswers
+    userAnswers: UserAnswers,
+    namespace: JourneyNamespace
   ): Option[Seq[ContactMethodOptions]] =
-    userAnswers.get(TrustContactMethodOptionsPage(id)).map(ContactMethodOptions.ordered)
+    userAnswers.get(TrustContactMethodOptionsPage(id, namespace)).map(ContactMethodOptions.ordered)
 
   private def contactMethodPageCall(
     flowId: UUID,
@@ -288,14 +336,20 @@ class TrustNavigator @Inject() () extends NavigatorForJourney {
         controllers.add.trust.routes.TrustMobileNumberController.onPageLoadWithId(flowId, mode)
     }
 
-  private def isMissingAnswer(id: String, contactMethod: ContactMethodOptions)(userAnswers: UserAnswers): Boolean =
-    userAnswers.get(contactMethodPage(id, contactMethod)).isEmpty
+  private def isMissingAnswer(id: String, contactMethod: ContactMethodOptions, namespace: JourneyNamespace)(
+    userAnswers: UserAnswers
+  ): Boolean =
+    userAnswers.get(contactMethodPage(id, contactMethod, namespace)).isEmpty
 
-  private def contactMethodPage(id: String, contactMethod: ContactMethodOptions): QuestionPage[String] =
+  private def contactMethodPage(
+    id: String,
+    contactMethod: ContactMethodOptions,
+    namespace: JourneyNamespace
+  ): QuestionPage[String] =
     contactMethod match {
-      case ContactMethodOptions.Email  => TrustEmailAddressPage(id)
-      case ContactMethodOptions.Phone  => TrustPhoneNumberPage(id)
-      case ContactMethodOptions.Mobile => TrustMobileNumberPage(id)
+      case ContactMethodOptions.Email  => TrustEmailAddressPage(id, namespace)
+      case ContactMethodOptions.Phone  => TrustPhoneNumberPage(id, namespace)
+      case ContactMethodOptions.Mobile => TrustMobileNumberPage(id, namespace)
     }
 
   private def cyaRoute(mode: Mode): Call = mode match {
